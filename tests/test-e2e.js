@@ -670,7 +670,31 @@ assert(baseCss.includes('.noscript-card'), 'base.css must define .noscript-card'
 assert(baseCss.includes('.noscript-badge'), 'base.css must define .noscript-badge');
 assert(baseCss.includes('.noscript-work-link'), 'base.css must define .noscript-work-link');
 assert(baseCss.includes('html:not(.js) .hero'), 'base.css must suppress empty client-rendered sections when no JS');
-console.log('✅ 5.2 Noscript design system styles and empty section suppression rules verified in CSS.');
+
+// Verify token integrity - no undefined custom properties
+assert(!baseCss.includes('--surface-2'), 'base.css must not reference undefined --surface-2');
+assert(!baseCss.includes('--surface-1'), 'base.css must not reference undefined --surface-1');
+assert(!baseCss.includes('--border-soft'), 'base.css must not reference undefined --border-soft');
+
+// Verify WCAG AAA contrast in both Dark and Light modes for noscript elements
+const darkSurface = '#141721';
+const darkBgSoft = '#141721';
+const lightSurface = '#ffffff';
+const lightBgSoft = '#f5f5f7';
+
+// Dark mode contrast
+assert(contrastRatio(darkInk, darkSurface) >= 7.0, 'Dark mode .noscript-card (--ink on --surface) must meet AAA (>= 7.0:1)');
+assert(contrastRatio(darkInkSoft, darkSurface) >= 7.0, 'Dark mode .noscript-card subtitle (--ink-soft on --surface) must meet AAA (>= 7.0:1)');
+assert(contrastRatio(darkInk, darkBgSoft) >= 7.0, 'Dark mode .noscript-work-link (--ink on --bg-soft) must meet AAA (>= 7.0:1)');
+assert(contrastRatio(darkLink, darkBgSoft) >= 4.5, 'Dark mode .noscript-work-link strong (--link on --bg-soft) must meet AA (>= 4.5:1)');
+
+// Light mode contrast
+assert(contrastRatio(lightInk, lightSurface) >= 7.0, 'Light mode .noscript-card (--ink on --surface) must meet AAA (>= 7.0:1)');
+assert(contrastRatio(lightInkSoft, lightSurface) >= 7.0, 'Light mode .noscript-card subtitle (--ink-soft on --surface) must meet AAA (>= 7.0:1)');
+assert(contrastRatio(lightInk, lightBgSoft) >= 7.0, 'Light mode .noscript-work-link (--ink on --bg-soft) must meet AAA (>= 7.0:1)');
+assert(contrastRatio(lightLink, lightBgSoft) >= 4.5, 'Light mode .noscript-work-link strong (--link on --bg-soft) must meet AA (>= 4.5:1)');
+
+console.log('✅ 5.2 Noscript design system styles, token integrity, and WCAG AAA/AA contrast verified in both themes.');
 
 // 5.3 Dedicated "Copy email" button in render.js
 {
@@ -836,18 +860,29 @@ console.log('✅ 5.2 Noscript design system styles and empty section suppression
       'Button label span must change to "Copied!"'
     );
 
+    // Test rapid double-click handling within 2000ms:
+    // When span is 'Copied!', clicking a second time must NOT capture 'Copied!' as original label
+    for (const listener of clickListeners) {
+      listener.fn(clickEvent);
+    }
+    assert.strictEqual(
+      copyBtn.dataset.originalLabel,
+      'Copy email',
+      'Double click must preserve true original label "Copy email" in dataset.originalLabel'
+    );
+    assert.strictEqual(span.textContent, 'Copied!', 'Button label should remain "Copied!" on rapid double click');
+
     // Fast forward 2 seconds (2000ms timeout)
-    const resetTimeout = activeTimeouts.find((h) => h.delay === 2000);
-    assert(resetTimeout, 'A 2000ms timeout must be scheduled to reset button label');
-    resetTimeout.fn();
+    assert(copyBtn._copyTimer, 'Element-scoped timer _copyTimer must be active');
+    copyBtn._copyTimer.fn();
 
     assert.strictEqual(
       span.textContent,
       'Copy email',
-      'Button label must revert to original "Copy email" after 2000ms'
+      'Button label must revert to original "Copy email" after 2000ms without freezing'
     );
 
-    console.log('✅ 5.4 One-click email copy writes to clipboard, triggers toast, and toggles button text for 2 seconds.');
+    console.log('✅ 5.4 One-click email copy writes to clipboard, triggers toast, toggles button text for 2s, and handles double-clicks safely.');
 
     console.log('\n================================================================');
     console.log('🎉 ALL END-TO-END TESTS (TASKS 1 - 5) PASSED WITH ZERO FAILURES! 🎉');

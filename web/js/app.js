@@ -836,7 +836,6 @@
     toastTimer = setTimeout(() => toastEl.classList.remove('is-visible'), 2200);
   };
 
-  let copyResetTimer;
   document.addEventListener('click', async (e) => {
     const btn = e.target.closest('[data-copy-email], [data-copy]');
     if (!btn) return;
@@ -844,7 +843,10 @@
     if (!email) return;
 
     const labelSpan = btn.querySelector('span');
-    const originalText = labelSpan ? labelSpan.textContent : btn.textContent;
+    if (!btn.dataset.originalLabel) {
+      btn.dataset.originalLabel = (labelSpan ? labelSpan.textContent : btn.textContent).trim();
+    }
+    const originalText = btn.dataset.originalLabel;
 
     const markCopied = () => {
       if (labelSpan) {
@@ -852,13 +854,14 @@
       } else {
         btn.textContent = 'Copied!';
       }
-      clearTimeout(copyResetTimer);
-      copyResetTimer = setTimeout(() => {
+      clearTimeout(btn._copyTimer);
+      btn._copyTimer = setTimeout(() => {
         if (labelSpan) {
           labelSpan.textContent = originalText;
         } else {
           btn.textContent = originalText;
         }
+        delete btn.dataset.originalLabel;
       }, 2000);
     };
 
