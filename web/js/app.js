@@ -673,6 +673,7 @@
 
         const isAll = !filterVal || filterVal.toLowerCase() === 'all' || filterVal === '*';
         const cards = $$('.card-item, .rail-item', rail);
+        let visibleCount = 0;
 
         cards.forEach((card) => {
           const cat = (card.dataset.category || '').trim();
@@ -680,6 +681,8 @@
           const matchesCategory = cat.toLowerCase() === filterVal.toLowerCase();
           const matchesTag = tags.includes(filterVal.toLowerCase());
           const isMatch = isAll || matchesCategory || matchesTag;
+
+          if (isMatch) visibleCount++;
 
           card.hidden = !isMatch;
           card.classList.toggle('is-filtered-out', !isMatch);
@@ -690,6 +693,11 @@
             card.classList.remove('is-fade-in');
           }
         });
+
+        const statusEl = $('#filter-status') || document.getElementById('filter-status');
+        if (statusEl) {
+          statusEl.textContent = `Showing ${visibleCount} ${visibleCount === 1 ? 'project' : 'projects'}`;
+        }
 
         if (typeof rail.scrollTo === 'function') {
           rail.scrollTo({ left: 0, behavior: reduce ? 'auto' : 'smooth' });

@@ -45,14 +45,30 @@ assert(
 // Verify placement: right between #projects-head and #rail
 const headIndex = indexHtml.indexOf('id="projects-head"');
 const filterIndex = indexHtml.indexOf('id="projects-filters"');
+const statusIndex = indexHtml.indexOf('id="filter-status"');
 const railIndex = indexHtml.indexOf('id="rail"');
 
 assert(headIndex !== -1, 'index.html must have #projects-head');
 assert(filterIndex !== -1, 'index.html must have #projects-filters');
+assert(statusIndex !== -1, 'index.html must have #filter-status');
 assert(railIndex !== -1, 'index.html must have #rail');
 assert(
-  headIndex < filterIndex && filterIndex < railIndex,
-  '#projects-filters must be located strictly between #projects-head and #rail'
+  headIndex < filterIndex && filterIndex < statusIndex && statusIndex < railIndex,
+  '#projects-filters and #filter-status must be located strictly between #projects-head and #rail'
+);
+
+// Verify live region attributes
+assert(
+  indexHtml.includes('id="filter-status"') && indexHtml.includes('role="status"'),
+  '#filter-status must have role="status"'
+);
+assert(
+  indexHtml.includes('aria-live="polite"'),
+  '#filter-status must have aria-live="polite"'
+);
+assert(
+  indexHtml.includes('class="sr-only"'),
+  '#filter-status must have class="sr-only"'
 );
 
 console.log('✅ 2. HTML markup and placement verified.');
@@ -340,6 +356,9 @@ function createTestEnvironment(customProjects = null) {
   const projectsFilters = createMockElement('div', 'projects-filters', 'container projects-filters');
   projectsFilters.setAttribute('role', 'group');
   projectsFilters.setAttribute('aria-label', 'Filter projects by category');
+  const filterStatus = createMockElement('div', 'filter-status', 'sr-only');
+  filterStatus.setAttribute('role', 'status');
+  filterStatus.setAttribute('aria-live', 'polite');
   const rail = createMockElement('ul', 'rail', 'rail');
   const railNav = createMockElement('div', '', 'container rail-nav');
   const paddleLeft = createMockElement('button', '', 'paddle');
@@ -351,14 +370,16 @@ function createTestEnvironment(customProjects = null) {
   paddleRight.parentNode = railNav;
 
   elements.set('#projects-filters', projectsFilters);
+  elements.set('#filter-status', filterStatus);
   elements.set('#rail', rail);
   elements.set('.rail-nav', railNav);
   elements.set('#projects-head', projectsHead);
   elements.set('#projects', moreSection);
 
-  moreSection.children = [projectsHead, projectsFilters, rail, railNav];
+  moreSection.children = [projectsHead, projectsFilters, filterStatus, rail, railNav];
   projectsHead.parentNode = moreSection;
   projectsFilters.parentNode = moreSection;
+  filterStatus.parentNode = moreSection;
   rail.parentNode = moreSection;
   railNav.parentNode = moreSection;
 
@@ -434,7 +455,7 @@ function createTestEnvironment(customProjects = null) {
   const renderCode = fs.readFileSync(renderJsPath, 'utf8');
   vm.runInContext(renderCode, sandbox);
 
-  return { sandbox, window, document, rail, projectsFilters, railNav, paddleLeft, paddleRight };
+  return { sandbox, window, document, rail, projectsFilters, filterStatus, railNav, paddleLeft, paddleRight };
 }
 
 // ----------------------------------------------------------------------------
@@ -533,6 +554,11 @@ currentCards.forEach((card, idx) => {
 // Verify rail horizontal scroll reset
 assert.strictEqual(rail.scrollLeft, 0, 'Rail scrollLeft must reset to 0 upon filtering');
 
+// Verify live region announcement
+const filterStatus = document.querySelector('#filter-status');
+assert(filterStatus, '#filter-status live region must exist');
+assert.strictEqual(filterStatus.textContent, 'Showing 1 project', 'Live region must announce "Showing 1 project" for Branding');
+
 console.log('✅ 5A. Category filtering (Branding) and sibling deactivation passed.');
 
 // Test 5B: Click another category (e.g. Open source)
@@ -555,6 +581,8 @@ currentCards.forEach((card, idx) => {
   }
 });
 
+assert.strictEqual(filterStatus.textContent, 'Showing 1 project', 'Live region must announce "Showing 1 project" for Open source');
+
 console.log('✅ 5B. Category switching (Open source) passed.');
 
 // Test 5C: Click "All" filter to reset and restore all projects
@@ -572,6 +600,8 @@ currentCards.forEach((card, idx) => {
   assert.strictEqual(card.hidden, false, `All projects: card "${p.title}" must be visible`);
   assert(!card.classList.contains('is-filtered-out'), `All projects: card "${p.title}" must not be filtered out`);
 });
+
+assert.strictEqual(filterStatus.textContent, `Showing ${originalProjects.length} projects`, 'Live region must announce all projects count when reset to All');
 
 console.log('✅ 5C. Filter reset to "All" restored all project cards.');
 
@@ -611,6 +641,9 @@ assert.strictEqual(customCards[1].hidden, false, 'Beta (Design System) must be v
 assert.strictEqual(customCards[2].hidden, true, 'Gamma (Mobile App) must be hidden');
 assert.strictEqual(customCards[3].hidden, true, 'Delta (Web App) must be hidden');
 
+const customStatus = customEnv.document.querySelector('#filter-status');
+assert.strictEqual(customStatus.textContent, 'Showing 2 projects', 'Live region must announce "Showing 2 projects" for Design System in custom dataset');
+
 console.log('✅ 6. Custom category dataset and multi-match filtering passed.');
 
 // ============================================================================
@@ -618,6 +651,11 @@ console.log('✅ 6. Custom category dataset and multi-match filtering passed.');
 // ============================================================================
 assert.strictEqual(filterBar.getAttribute('role'), 'group', 'Filter container role must be "group"');
 assert.strictEqual(filterBar.getAttribute('aria-label'), 'Filter projects by category', 'Filter container must have descriptive aria-label');
+
+const filterStatusEl = document.querySelector('#filter-status');
+assert(filterStatusEl, 'Live region #filter-status must exist');
+assert.strictEqual(filterStatusEl.getAttribute('role'), 'status', '#filter-status must have role="status"');
+assert.strictEqual(filterStatusEl.getAttribute('aria-live'), 'polite', '#filter-status must have aria-live="polite"');
 
 pills.forEach((pill) => {
   assert.strictEqual(pill.getAttribute('type'), 'button', 'Filter pills must have type="button" for accessibility');

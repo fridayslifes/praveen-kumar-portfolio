@@ -1363,6 +1363,7 @@ html[data-theme="dark"] .btn-light:hover {
 html:not(.js) .hero,
 html:not(.js) .stats,
 html:not(.js) .process,
+html:not(.js) .work,
 html:not(.js) .more,
 html:not(.js) .experience,
 html:not(.js) .skills,

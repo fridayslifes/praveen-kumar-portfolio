@@ -448,11 +448,14 @@ console.log('✅ 2.3 WCAG AA/AAA contrast ratios verified for both Dark and Ligh
 // ============================================================================
 console.log('\n--- Suite 3: Project Rail Category Filtering & ARIA ---');
 
-// 3.1 Verify HTML structure of filter container
+// 3.1 Verify HTML structure of filter container & live region
 assert(indexHtml.includes('id="projects-filters"'), 'projects-filters element must exist');
 assert(indexHtml.includes('role="group"'), 'projects-filters must have role="group"');
 assert(indexHtml.includes('aria-label="Filter projects by category"'), 'projects-filters must have aria-label');
-console.log('✅ 3.1 Project archive filter container and ARIA role present in HTML.');
+assert(indexHtml.includes('id="filter-status"'), 'filter-status element must exist');
+assert(indexHtml.includes('role="status"'), 'filter-status must have role="status"');
+assert(indexHtml.includes('aria-live="polite"'), 'filter-status must have aria-live="polite"');
+console.log('✅ 3.1 Project archive filter container, ARIA role, and live region present in HTML.');
 
 // 3.2 Dynamic filter pills rendering and interactive filtering simulation
 {
@@ -530,6 +533,107 @@ console.log('✅ 3.1 Project archive filter container and ARIA role present in H
   assert(pillHtml.includes('data-filter="Branding"'), 'Filter pills must include categories from project data');
 
   console.log('✅ 3.2 Dynamic category pills and ARIA attributes rendered successfully.');
+}
+
+// 3.3 Category selection announces filtered count to assistive technology via #filter-status
+{
+  const filterStatusEl = createElement('div', { id: 'filter-status', class: 'sr-only', role: 'status', 'aria-live': 'polite' });
+  const filtersContainer = createElement('div', { id: 'projects-filters', class: 'container projects-filters' });
+  const railContainer = createElement('ul', { id: 'rail', class: 'rail' });
+
+  // Add mock card items to rail
+  const card1 = createElement('li', { class: 'card-item', 'data-category': 'Branding', 'data-tags': 'Identity' });
+  const card2 = createElement('li', { class: 'card-item', 'data-category': 'Open source', 'data-tags': 'CLI' });
+  const card3 = createElement('li', { class: 'card-item', 'data-category': 'Branding', 'data-tags': 'Figma' });
+  railContainer.children = [card1, card2, card3];
+
+  const pillAll = createElement('button', { class: 'filter-pill is-active', 'data-filter': 'All', 'aria-pressed': 'true' });
+  pillAll.textContent = 'All';
+  const pillBranding = createElement('button', { class: 'filter-pill', 'data-filter': 'Branding', 'aria-pressed': 'false' });
+  pillBranding.textContent = 'Branding';
+  filtersContainer.children = [pillAll, pillBranding];
+
+  const docElements = new Map([
+    ['#projects-filters', filtersContainer],
+    ['#filter-status', filterStatusEl],
+    ['#rail', railContainer],
+    ['#hero-title', createElement('h1')],
+    ['#hero-status', createElement('p')],
+    ['#hero-sub', createElement('p')],
+    ['#hero-ctas', createElement('div')],
+    ['#featured', createElement('div')],
+    ['#work-head', createElement('div')],
+    ['#projects-head', createElement('div')],
+    ['#stats', createElement('ul')],
+    ['#facts', createElement('dl')],
+    ['#about-ctas', createElement('div')],
+    ['#contact-ctas', createElement('div')],
+    ['#contact-eyebrow', createElement('p')],
+    ['#contact-title', createElement('h2')],
+    ['#contact-sub', createElement('p')],
+    ['#socials', createElement('ul')],
+    ['#footer', createElement('footer')],
+    ['#toast', createElement('div', { id: 'toast' })]
+  ]);
+
+  const doc = {
+    title: '',
+    head: { appendChild() {} },
+    body: { style: {} },
+    documentElement: {
+      setAttribute() {},
+      classList: { add() {}, remove() {}, contains() { return false; } },
+      style: { setProperty() {}, removeProperty() {} }
+    },
+    createElement(tag) { return createElement(tag); },
+    querySelector(sel) {
+      if (docElements.has(sel)) return docElements.get(sel);
+      return createElement('div', { id: sel.replace(/^[.#]/, '') });
+    },
+    querySelectorAll(sel) {
+      if (sel === '.card-item, .rail-item' || sel === '#rail .card') return railContainer.children;
+      if (sel === '.filter-pill') return filtersContainer.children;
+      return [];
+    },
+    getElementById(id) { return this.querySelector('#' + id); },
+    addEventListener() {}
+  };
+
+  const win = {
+    PORTFOLIO: JSON.parse(JSON.stringify(PORTFOLIO)),
+    renderPortfolio: () => {},
+    location: { href: 'https://example.com' },
+    matchMedia: () => ({ matches: false }),
+    addEventListener() {},
+    requestAnimationFrame: (cb) => cb(),
+    setTimeout: (fn, ms) => setTimeout(fn, ms || 0),
+    clearTimeout: (id) => clearTimeout(id),
+    document: doc
+  };
+
+  const ctx = {
+    window: win,
+    document: doc,
+    setTimeout: (fn, ms) => setTimeout(fn, ms || 0),
+    clearTimeout: (id) => clearTimeout(id),
+    getComputedStyle: () => ({ getPropertyValue: () => '' }),
+    requestAnimationFrame: (cb) => cb(),
+    IntersectionObserver: class { observe() {} unobserve() {} }
+  };
+  vm.createContext(ctx);
+  vm.runInContext(appJsCode, ctx);
+
+  assert(typeof win.filterProjects === 'function', 'window.filterProjects must be exposed by app.js');
+
+  // Trigger Branding filter
+  win.filterProjects('Branding');
+  assert.strictEqual(filterStatusEl.textContent, 'Showing 2 projects', 'filter-status live region must announce "Showing 2 projects"');
+
+  // Trigger All filter
+  win.filterProjects('All');
+  assert.strictEqual(filterStatusEl.textContent, 'Showing 3 projects', 'filter-status live region must announce "Showing 3 projects" for All');
+
+  console.log('✅ 3.3 Live region #filter-status announces filtered project counts on category selection.');
 }
 
 
@@ -670,6 +774,7 @@ assert(baseCss.includes('.noscript-card'), 'base.css must define .noscript-card'
 assert(baseCss.includes('.noscript-badge'), 'base.css must define .noscript-badge');
 assert(baseCss.includes('.noscript-work-link'), 'base.css must define .noscript-work-link');
 assert(baseCss.includes('html:not(.js) .hero'), 'base.css must suppress empty client-rendered sections when no JS');
+assert(baseCss.includes('html:not(.js) .work'), 'base.css must suppress .work section when no JS');
 
 // Verify token integrity - no undefined custom properties
 assert(!baseCss.includes('--surface-2'), 'base.css must not reference undefined --surface-2');
