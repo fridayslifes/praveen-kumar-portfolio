@@ -16,6 +16,63 @@
     return `href="${esc(href)}"${/^https?:/i.test(href) ? ' target="_blank" rel="noopener noreferrer"' : ''}`;
   };
 
+  /* Theme engine --------------------------------------------------------- */
+  const initThemeEngine = () => {
+    const toggleBtn = $('#theme-toggle');
+    const getPreferredTheme = () => {
+      try {
+        const saved = typeof localStorage !== 'undefined' && localStorage ? localStorage.getItem('theme') : null;
+        if (saved === 'dark' || saved === 'light') return saved;
+      } catch (_) {}
+      return window.matchMedia?.('(prefers-color-scheme: dark)')?.matches ? 'dark' : 'light';
+    };
+
+    const applyTheme = (theme, persist = false) => {
+      document.documentElement.setAttribute?.('data-theme', theme);
+      if (persist) {
+        try {
+          if (typeof localStorage !== 'undefined' && localStorage) {
+            localStorage.setItem('theme', theme);
+          }
+        } catch (_) {}
+      }
+      if (toggleBtn) {
+        const isDark = theme === 'dark';
+        const label = isDark ? 'Switch to light mode' : 'Switch to dark mode';
+        toggleBtn.setAttribute?.('aria-label', label);
+        toggleBtn.setAttribute?.('title', label);
+        toggleBtn.setAttribute?.('aria-pressed', String(isDark));
+      }
+      const metaTheme = $('meta[name="theme-color"]');
+      if (metaTheme) {
+        metaTheme.setAttribute?.('content', theme === 'dark' ? '#0b0d13' : '#fbfbfd');
+      }
+    };
+
+    const current = document.documentElement.getAttribute?.('data-theme') || getPreferredTheme();
+    applyTheme(current, false);
+
+    if (toggleBtn) {
+      toggleBtn.addEventListener?.('click', () => {
+        const active = document.documentElement.getAttribute?.('data-theme') || getPreferredTheme();
+        const next = active === 'dark' ? 'light' : 'dark';
+        applyTheme(next, true);
+      });
+    }
+
+    const mediaQuery = window.matchMedia?.('(prefers-color-scheme: dark)');
+    mediaQuery?.addEventListener?.('change', (e) => {
+      let hasManual = false;
+      try {
+        hasManual = typeof localStorage !== 'undefined' && !!localStorage?.getItem('theme');
+      } catch (_) {}
+      if (!hasManual) {
+        applyTheme(e.matches ? 'dark' : 'light', false);
+      }
+    });
+  };
+  initThemeEngine();
+
   /* Data-Driven Rendering ----------------------------------------------- */
   const P = window.PORTFOLIO || {};
   const caseStudies = P.caseStudies || {};
