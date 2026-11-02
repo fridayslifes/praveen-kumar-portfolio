@@ -3,6 +3,342 @@
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const rich = (v) => esc(v).replace(/\*([^*]+)\*/g, '<span class="grad">$1</span>');
+  const safeUrl = (u) => {
+    const s = String(u ?? '').trim();
+    if (!s) return '#';
+    const scheme = s.match(/^([a-z][a-z0-9+.-]*):/i);
+    return scheme && !['http', 'https', 'mailto', 'tel'].includes(scheme[1].toLowerCase()) ? '#' : s;
+  };
+  const linkAttrs = (u) => {
+    const href = safeUrl(u);
+    return `href="${esc(href)}"${/^https?:/i.test(href) ? ' target="_blank" rel="noopener noreferrer"' : ''}`;
+  };
+
+  /* Data-Driven Rendering ----------------------------------------------- */
+  const P = window.PORTFOLIO || {};
+  const caseStudies = P.caseStudies || {};
+
+  const params = new URLSearchParams(window.location.search);
+  const reqId = params.get('id');
+  const defaultId = Object.keys(caseStudies)[0] || 'project-one';
+  const id = reqId ? reqId.trim() : defaultId;
+  const cs = caseStudies[id];
+
+  function renderNotFound(invalidId) {
+    const person = P.person || {};
+    const personName = person.name || 'Your Name';
+    document.title = `Case Study Not Found — ${personName}`;
+    const descMeta = $('meta[name="description"]');
+    if (descMeta) descMeta.setAttribute('content', 'Case study not found.');
+
+    if (person.initials) $$('[data-initials]').forEach((el) => { el.textContent = person.initials; });
+    if (person.name) $$('[data-name]').forEach((el) => { el.textContent = person.name; });
+
+    const local = $('#localnav');
+    if (local) local.hidden = true;
+
+    const pillsBar = $('#cs-pills');
+    if (pillsBar) pillsBar.hidden = true;
+
+    const main = $('#cs-main');
+    if (main) {
+      main.innerHTML = `
+        <section class="cs-hero cs-not-found" id="overview" aria-labelledby="cs-title">
+          <canvas class="cs-hero-canvas" id="cs-hero-canvas" aria-hidden="true"></canvas>
+          <div class="cs-container" style="text-align: center; padding: 6rem 1rem 8rem;">
+            <p class="eyebrow cs-hero-eyebrow"><span class="eyebrow-num" aria-hidden="true">404</span>Case study</p>
+            <h1 class="cs-hero-title" id="cs-title">Case study not <span class="grad">found</span>.</h1>
+            <p class="cs-hero-tag" style="margin: 1.5rem auto 2.5rem; max-width: 32rem; color: var(--muted, #86868b);">
+              We couldn’t find a case study for "${esc(invalidId)}". It may have been moved or doesn’t exist.
+            </p>
+            <div class="cs-hero-ctas" style="justify-content: center;">
+              <a class="btn btn-blue" href="index.html#work">Back to all work</a>
+              <a class="btn btn-outline" href="case-study.html?id=${encodeURIComponent(defaultId)}">View featured project</a>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    const crumbs = $('.footer-crumbs span');
+    if (crumbs) crumbs.textContent = 'Case study not found';
+
+    const footerNote = $('.footer-note');
+    if (footerNote) footerNote.innerHTML = 'Case study not found. <a href="index.html#work">Back to all work</a>.';
+  }
+
+  function renderData(cs) {
+    const person = P.person || {};
+    const personName = person.name || 'Your Name';
+    document.title = `${cs.title || 'Case Study'} — Case Study — ${personName}`;
+    const descMeta = $('meta[name="description"]');
+    if (descMeta && (cs.subtitle || cs.overview?.lead || cs.chapters?.overview?.lead)) {
+      descMeta.setAttribute('content', cs.subtitle || cs.overview?.lead || cs.chapters?.overview?.lead);
+    }
+
+    // Brand info
+    if (person.initials) $$('[data-initials]').forEach((el) => { el.textContent = person.initials; });
+    if (person.name) $$('[data-name]').forEach((el) => { el.textContent = person.name; });
+
+    // Local Nav
+    const localTitle = $('.cs-local-title');
+    if (localTitle) {
+      localTitle.innerHTML = `${rich(cs.title || 'Project')} <span>Case study</span>`;
+    }
+    const localCta = $('.cs-local-cta');
+    if (localCta) {
+      if (cs.liveUrl && cs.liveUrl !== '#') {
+        localCta.href = safeUrl(cs.liveUrl);
+        localCta.removeAttribute('data-placeholder');
+        if (/^https?:/i.test(cs.liveUrl)) {
+          localCta.setAttribute('target', '_blank');
+          localCta.setAttribute('rel', 'noopener noreferrer');
+        }
+      } else {
+        localCta.href = '#';
+        localCta.setAttribute('data-placeholder', '');
+        localCta.removeAttribute('target');
+        localCta.removeAttribute('rel');
+      }
+    }
+
+    // Hero (#overview)
+    const heroEyebrow = $('.cs-hero-eyebrow');
+    if (heroEyebrow) {
+      const num = cs.number || '01';
+      heroEyebrow.innerHTML = `<span class="eyebrow-num" aria-hidden="true">${esc(num)}</span>${esc(cs.eyebrow || 'Case study')}`;
+    }
+    const heroTitle = $('#cs-title');
+    if (heroTitle) {
+      heroTitle.innerHTML = rich(cs.title || 'Project');
+    }
+    const heroTag = $('.cs-hero-tag');
+    if (heroTag) {
+      heroTag.innerHTML = rich(cs.subtitle || '');
+    }
+    const heroMeta = $('.cs-hero-meta');
+    if (heroMeta) {
+      heroMeta.textContent = cs.meta || '';
+    }
+    const heroLive = $('.cs-hero-ctas .btn-blue');
+    if (heroLive) {
+      if (cs.liveUrl && cs.liveUrl !== '#') {
+        heroLive.href = safeUrl(cs.liveUrl);
+        heroLive.removeAttribute('data-placeholder');
+        if (/^https?:/i.test(cs.liveUrl)) {
+          heroLive.setAttribute('target', '_blank');
+          heroLive.setAttribute('rel', 'noopener noreferrer');
+        }
+      } else {
+        heroLive.href = '#';
+        heroLive.setAttribute('data-placeholder', '');
+        heroLive.removeAttribute('target');
+        heroLive.removeAttribute('rel');
+      }
+    }
+
+    // Hero Frame URL & tag
+    const overviewChapter = cs.chapters?.overview || cs.overview || {};
+    const heroFrameUrl = $('.cs-hero-media .cs-frame-url');
+    if (heroFrameUrl) {
+      heroFrameUrl.textContent = cs.frameUrl || overviewChapter.frameUrl || 'project.app';
+    }
+    const heroFrameTag = $('.cs-hero-media .cs-frame-tag');
+    if (heroFrameTag && overviewChapter.tag) {
+      heroFrameTag.textContent = overviewChapter.tag;
+    }
+
+    // Design chapter (#design)
+    const design = cs.chapters?.design || cs.design;
+    if (design) {
+      const designHead = $('#design .cs-chapter-head');
+      if (designHead) {
+        designHead.innerHTML = `
+          <p class="eyebrow"><span class="eyebrow-num" aria-hidden="true">${esc(design.number || '02')}</span>${esc(design.eyebrow || 'Design')}</p>
+          <h2 class="cs-chapter-title" id="design-title">${rich(design.title || '')}</h2>
+          <p class="cs-lead">${rich(design.lead || '')}</p>
+        `;
+      }
+      const designFrameUrl = $('#design .cs-frame-single .cs-frame-url');
+      if (designFrameUrl && design.frameUrl) designFrameUrl.textContent = design.frameUrl;
+      const designFrameTag = $('#design .cs-frame-single .cs-frame-tag');
+      if (designFrameTag && design.tag) designFrameTag.textContent = design.tag;
+      const designCaption = $('#design .cs-figure-wide .cs-caption');
+      if (designCaption && design.caption) designCaption.textContent = design.caption;
+    }
+
+    // Craft chapter (#craft)
+    const craft = cs.craft;
+    if (craft) {
+      const craftCopy = $('#craft .cs-craft-copy');
+      if (craftCopy) {
+        const pointsHtml = (craft.points || []).map((pt) => `<li>${esc(pt)}</li>`).join('');
+        craftCopy.innerHTML = `
+          <p class="eyebrow"><span class="eyebrow-num" aria-hidden="true">${esc(craft.number || '03')}</span>${esc(craft.eyebrow || 'Craft')}</p>
+          <h3 class="cs-subtitle">${rich(craft.title || '')}</h3>
+          <p class="cs-body">${rich(craft.body || '')}</p>
+          ${pointsHtml ? `<ul class="cs-points">${pointsHtml}</ul>` : ''}
+        `;
+      }
+      const craftCaption = $('#craft .cs-craft-media .cs-caption');
+      if (craftCaption && craft.caption) craftCaption.textContent = craft.caption;
+    }
+
+    // Interface chapter (#interface)
+    const interfaceData = cs.interface;
+    if (interfaceData) {
+      const interfaceHead = $('#interface .cs-chapter-head');
+      if (interfaceHead) {
+        interfaceHead.innerHTML = `
+          <p class="eyebrow"><span class="eyebrow-num" aria-hidden="true">${esc(interfaceData.number || '04')}</span>${esc(interfaceData.eyebrow || 'Interface')}</p>
+          <h2 class="cs-chapter-title" id="interface-title">${rich(interfaceData.title || '')}</h2>
+        `;
+      }
+      const splitCopy = $('#interface .cs-split-copy');
+      if (splitCopy) {
+        const statsHtml = (interfaceData.stats || []).map((s) => `
+          <div class="cs-stat"><span class="cs-stat-value">${esc(s.value)}</span><span class="cs-stat-label">${esc(s.label)}</span></div>
+        `).join('');
+        const linkHtml = interfaceData.link ? `
+          <a class="link-more cs-link" ${linkAttrs(interfaceData.link.href)}>${esc(interfaceData.link.label)}
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+          </a>
+        ` : '';
+        splitCopy.innerHTML = `
+          <p class="cs-body">${rich(interfaceData.body || '')}</p>
+          ${linkHtml}
+          ${statsHtml ? `<div class="cs-stats">${statsHtml}</div>` : ''}
+        `;
+      }
+      const phoneFrameUrl = $('#interface .cs-frame-phone .cs-frame-url');
+      if (phoneFrameUrl && interfaceData.frameUrl) phoneFrameUrl.textContent = interfaceData.frameUrl;
+      const phoneFrameTag = $('#interface .cs-frame-phone .cs-frame-tag');
+      if (phoneFrameTag && interfaceData.tag) phoneFrameTag.textContent = interfaceData.tag;
+    }
+
+    // Motion chapter (#motion)
+    const motion = cs.motion;
+    if (motion) {
+      const motionCopy = $('#motion .cs-motion-copy');
+      if (motionCopy) {
+        motionCopy.innerHTML = `
+          <p class="eyebrow"><span class="eyebrow-num" aria-hidden="true">${esc(motion.number || '05')}</span>${esc(motion.eyebrow || 'Motion')}</p>
+          <h3 class="cs-subtitle">${rich(motion.title || '')}</h3>
+          <p class="cs-body">${rich(motion.body || '')}</p>
+        `;
+      }
+      const motionTime = $('#motion .cs-motion-time');
+      if (motionTime && motion.time) motionTime.textContent = motion.time;
+      const motionSteps = $('#motion .cs-motion-steps');
+      if (motionSteps && motion.steps) {
+        motionSteps.innerHTML = motion.steps.map((st) => `<span>${esc(st)}</span>`).join('');
+      }
+    }
+
+    // Impact chapter (#impact)
+    const impact = cs.impact;
+    if (impact) {
+      const impactSec = $('#impact .cs-container');
+      if (impactSec) {
+        const statsList = impact.stats || cs.stats || [];
+        const statsHtml = statsList.map((s) => `
+          <div class="cs-stat"><span class="cs-stat-value">${esc(s.value)}</span><span class="cs-stat-label">${esc(s.label)}</span></div>
+        `).join('');
+        impactSec.innerHTML = `
+          <h2 id="impact-title" class="cs-visually-hidden">The result</h2>
+          <p class="eyebrow cs-center"><span class="eyebrow-num" aria-hidden="true">${esc(impact.number || '06')}</span>${esc(impact.eyebrow || 'Impact')}</p>
+          ${impact.quote ? `<blockquote class="cs-quote">${rich(impact.quote)}</blockquote>` : ''}
+          ${impact.attribution ? `<p class="cs-attribution">${esc(impact.attribution)}</p>` : ''}
+          ${statsHtml ? `<div class="cs-impact-stats">${statsHtml}</div>` : ''}
+          <a class="cs-impact-link" href="#specs">See the specs
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+          </a>
+        `;
+      }
+    }
+
+    // Specs chapter (#specs)
+    const specs = cs.specs;
+    if (specs) {
+      const specsHead = $('#specs .cs-chapter-head');
+      if (specsHead) {
+        specsHead.innerHTML = `
+          <p class="eyebrow"><span class="eyebrow-num" aria-hidden="true">${esc(specs.number || '07')}</span>${esc(specs.eyebrow || 'Specs')}</p>
+          <h2 class="cs-chapter-title" id="specs-title">${rich(specs.title || 'The details.')}</h2>
+        `;
+      }
+      const specGrid = $('#specs .cs-spec-grid');
+      if (specGrid && specs.items) {
+        specGrid.innerHTML = specs.items.map((sp) => `
+          <div class="cs-spec"><dt>${esc(sp.label)}</dt><dd>${esc(sp.value)}</dd></div>
+        `).join('');
+      }
+    }
+
+    // Next project card
+    const nextProject = cs.nextProject;
+    const nextSec = $('#specs .cs-next');
+    if (nextSec) {
+      if (nextProject) {
+        const nextHref = nextProject.href || `case-study.html?id=${encodeURIComponent(nextProject.id)}`;
+        nextSec.innerHTML = `
+          <p class="eyebrow">Next project</p>
+          <a class="cs-next-card" href="${esc(nextHref)}">
+            <span class="cs-next-text"><strong>${esc(nextProject.title)}</strong><span>${esc(nextProject.category || '')}</span></span>
+            <span class="cs-next-arrow" aria-hidden="true">↗</span>
+          </a>
+        `;
+        nextSec.hidden = false;
+      } else {
+        nextSec.hidden = true;
+      }
+    }
+
+    // Fin section (.cs-end)
+    const endLive = $('.cs-end .btn-blue');
+    if (endLive) {
+      if (cs.liveUrl && cs.liveUrl !== '#') {
+        endLive.href = safeUrl(cs.liveUrl);
+        endLive.removeAttribute('data-placeholder');
+        if (/^https?:/i.test(cs.liveUrl)) {
+          endLive.setAttribute('target', '_blank');
+          endLive.setAttribute('rel', 'noopener noreferrer');
+        }
+      } else {
+        endLive.href = '#';
+        endLive.setAttribute('data-placeholder', '');
+        endLive.removeAttribute('target');
+        endLive.removeAttribute('rel');
+      }
+    }
+
+    // Footer
+    const footerNote = $('.footer-note');
+    if (footerNote) {
+      footerNote.innerHTML = `Case study for <strong>${esc(cs.title)}</strong>. <a href="index.html#contact">Get in touch</a>.`;
+    }
+    const footerCrumbs = $('.footer-crumbs span');
+    if (footerCrumbs) {
+      footerCrumbs.textContent = `${cs.title} · Case study`;
+    }
+
+    // Film dialog (#film)
+    const filmTitle = $('#film-title');
+    if (filmTitle) {
+      filmTitle.textContent = `${cs.title} in motion.`;
+    }
+  }
+
+  // Execute rendering
+  if (!cs) {
+    renderNotFound(id);
+  } else {
+    renderData(cs);
+  }
+
+  /* Navigation & Scroll Handling ----------------------------------------- */
   const nav = $('#nav');
   const local = $('#localnav');
   const localLinks = $$('#cs-local-links a');
@@ -55,7 +391,7 @@
       }
     }
 
-    if (local) {
+    if (local && !local.hidden) {
       const max = document.documentElement.scrollHeight - window.innerHeight;
       const progress = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
       local.style.setProperty('--cs-progress', progress.toFixed(4));
@@ -134,6 +470,10 @@
   /* Film dialog --------------------------------------------------------- */
   const dialog = $('#film');
   const openFilm = () => {
+    if (cs && cs.filmUrl && cs.filmUrl !== '#') {
+      window.open(cs.filmUrl, '_blank', 'noopener,noreferrer');
+      return;
+    }
     if (!dialog) return;
     if (typeof dialog.showModal === 'function') dialog.showModal();
     else dialog.setAttribute('open', '');

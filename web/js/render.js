@@ -180,8 +180,10 @@
       const media = t.image
         ? `<img src="${esc(safeUrl(t.image))}" alt="${esc(t.imageAlt || `${t.title} screenshot`)}" loading="lazy">`
         : `<div class="mock-body" aria-hidden="true"><span></span><span></span><span></span><span></span><small class="mock-label">Screenshot goes here</small></div><span class="sr-only">Placeholder screenshot for ${esc(t.title)}</span>`;
+      const isCaseStudy = t.primary && (t.primary.label.toLowerCase().includes('case study') || (t.primary.href && t.primary.href.includes('case-study.html')));
+      const primaryHref = isCaseStudy ? `case-study.html?id=${encodeURIComponent(t.id || 'project-one')}` : (t.primary ? t.primary.href : `case-study.html?id=${encodeURIComponent(t.id || 'project-one')}`);
       const ctas = [
-        t.primary && `<a class="btn btn-blue btn-sm" ${linkAttrs(t.primary.href)}>${esc(t.primary.label)}<span class="sr-only">: ${esc(t.title)}</span></a>`,
+        t.primary && `<a class="btn btn-blue btn-sm" ${linkAttrs(primaryHref)}>${esc(t.primary.label)}<span class="sr-only">: ${esc(t.title)}</span></a>`,
         t.secondary && `<a class="btn btn-ghost-blue btn-sm" ${linkAttrs(t.secondary.href)}>${esc(t.secondary.label)}<span class="sr-only">: ${esc(t.title)}</span></a>`,
       ].filter(Boolean).join('');
       return `<article class="tile reveal${wide ? ' is-wide' : ''}${theme}" data-accent="${tone}" style="--accent:${accent(t.accent)};--delay:${wide ? 0 : (i % 2) * 0.1}s">
