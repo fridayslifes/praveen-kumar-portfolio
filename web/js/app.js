@@ -836,25 +836,63 @@
     toastTimer = setTimeout(() => toastEl.classList.remove('is-visible'), 2200);
   };
 
+  let copyResetTimer;
   document.addEventListener('click', async (e) => {
-    const btn = e.target.closest('[data-copy]');
+    const btn = e.target.closest('[data-copy-email], [data-copy]');
     if (!btn) return;
-    const email = btn.dataset.copy;
+    const email = btn.dataset.copyEmail || btn.dataset.copy;
+    if (!email) return;
+
+    const labelSpan = btn.querySelector('span');
+    const originalText = labelSpan ? labelSpan.textContent : btn.textContent;
+
+    const markCopied = () => {
+      if (labelSpan) {
+        labelSpan.textContent = 'Copied!';
+      } else {
+        btn.textContent = 'Copied!';
+      }
+      clearTimeout(copyResetTimer);
+      copyResetTimer = setTimeout(() => {
+        if (labelSpan) {
+          labelSpan.textContent = originalText;
+        } else {
+          btn.textContent = originalText;
+        }
+      }, 2000);
+    };
+
+    let copied = false;
     try {
-      await navigator.clipboard.writeText(email);
-      toast('Email copied to clipboard');
-    } catch {
-      const field = document.createElement('textarea');
-      field.value = email;
-      field.setAttribute('readonly', '');
-      field.style.position = 'fixed';
-      field.style.opacity = '0';
-      document.body.append(field);
-      field.select();
-      let ok = false;
-      try { ok = document.execCommand('copy'); } catch { ok = false; }
-      field.remove();
-      toast(ok ? 'Email copied to clipboard' : email);
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        await navigator.clipboard.writeText(email);
+        copied = true;
+      }
+    } catch (_) {
+      copied = false;
+    }
+
+    if (!copied) {
+      try {
+        const field = document.createElement('textarea');
+        field.value = email;
+        field.setAttribute('readonly', '');
+        field.style.position = 'fixed';
+        field.style.opacity = '0';
+        document.body.append(field);
+        field.select();
+        copied = document.execCommand('copy');
+        field.remove();
+      } catch (_) {
+        copied = false;
+      }
+    }
+
+    if (copied) {
+      toast('Email copied to clipboard!');
+      markCopied();
+    } else {
+      toast(email);
     }
   });
 

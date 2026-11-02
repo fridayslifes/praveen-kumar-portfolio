@@ -362,12 +362,12 @@ const renderCode = fs.readFileSync(renderJsPath, 'utf8');
   assert.strictEqual(getMeta('name', 'description'), customPortfolio.meta.description);
   assert.strictEqual(getMeta('property', 'og:title'), 'Dr. Jane Doe — Lead AI Engineer');
   assert.strictEqual(getMeta('property', 'og:description'), customPortfolio.meta.description);
-  assert.strictEqual(getMeta('property', 'og:image'), 'assets/work/project-two.jpg');
+  assert.strictEqual(getMeta('property', 'og:image'), 'https://janedoe.ai/assets/work/project-two.jpg');
   assert.strictEqual(getMeta('property', 'og:url'), 'https://janedoe.ai');
   assert.strictEqual(getMeta('property', 'og:site_name'), 'Jane Doe Labs');
   assert.strictEqual(getMeta('name', 'twitter:title'), 'Dr. Jane Doe — Lead AI Engineer');
   assert.strictEqual(getMeta('name', 'twitter:description'), customPortfolio.meta.description);
-  assert.strictEqual(getMeta('name', 'twitter:image'), 'assets/work/project-two.jpg');
+  assert.strictEqual(getMeta('name', 'twitter:image'), 'https://janedoe.ai/assets/work/project-two.jpg');
 
   console.log('✅ Custom portfolio metadata updates all tags dynamically on index.');
 }

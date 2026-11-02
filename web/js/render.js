@@ -85,7 +85,12 @@
       setMeta('name', 'description', desc);
     }
 
-    const image = m.image || 'assets/sky/cloudscape.jpg';
+    let image = m.image || 'assets/sky/cloudscape.jpg';
+    if (m.url && !/^(?:https?:)?\/\//i.test(image) && !image.startsWith('data:')) {
+      const baseUrl = m.url.replace(/\/+$/, '');
+      const relPath = image.replace(/^\/+/, '');
+      image = `${baseUrl}/${relPath}`;
+    }
     const siteName = m.siteName || (p.name ? `${p.name} — Portfolio` : 'Portfolio');
     const url = m.url || (typeof window !== 'undefined' && window.location && window.location.href && window.location.href !== 'about:blank' ? window.location.href : '');
 
@@ -379,7 +384,7 @@
     $('#contact-title').innerHTML = rich(c.title || 'Get in touch.');
     $('#contact-sub').innerHTML = rich(c.subtitle);
     $('#contact-ctas').innerHTML = p.email
-      ? `<a class="btn btn-dark" href="mailto:${esc(p.email)}">${ICONS.mail}Say hello</a><button class="btn btn-outline" type="button" data-copy="${esc(p.email)}">${ICONS.copy}Copy email</button>`
+      ? `<a class="btn btn-dark" href="mailto:${esc(p.email)}">${ICONS.mail}Say hello</a><button class="btn btn-outline" id="copy-email-btn" type="button" data-copy-email="${esc(p.email)}" data-copy="${esc(p.email)}">${ICONS.copy || ''} <span>Copy email</span></button>`
       : '';
     $('#socials').innerHTML = (D.socials || []).map((s) => `<li><a class="social" ${linkAttrs(s.url)} aria-label="${esc(s.label)}">${SOCIAL[s.icon] || SOCIAL.globe}</a></li>`).join('');
   }

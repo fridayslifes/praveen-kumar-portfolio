@@ -174,6 +174,9 @@
     }
 
     const canonicalBase = P.meta && P.meta.url ? P.meta.url.replace(/\/+$/, '') : '';
+    if (canonicalBase && image && !/^(?:https?:)?\/\//i.test(image) && !image.startsWith('data:')) {
+      image = `${canonicalBase}/${image.replace(/^\/+/, '')}`;
+    }
     const fallbackUrl = canonicalBase ? `${canonicalBase}/case-study.html?id=${encodeURIComponent(currentId || cs.id || '')}` : '';
     const pageUrl = cs.url || (typeof window !== 'undefined' && window.location && window.location.href && window.location.href !== 'about:blank' ? window.location.href : fallbackUrl);
 

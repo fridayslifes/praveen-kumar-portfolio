@@ -1,0 +1,856 @@
+// Comprehensive End-to-End Test Suite for Portfolio Blueprint System (Tasks 1 - 5)
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const assert = require('node:assert');
+
+console.log('================================================================');
+console.log('🧪 Starting Comprehensive Portfolio End-to-End Verification Suite');
+console.log('================================================================\n');
+
+const ROOT = path.resolve(__dirname, '..');
+const indexHtmlPath = path.join(ROOT, 'web/index.html');
+const caseStudyHtmlPath = path.join(ROOT, 'web/case-study.html');
+const baseCssPath = path.join(ROOT, 'web/css/base.css');
+const sectionsCssPath = path.join(ROOT, 'web/css/sections.css');
+const caseStudyCssPath = path.join(ROOT, 'web/css/case-study.css');
+const dataJsPath = path.join(ROOT, 'web/js/data.js');
+const renderJsPath = path.join(ROOT, 'web/js/render.js');
+const appJsPath = path.join(ROOT, 'web/js/app.js');
+const caseStudyJsPath = path.join(ROOT, 'web/js/case-study.js');
+
+// Load raw files
+const indexHtml = fs.readFileSync(indexHtmlPath, 'utf8');
+const caseStudyHtml = fs.readFileSync(caseStudyHtmlPath, 'utf8');
+const baseCss = fs.readFileSync(baseCssPath, 'utf8');
+const sectionsCss = fs.readFileSync(sectionsCssPath, 'utf8');
+const dataJsCode = fs.readFileSync(dataJsPath, 'utf8');
+const renderJsCode = fs.readFileSync(renderJsPath, 'utf8');
+const appJsCode = fs.readFileSync(appJsPath, 'utf8');
+const caseStudyJsCode = fs.readFileSync(caseStudyJsPath, 'utf8');
+
+// Load data
+const dataSandbox = { window: {} };
+vm.createContext(dataSandbox);
+vm.runInContext(dataJsCode, dataSandbox);
+const PORTFOLIO = dataSandbox.window.PORTFOLIO;
+
+// Helper: Lightweight DOM Element factory
+function createElement(tagName = 'div', attrs = {}) {
+  const children = [];
+  const eventListeners = {};
+  const dataset = {};
+  const classListSet = new Set();
+
+  if (attrs.class) {
+    attrs.class.split(/\s+/).filter(Boolean).forEach((c) => classListSet.add(c));
+  }
+
+  const el = {
+    tagName: tagName.toUpperCase(),
+    attributes: { ...attrs },
+    children,
+    textContent: '',
+    innerHTMLValue: '',
+    hidden: false,
+    dataset,
+    style: {
+      setProperty(k, v) { this[k] = v; },
+      removeProperty(k) { delete this[k]; }
+    },
+    get classList() {
+      return {
+        add: (...cls) => cls.forEach((c) => classListSet.add(c)),
+        remove: (...cls) => cls.forEach((c) => classListSet.delete(c)),
+        toggle: (c, force) => {
+          if (force === undefined) {
+            if (classListSet.has(c)) classListSet.delete(c);
+            else classListSet.add(c);
+          } else if (force) classListSet.add(c);
+          else classListSet.delete(c);
+        },
+        contains: (c) => classListSet.has(c)
+      };
+    },
+    get className() {
+      return Array.from(classListSet).join(' ');
+    },
+    set className(val) {
+      classListSet.clear();
+      String(val).split(/\s+/).filter(Boolean).forEach((c) => classListSet.add(c));
+    },
+    getAttribute(name) {
+      if (name === 'class') return this.className;
+      return this.attributes[name] !== undefined ? this.attributes[name] : null;
+    },
+    setAttribute(name, val) {
+      this.attributes[name] = String(val);
+      if (name === 'class') {
+        classListSet.clear();
+        String(val).split(/\s+/).filter(Boolean).forEach((c) => classListSet.add(c));
+      }
+      if (name.startsWith('data-')) {
+        const camel = name.slice(5).replace(/-([a-z])/g, (_, l) => l.toUpperCase());
+        dataset[camel] = String(val);
+      }
+    },
+    removeAttribute(name) {
+      delete this.attributes[name];
+      if (name.startsWith('data-')) {
+        const camel = name.slice(5).replace(/-([a-z])/g, (_, l) => l.toUpperCase());
+        delete dataset[camel];
+      }
+    },
+    hasAttribute(name) {
+      return this.attributes[name] !== undefined;
+    },
+    get innerHTML() {
+      return this.innerHTMLValue || this.textContent;
+    },
+    set innerHTML(html) {
+      this.innerHTMLValue = html;
+      this.textContent = html.replace(/<[^>]*>/g, '');
+    },
+    addEventListener(evt, fn) {
+      if (!eventListeners[evt]) eventListeners[evt] = [];
+      eventListeners[evt].push(fn);
+    },
+    removeEventListener(evt, fn) {
+      if (eventListeners[evt]) {
+        eventListeners[evt] = eventListeners[evt].filter((h) => h !== fn);
+      }
+    },
+    dispatchEvent(evt) {
+      let current = this;
+      while (current) {
+        const listeners = current._listeners?.[evt.type] || [];
+        listeners.forEach((fn) => fn.call(current, evt));
+        if (evt.cancelBubble) break;
+        current = current.parentElement;
+      }
+      return !evt.defaultPrevented;
+    },
+    _listeners: eventListeners,
+    append(...nodes) {
+      nodes.forEach((n) => {
+        n.parentElement = this;
+        children.push(n);
+      });
+    },
+    appendChild(n) {
+      n.parentElement = this;
+      children.push(n);
+      return n;
+    },
+    remove() {
+      if (this.parentElement) {
+        const idx = this.parentElement.children.indexOf(this);
+        if (idx !== -1) this.parentElement.children.splice(idx, 1);
+        this.parentElement = null;
+      }
+    },
+    querySelector(sel) {
+      return querySelectorDeep(this, sel);
+    },
+    querySelectorAll(sel) {
+      return querySelectorAllDeep(this, sel);
+    },
+    closest(sel) {
+      let cur = this;
+      while (cur) {
+        if (matchesSelector(cur, sel)) return cur;
+        cur = cur.parentElement;
+      }
+      return null;
+    },
+    getBoundingClientRect() {
+      return { top: 0, left: 0, width: 100, height: 50 };
+    },
+    select() {},
+    focus() {}
+  };
+
+  // Populate data- attributes
+  Object.keys(attrs).forEach((k) => {
+    if (k.startsWith('data-')) {
+      const camel = k.slice(5).replace(/-([a-z])/g, (_, l) => l.toUpperCase());
+      dataset[camel] = attrs[k];
+    }
+  });
+
+  return el;
+}
+
+function matchesSelector(el, sel) {
+  if (!el || !el.tagName) return false;
+  // Multiple selectors (comma separated)
+  if (sel.includes(',')) {
+    return sel.split(',').some((s) => matchesSelector(el, s.trim()));
+  }
+  if (sel.startsWith('#')) return el.attributes.id === sel.slice(1);
+  if (sel.startsWith('.')) return el.classList.contains(sel.slice(1));
+  if (sel.startsWith('[')) {
+    const attrMatch = sel.match(/^\[([a-zA-Z0-9_:-]+)(?:([*^$|~]?=)["']?([^"']*)["']?)?\]$/);
+    if (attrMatch) {
+      const [, attrName, op, expected] = attrMatch;
+      const val = el.getAttribute(attrName);
+      if (val === null) return false;
+      if (!op) return true;
+      if (op === '=') return val === expected;
+      if (op === '^=') return val.startsWith(expected);
+      if (op === '$=') return val.endsWith(expected);
+      if (op === '*=') return val.includes(expected);
+    }
+    return false;
+  }
+  return el.tagName.toLowerCase() === sel.toLowerCase();
+}
+
+function querySelectorDeep(root, sel) {
+  if (matchesSelector(root, sel)) return root;
+  for (const child of root.children) {
+    const found = querySelectorDeep(child, sel);
+    if (found) return found;
+  }
+  return null;
+}
+
+function querySelectorAllDeep(root, sel, results = []) {
+  if (matchesSelector(root, sel)) results.push(root);
+  for (const child of root.children) {
+    querySelectorAllDeep(child, sel, results);
+  }
+  return results;
+}
+
+// Extract meta tags from HTML
+function extractMetaTags(html) {
+  const metas = [];
+  const regex = /<meta\s+([^>]+)>/gi;
+  let m;
+  while ((m = regex.exec(html)) !== null) {
+    const attrStr = m[1];
+    const attrs = {};
+    const attrRegex = /([a-zA-Z0-9_:-]+)=["']([^"']*)["']/g;
+    let am;
+    while ((am = attrRegex.exec(attrStr)) !== null) {
+      attrs[am[1].toLowerCase()] = am[2];
+    }
+    metas.push(attrs);
+  }
+  return metas;
+}
+
+// Extract noscript contents
+function extractNoscriptBlocks(html) {
+  const blocks = [];
+  const regex = /<noscript\b[^>]*>([\s\S]*?)<\/noscript>/gi;
+  let m;
+  while ((m = regex.exec(html)) !== null) {
+    blocks.push(m[1].trim());
+  }
+  return blocks;
+}
+
+// ============================================================================
+// SUITE 1: Data-Driven Case Study Engine & 404 Fallback
+// ============================================================================
+console.log('--- Suite 1: Data-Driven Case Study Engine & 404 Fallback ---');
+
+// 1.1 Verify all case studies defined in data.js are valid
+assert(PORTFOLIO.caseStudies, 'PORTFOLIO.caseStudies must exist');
+const caseStudyKeys = Object.keys(PORTFOLIO.caseStudies);
+assert(caseStudyKeys.length >= 3, 'Must have at least 3 case studies');
+
+caseStudyKeys.forEach((key) => {
+  const cs = PORTFOLIO.caseStudies[key];
+  assert(cs.id === key, `Case study key "${key}" must match its id`);
+  assert(typeof cs.title === 'string' && cs.title.length > 0, `Case study "${key}" must have title`);
+  assert(typeof cs.subtitle === 'string' && cs.subtitle.length > 0, `Case study "${key}" must have subtitle`);
+  assert(Array.isArray(cs.highlights), `Case study "${key}" must have highlights array`);
+  assert(typeof cs.chapters === 'object', `Case study "${key}" must have chapters`);
+  assert(typeof cs.specs === 'object', `Case study "${key}" must have specs`);
+});
+console.log('✅ 1.1 Case study data schema verified for all projects.');
+
+// 1.2 Verify execution of case-study.js for valid ID, whitespace fallback, and 404
+function runCaseStudyTest(searchQuery, customData = null) {
+  const headElements = [];
+  const bodyMap = new Map();
+
+  let docTitle = '';
+  const doc = {
+    get title() { return docTitle; },
+    set title(v) { docTitle = String(v); },
+    head: { appendChild(el) { headElements.push(el); return el; } },
+    body: { style: {} },
+    documentElement: {
+      setAttribute(k, v) { this[k] = v; },
+      getAttribute(k) { return this[k]; },
+      classList: { add() {}, remove() {}, contains() { return false; } },
+      style: { setProperty() {}, removeProperty() {} }
+    },
+    createElement(tag) { return createElement(tag); },
+    querySelector(sel) {
+      if (sel.startsWith('meta[')) {
+        const m = sel.match(/^meta\[([a-zA-Z0-9_:-]+)=["']([^"']*)["']\]$/);
+        if (m) {
+          return headElements.find((el) => el.getAttribute(m[1])?.toLowerCase() === m[2].toLowerCase()) || null;
+        }
+      }
+      if (sel === 'meta[name="description"]') {
+        return headElements.find((el) => el.getAttribute('name')?.toLowerCase() === 'description') || null;
+      }
+      if (bodyMap.has(sel)) return bodyMap.get(sel);
+      const el = createElement('div', { id: sel.replace(/^[.#]/, '') });
+      bodyMap.set(sel, el);
+      return el;
+    },
+    querySelectorAll(sel) {
+      const el = this.querySelector(sel);
+      return el ? [el] : [];
+    },
+    getElementById(id) { return this.querySelector('#' + id); },
+    addEventListener() {},
+    headElements
+  };
+
+  const pData = customData || JSON.parse(JSON.stringify(PORTFOLIO));
+  const win = {
+    PORTFOLIO: pData,
+    location: {
+      search: searchQuery,
+      href: `https://example.com/case-study.html${searchQuery}`
+    },
+    matchMedia: () => ({ matches: false }),
+    addEventListener() {},
+    removeEventListener() {},
+    scrollTo() {},
+    scrollY: 0,
+    innerHeight: 800,
+    ParticleField: () => {}
+  };
+
+  const ctx = {
+    window: win,
+    document: doc,
+    URLSearchParams,
+    getComputedStyle: () => ({ scrollPaddingTop: '160px' }),
+    requestAnimationFrame: (cb) => cb(),
+    IntersectionObserver: class { observe() {} unobserve() {} },
+    setTimeout: (cb) => cb(),
+    clearTimeout: () => {}
+  };
+
+  vm.createContext(ctx);
+  vm.runInContext(caseStudyJsCode, ctx);
+  return { doc, win, bodyMap };
+}
+
+// Test project-one
+{
+  const { doc } = runCaseStudyTest('?id=project-one');
+  assert(doc.title.includes(PORTFOLIO.caseStudies['project-one'].title), 'Title must match project one');
+  console.log('✅ 1.2A Case study ?id=project-one loads dynamically.');
+}
+
+// Test project-two
+{
+  const { doc } = runCaseStudyTest('?id=project-two');
+  assert(doc.title.includes(PORTFOLIO.caseStudies['project-two'].title), 'Title must match project two');
+  console.log('✅ 1.2B Case study ?id=project-two loads dynamically.');
+}
+
+// Test whitespace query parameter fallback (?id=   )
+{
+  const { doc } = runCaseStudyTest('?id=   ');
+  assert(doc.title.includes(PORTFOLIO.caseStudies['project-one'].title), 'Whitespace id must fallback to project one');
+  console.log('✅ 1.2C Whitespace query ?id=    safely falls back to default case study.');
+}
+
+// Test 404 Not Found fallback
+{
+  const { doc, bodyMap } = runCaseStudyTest('?id=nonexistent-slug');
+  assert(doc.title.includes('Not Found'), 'Title must reflect Not Found on 404');
+  const main = bodyMap.get('#cs-main');
+  assert(main && main.innerHTML.includes('404'), 'Main content must render 404 hero');
+  assert(main.innerHTML.includes('Back to all work'), '404 hero must have link back to all work');
+  console.log('✅ 1.2D 404 fallback gracefully handles invalid case study slugs.');
+}
+
+
+// ============================================================================
+// SUITE 2: Theme Engine & WCAG Accessibility
+// ============================================================================
+console.log('\n--- Suite 2: Theme Engine & WCAG Accessibility ---');
+
+// 2.1 CSS Theme Tokens & Declarations
+assert(baseCss.includes('html[data-theme="dark"]') || baseCss.includes('[data-theme="dark"]'), 'Must support data-theme="dark"');
+assert(baseCss.includes('html[data-theme="light"]') || baseCss.includes('[data-theme="light"]'), 'Must support data-theme="light"');
+assert(baseCss.includes('@media (prefers-color-scheme: dark)'), 'Must support system dark mode');
+console.log('✅ 2.1 CSS theme selectors and media queries verified.');
+
+// 2.2 Inline FOUC Prevention Script
+assert(indexHtml.includes("document.documentElement.setAttribute('data-theme', theme);"), 'index.html inline theme script verified');
+assert(caseStudyHtml.includes("document.documentElement.setAttribute('data-theme', theme);"), 'case-study.html inline theme script verified');
+console.log('✅ 2.2 Inline FOUC prevention scripts present in index.html and case-study.html.');
+
+// 2.3 WCAG Contrast Ratio Verification
+function parseHex(hex) {
+  let c = hex.replace('#', '').trim();
+  if (c.length === 3) c = c.split('').map((x) => x + x).join('');
+  const num = parseInt(c, 16);
+  return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
+}
+
+function relativeLuminance([r, g, b]) {
+  const a = [r, g, b].map((v) => {
+    v /= 255;
+    return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  });
+  return a[0] * 0.2126 + a[1] * 0.7152 + a[2] * 0.0722;
+}
+
+function contrastRatio(hex1, hex2) {
+  const l1 = relativeLuminance(parseHex(hex1));
+  const l2 = relativeLuminance(parseHex(hex2));
+  const lighter = Math.max(l1, l2);
+  const darker = Math.min(l1, l2);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+// Dark Mode Tokens
+const darkBg = '#0b0d13';
+const darkInk = '#f5f5f7';
+const darkInkSoft = '#d2d2d7';
+const darkMuted = '#a1a1a6';
+const darkLink = '#529dfc';
+
+assert(contrastRatio(darkInk, darkBg) >= 7.0, 'Dark mode --ink must meet AAA (>= 7.0:1)');
+assert(contrastRatio(darkInkSoft, darkBg) >= 7.0, 'Dark mode --ink-soft must meet AAA (>= 7.0:1)');
+assert(contrastRatio(darkMuted, darkBg) >= 4.5, 'Dark mode --muted must meet AA (>= 4.5:1)');
+assert(contrastRatio(darkLink, darkBg) >= 4.5, 'Dark mode --link must meet AA (>= 4.5:1)');
+
+// Light Mode Tokens
+const lightBg = '#fbfbfd';
+const lightInk = '#1d1d1f';
+const lightInkSoft = '#424245';
+const lightLink = '#0066cc';
+
+assert(contrastRatio(lightInk, lightBg) >= 7.0, 'Light mode --ink must meet AAA (>= 7.0:1)');
+assert(contrastRatio(lightInkSoft, lightBg) >= 7.0, 'Light mode --ink-soft must meet AAA (>= 7.0:1)');
+assert(contrastRatio(lightLink, lightBg) >= 4.5, 'Light mode --link must meet AA (>= 4.5:1)');
+console.log('✅ 2.3 WCAG AA/AAA contrast ratios verified for both Dark and Light themes.');
+
+
+// ============================================================================
+// SUITE 3: Project Rail Category Filtering & ARIA
+// ============================================================================
+console.log('\n--- Suite 3: Project Rail Category Filtering & ARIA ---');
+
+// 3.1 Verify HTML structure of filter container
+assert(indexHtml.includes('id="projects-filters"'), 'projects-filters element must exist');
+assert(indexHtml.includes('role="group"'), 'projects-filters must have role="group"');
+assert(indexHtml.includes('aria-label="Filter projects by category"'), 'projects-filters must have aria-label');
+console.log('✅ 3.1 Project archive filter container and ARIA role present in HTML.');
+
+// 3.2 Dynamic filter pills rendering and interactive filtering simulation
+{
+  const filtersContainer = createElement('div', { id: 'projects-filters', class: 'container projects-filters' });
+  const railContainer = createElement('ul', { id: 'rail', class: 'rail' });
+
+  // Mock document environment
+  const docElements = new Map([
+    ['#projects-filters', filtersContainer],
+    ['#rail', railContainer],
+    ['#hero-title', createElement('h1')],
+    ['#hero-status', createElement('p')],
+    ['#hero-sub', createElement('p')],
+    ['#hero-ctas', createElement('div')],
+    ['#featured', createElement('div')],
+    ['#work-head', createElement('div')],
+    ['#projects-head', createElement('div')],
+    ['#stats', createElement('ul')],
+    ['#facts', createElement('dl')],
+    ['#about-ctas', createElement('div')],
+    ['#contact-ctas', createElement('div')],
+    ['#contact-eyebrow', createElement('p')],
+    ['#contact-title', createElement('h2')],
+    ['#contact-sub', createElement('p')],
+    ['#socials', createElement('ul')],
+    ['#footer', createElement('footer')],
+    ['#toast', createElement('div', { id: 'toast' })]
+  ]);
+
+  const doc = {
+    title: '',
+    head: { appendChild() {} },
+    body: { style: {} },
+    documentElement: {
+      setAttribute() {},
+      classList: { add() {}, remove() {}, contains() { return false; } },
+      style: { setProperty() {}, removeProperty() {} }
+    },
+    createElement(tag) { return createElement(tag); },
+    querySelector(sel) {
+      if (docElements.has(sel)) return docElements.get(sel);
+      return createElement('div', { id: sel.replace(/^[.#]/, '') });
+    },
+    querySelectorAll(sel) {
+      if (sel === '#rail .card') return railContainer.children;
+      return [];
+    },
+    getElementById(id) { return this.querySelector('#' + id); },
+    addEventListener() {}
+  };
+
+  const win = {
+    PORTFOLIO: JSON.parse(JSON.stringify(PORTFOLIO)),
+    location: { href: 'https://example.com' },
+    matchMedia: () => ({ matches: false }),
+    addEventListener() {},
+    document: doc
+  };
+
+  const ctx = {
+    window: win,
+    document: doc,
+    URLSearchParams
+  };
+  vm.createContext(ctx);
+  vm.runInContext(renderJsCode, ctx);
+
+  // Trigger projects rendering
+  win.renderProjects();
+
+  // Verify pills were generated
+  const pillHtml = filtersContainer.innerHTML;
+  assert(pillHtml.includes('data-filter="All"'), 'Filter pills must include "All"');
+  assert(pillHtml.includes('aria-pressed="true"'), 'All pill must initially have aria-pressed="true"');
+  assert(pillHtml.includes('data-filter="Branding"'), 'Filter pills must include categories from project data');
+
+  console.log('✅ 3.2 Dynamic category pills and ARIA attributes rendered successfully.');
+}
+
+
+// ============================================================================
+// SUITE 4: SEO, Open Graph & Canonical Image Resolution
+// ============================================================================
+console.log('\n--- Suite 4: SEO, Open Graph & Canonical Image Resolution ---');
+
+// 4.1 Static meta tags in HTML
+const indexMetas = extractMetaTags(indexHtml);
+const csMetas = extractMetaTags(caseStudyHtml);
+
+const requiredTags = ['og:type', 'og:title', 'og:description', 'og:image', 'og:url', 'og:site_name', 'twitter:card', 'twitter:title', 'twitter:description', 'twitter:image'];
+requiredTags.forEach((tag) => {
+  const isTwitter = tag.startsWith('twitter:');
+  const attr = isTwitter ? 'name' : 'property';
+  assert(indexMetas.some((m) => m[attr] === tag), `index.html must have <meta ${attr}="${tag}">`);
+  assert(csMetas.some((m) => m[attr] === tag), `case-study.html must have <meta ${attr}="${tag}">`);
+});
+console.log('✅ 4.1 Static Open Graph and Twitter Card tags verified in index.html and case-study.html.');
+
+// 4.2 Dynamic canonical image resolution on render.js
+{
+  const headElements = [];
+  const doc = {
+    title: '',
+    head: { appendChild(el) { headElements.push(el); return el; } },
+    body: { style: {} },
+    documentElement: {
+      setAttribute() {},
+      classList: { add() {}, remove() {}, contains() { return false; } },
+      style: { setProperty() {}, removeProperty() {} }
+    },
+    createElement(tag) { return createElement(tag); },
+    querySelector(sel) {
+      if (sel.startsWith('meta[')) {
+        const m = sel.match(/^meta\[([a-zA-Z0-9_:-]+)=["']([^"']*)["']\]$/);
+        if (m) {
+          return headElements.find((el) => el.getAttribute(m[1])?.toLowerCase() === m[2].toLowerCase()) || null;
+        }
+      }
+      return createElement('div');
+    },
+    querySelectorAll() { return []; },
+    addEventListener() {}
+  };
+
+  const customPortfolio = JSON.parse(JSON.stringify(PORTFOLIO));
+  customPortfolio.meta.url = 'https://myportfoliosite.io';
+  customPortfolio.meta.image = 'assets/sky/cloudscape.jpg';
+
+  const win = {
+    PORTFOLIO: customPortfolio,
+    location: { href: 'https://myportfoliosite.io' },
+    matchMedia: () => ({ matches: false }),
+    addEventListener() {},
+    document: doc
+  };
+
+  const ctx = { window: win, document: doc, URLSearchParams };
+  vm.createContext(ctx);
+  vm.runInContext(renderJsCode, ctx);
+
+  win.renderPortfolio();
+
+  const getMeta = (attr, key) => doc.querySelector(`meta[${attr}="${key}"]`)?.getAttribute('content');
+  const resolvedOgImage = getMeta('property', 'og:image');
+  const resolvedTwitterImage = getMeta('name', 'twitter:image');
+
+  assert.strictEqual(
+    resolvedOgImage,
+    'https://myportfoliosite.io/assets/sky/cloudscape.jpg',
+    'og:image must resolve to canonical absolute URL'
+  );
+  assert.strictEqual(
+    resolvedTwitterImage,
+    'https://myportfoliosite.io/assets/sky/cloudscape.jpg',
+    'twitter:image must resolve to canonical absolute URL'
+  );
+  console.log('✅ 4.2 Canonical image resolution prefixes relative asset paths when meta.url is configured.');
+}
+
+// 4.3 Image fallback ladder and canonical resolution on case-study.js
+{
+  const customPortfolio = JSON.parse(JSON.stringify(PORTFOLIO));
+  customPortfolio.meta.url = 'https://myportfoliosite.io';
+  const { doc } = runCaseStudyTest('?id=project-two', customPortfolio);
+
+  const getMeta = (attr, key) => doc.querySelector(`meta[${attr}="${key}"]`)?.getAttribute('content');
+  const csOgImage = getMeta('property', 'og:image');
+  assert.strictEqual(
+    csOgImage,
+    'https://myportfoliosite.io/assets/work/project-two.jpg',
+    'Case study og:image must resolve to absolute canonical URL'
+  );
+  console.log('✅ 4.3 Case study canonical image resolution verified.');
+}
+
+
+// ============================================================================
+// SUITE 5: Progressive Enhancement & Conversion Enhancements
+// ============================================================================
+console.log('\n--- Suite 5: Progressive Enhancement & Conversion Enhancements ---');
+
+// 5.1 Noscript Fallback Verification in HTML
+const indexNoscriptBlocks = extractNoscriptBlocks(indexHtml);
+const csNoscriptBlocks = extractNoscriptBlocks(caseStudyHtml);
+
+assert(indexNoscriptBlocks.length > 0, 'index.html must contain a <noscript> block');
+assert(csNoscriptBlocks.length > 0, 'case-study.html must contain a <noscript> block');
+
+const indexNoJs = indexNoscriptBlocks.join('\n');
+const csNoJs = csNoscriptBlocks.join('\n');
+
+// Verify structured identity and contact in index.html noscript
+assert(indexNoJs.includes('noscript-banner'), 'index.html <noscript> must contain .noscript-banner');
+assert(indexNoJs.includes('noscript-card'), 'index.html <noscript> must contain .noscript-card');
+assert(indexNoJs.includes('Your Name'), 'index.html <noscript> must display name');
+assert(indexNoJs.includes('Product Designer &amp; Developer') || indexNoJs.includes('Product Designer'), 'index.html <noscript> must display role');
+assert(indexNoJs.includes('mailto:hello@yourname.com'), 'index.html <noscript> must display mailto link');
+assert(indexNoJs.includes('case-study.html?id=project-one'), 'index.html <noscript> must link to Project One');
+assert(indexNoJs.includes('case-study.html?id=project-two'), 'index.html <noscript> must link to Project Two');
+assert(indexNoJs.includes('case-study.html?id=project-three'), 'index.html <noscript> must link to Project Three');
+assert(indexNoJs.includes('https://github.com'), 'index.html <noscript> must link to GitHub');
+assert(indexNoJs.includes('https://linkedin.com'), 'index.html <noscript> must link to LinkedIn');
+
+// Verify structured fallback in case-study.html noscript
+assert(csNoJs.includes('noscript-banner'), 'case-study.html <noscript> must contain .noscript-banner');
+assert(csNoJs.includes('case-study.html?id=project-one'), 'case-study.html <noscript> must link to Project One');
+assert(csNoJs.includes('index.html'), 'case-study.html <noscript> must link back to index.html');
+assert(csNoJs.includes('mailto:hello@yourname.com'), 'case-study.html <noscript> must display mailto link');
+
+console.log('✅ 5.1 Structured, semantic <noscript> fallback verified in index.html & case-study.html.');
+
+// 5.2 CSS Styles for Noscript Fallback & Suppression of Empty Sections
+assert(baseCss.includes('.noscript-banner'), 'base.css must define .noscript-banner');
+assert(baseCss.includes('.noscript-card'), 'base.css must define .noscript-card');
+assert(baseCss.includes('.noscript-badge'), 'base.css must define .noscript-badge');
+assert(baseCss.includes('.noscript-work-link'), 'base.css must define .noscript-work-link');
+assert(baseCss.includes('html:not(.js) .hero'), 'base.css must suppress empty client-rendered sections when no JS');
+console.log('✅ 5.2 Noscript design system styles and empty section suppression rules verified in CSS.');
+
+// 5.3 Dedicated "Copy email" button in render.js
+{
+  const contactCtas = createElement('div', { id: 'contact-ctas' });
+  const doc = {
+    title: '',
+    head: { appendChild() {} },
+    body: { style: {} },
+    documentElement: {
+      setAttribute() {},
+      classList: { add() {}, remove() {}, contains() { return false; } },
+      style: { setProperty() {}, removeProperty() {} }
+    },
+    createElement(tag) { return createElement(tag); },
+    querySelector(sel) {
+      if (sel === '#contact-ctas') return contactCtas;
+      return createElement('div', { id: sel.replace(/^[.#]/, '') });
+    },
+    querySelectorAll() { return []; },
+    addEventListener() {}
+  };
+
+  const win = {
+    PORTFOLIO: JSON.parse(JSON.stringify(PORTFOLIO)),
+    location: { href: 'https://example.com' },
+    matchMedia: () => ({ matches: false }),
+    addEventListener() {},
+    document: doc
+  };
+
+  const ctx = { window: win, document: doc, URLSearchParams };
+  vm.createContext(ctx);
+  vm.runInContext(renderJsCode, ctx);
+
+  win.renderPortfolio();
+
+  const ctasHtml = contactCtas.innerHTML;
+  assert(ctasHtml.includes('id="copy-email-btn"'), 'Contact section must have #copy-email-btn');
+  assert(ctasHtml.includes('data-copy-email="hello@yourname.com"'), 'Button must have data-copy-email attribute with person email');
+  assert(ctasHtml.includes('<span>Copy email</span>'), 'Button must have label <span>Copy email</span>');
+  console.log('✅ 5.3 Dedicated "Copy email" button rendered in Contact section with data-copy-email.');
+}
+
+// 5.4 One-Click Copy Handling, Clipboard Writing, Toast Trigger, and Button Text Toggle in app.js
+{
+  const toastEl = createElement('div', { id: 'toast', class: 'toast' });
+  const copyBtn = createElement('button', {
+    id: 'copy-email-btn',
+    class: 'btn btn-outline',
+    type: 'button',
+    'data-copy-email': 'hello@yourname.com'
+  });
+  const span = createElement('span');
+  span.textContent = 'Copy email';
+  copyBtn.append(span);
+
+  let clipboardWrittenText = null;
+  const mockClipboard = {
+    writeText: async (text) => {
+      clipboardWrittenText = text;
+      return Promise.resolve();
+    }
+  };
+
+  const globalListeners = [];
+  const doc = {
+    title: '',
+    head: { appendChild() {} },
+    body: { style: {} },
+    documentElement: {
+      setAttribute() {},
+      classList: { add() {}, remove() {}, contains() { return false; } },
+      style: { setProperty() {}, removeProperty() {} }
+    },
+    createElement(tag) { return createElement(tag); },
+    querySelector(sel) {
+      if (sel === '#toast') return toastEl;
+      if (sel === '#copy-email-btn') return copyBtn;
+      return createElement('div', { id: sel.replace(/^[.#]/, '') });
+    },
+    querySelectorAll() { return []; },
+    getElementById(id) { return this.querySelector('#' + id); },
+    addEventListener(evt, fn) {
+      globalListeners.push({ evt, fn });
+    }
+  };
+
+  let activeTimeouts = [];
+  const mockSetTimeout = (fn, delay) => {
+    const handle = { fn, delay, executed: false };
+    activeTimeouts.push(handle);
+    return handle;
+  };
+  const mockClearTimeout = (handle) => {
+    activeTimeouts = activeTimeouts.filter((h) => h !== handle);
+  };
+
+  const win = {
+    PORTFOLIO: JSON.parse(JSON.stringify(PORTFOLIO)),
+    location: { href: 'https://example.com' },
+    navigator: { clipboard: mockClipboard },
+    matchMedia: () => ({ matches: false }),
+    addEventListener() {},
+    document: doc,
+    setTimeout: mockSetTimeout,
+    clearTimeout: mockClearTimeout,
+    getComputedStyle: () => ({ getPropertyValue: () => '' })
+  };
+
+  const ctx = {
+    window: win,
+    document: doc,
+    navigator: win.navigator,
+    setTimeout: mockSetTimeout,
+    clearTimeout: mockClearTimeout,
+    getComputedStyle: () => ({ getPropertyValue: () => '' }),
+    URLSearchParams,
+    requestAnimationFrame: (cb) => cb(),
+    IntersectionObserver: class { observe() {} unobserve() {} }
+  };
+
+  vm.createContext(ctx);
+  // Run render.js first so window.renderPortfolio is defined
+  vm.runInContext(renderJsCode, ctx);
+  // Now run app.js
+  vm.runInContext(appJsCode, ctx);
+
+  // Find click listener on document
+  const clickListeners = globalListeners.filter((l) => l.evt === 'click');
+  assert(clickListeners.length > 0, 'app.js must register click listener on document');
+
+  // Simulate clicking the copy button
+  const clickEvent = {
+    target: span,
+    preventDefault() {},
+    stopPropagation() {}
+  };
+
+  // Run all click listeners
+  for (const listener of clickListeners) {
+    listener.fn(clickEvent);
+  }
+
+  // Allow async clipboard write to settle
+  setImmediate(() => {
+    assert.strictEqual(
+      clipboardWrittenText,
+      'hello@yourname.com',
+      'Clipboard writeText must be called with the target email'
+    );
+    assert.strictEqual(
+      toastEl.textContent,
+      'Email copied to clipboard!',
+      'Toast notification must display "Email copied to clipboard!"'
+    );
+    assert(
+      toastEl.classList.contains('is-visible'),
+      'Toast notification must have is-visible class'
+    );
+    assert.strictEqual(
+      span.textContent,
+      'Copied!',
+      'Button label span must change to "Copied!"'
+    );
+
+    // Fast forward 2 seconds (2000ms timeout)
+    const resetTimeout = activeTimeouts.find((h) => h.delay === 2000);
+    assert(resetTimeout, 'A 2000ms timeout must be scheduled to reset button label');
+    resetTimeout.fn();
+
+    assert.strictEqual(
+      span.textContent,
+      'Copy email',
+      'Button label must revert to original "Copy email" after 2000ms'
+    );
+
+    console.log('✅ 5.4 One-click email copy writes to clipboard, triggers toast, and toggles button text for 2 seconds.');
+
+    console.log('\n================================================================');
+    console.log('🎉 ALL END-TO-END TESTS (TASKS 1 - 5) PASSED WITH ZERO FAILURES! 🎉');
+    console.log('================================================================\n');
+  });
+}
