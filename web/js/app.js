@@ -701,10 +701,6 @@
         requestAnimationFrame(update);
       };
 
-      const pills = $$('.filter-pill', filtersContainer);
-      pills.forEach((pill) => {
-        pill.addEventListener('click', (e) => applyFilter(e.currentTarget || pill));
-      });
       filtersContainer.addEventListener('click', (e) => {
         const btn = e.target.closest ? e.target.closest('.filter-pill') : null;
         if (!btn) return;

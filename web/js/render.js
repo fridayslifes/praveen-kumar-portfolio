@@ -59,14 +59,54 @@
     document.querySelectorAll(`a[href="#${navKey || id}"]`).forEach((a) => a.closest('li')?.remove());
   };
 
+  const setMeta = (attr, key, content) => {
+    if (content == null) return;
+    let el = $(`meta[${attr}="${key}"]`);
+    if (!el && typeof document.createElement === 'function') {
+      el = document.createElement('meta');
+      el.setAttribute(attr, key);
+      const parent = document.head || document.documentElement || document.body;
+      if (parent && typeof parent.appendChild === 'function') {
+        parent.appendChild(el);
+      }
+    }
+    if (el && typeof el.setAttribute === 'function') {
+      el.setAttribute('content', content);
+    }
+  };
+
   function renderMeta(p) {
     const m = D.meta || {};
-    if (m.title) document.title = m.title;
-    else if (p.name) document.title = [p.name, p.role].filter(Boolean).join(' — ');
-    if (m.description) $('meta[name="description"]').setAttribute('content', m.description);
+    const title = m.title || [p.name, p.role].filter(Boolean).join(' — ') || 'Portfolio';
+    document.title = title;
+
+    const desc = m.description || (p.role ? `${p.name ? p.name + ' — ' : ''}${p.role}` : '');
+    if (desc) {
+      setMeta('name', 'description', desc);
+    }
+
+    const image = m.image || 'assets/sky/cloudscape.jpg';
+    const siteName = m.siteName || (p.name ? `${p.name} — Portfolio` : 'Portfolio');
+    const url = m.url || (typeof window !== 'undefined' && window.location && window.location.href && window.location.href !== 'about:blank' ? window.location.href : '');
+
+    // Open Graph
+    setMeta('property', 'og:type', m.type || 'website');
+    setMeta('property', 'og:title', title);
+    if (desc) setMeta('property', 'og:description', desc);
+    setMeta('property', 'og:image', image);
+    setMeta('property', 'og:url', url);
+    setMeta('property', 'og:site_name', siteName);
+
+    // Twitter Card
+    setMeta('name', 'twitter:card', m.twitterCard || 'summary_large_image');
+    setMeta('name', 'twitter:title', title);
+    if (desc) setMeta('name', 'twitter:description', desc);
+    setMeta('name', 'twitter:image', image);
+
     const ini = esc(p.initials || initialsOf(p.name));
     const icon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0057b8"/><stop offset="1" stop-color="#3f6be0"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#g)"/><text x="32" y="42" font-family="Helvetica,Arial,sans-serif" font-size="${ini.length > 2 ? 20 : 28}" font-weight="700" fill="#fff" text-anchor="middle">${ini}</text></svg>`;
-    $('#favicon').href = `data:image/svg+xml,${encodeURIComponent(icon)}`;
+    const fav = $('#favicon');
+    if (fav) fav.href = `data:image/svg+xml,${encodeURIComponent(icon)}`;
     document.querySelectorAll('[data-initials]').forEach((el) => { el.textContent = p.initials || initialsOf(p.name); });
     document.querySelectorAll('[data-name]').forEach((el) => { el.textContent = p.name || ''; });
   }

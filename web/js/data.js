@@ -10,6 +10,8 @@ window.PORTFOLIO = {
   meta: {
     title: "Your Name — Designer & Developer",
     description: "Portfolio of Your Name: selected work, experience, skills and contact details.",
+    image: "assets/sky/cloudscape.jpg",
+    url: "",
   },
 
   person: {
@@ -134,6 +136,7 @@ window.PORTFOLIO = {
       meta: "Product design · 2026 · Lead designer · Team of 6",
       theme: "light",
       accent: "blue",
+      image: "assets/work/project-one.jpg",
       liveUrl: "#",
       filmUrl: "#",
       frameUrl: "project-one.app",
@@ -240,6 +243,7 @@ window.PORTFOLIO = {
       meta: "Web app · 2025 · Lead architect · Team of 4",
       theme: "dark",
       accent: "violet",
+      image: "assets/work/project-two.jpg",
       liveUrl: "#",
       filmUrl: "#",
       frameUrl: "project-two.analytics.io",
@@ -346,6 +350,7 @@ window.PORTFOLIO = {
       meta: "iOS & Android · 2025 · Mobile Lead · Team of 5",
       theme: "cloud",
       accent: "teal",
+      image: "assets/work/project-three.jpg",
       liveUrl: "#",
       filmUrl: "#",
       frameUrl: "project-three.mobile",

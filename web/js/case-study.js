@@ -73,6 +73,22 @@
   };
   initThemeEngine();
 
+  const setMeta = (attr, key, content) => {
+    if (content == null) return;
+    let el = $(`meta[${attr}="${key}"]`);
+    if (!el && typeof document.createElement === 'function') {
+      el = document.createElement('meta');
+      el.setAttribute(attr, key);
+      const parent = document.head || document.documentElement || document.body;
+      if (parent && typeof parent.appendChild === 'function') {
+        parent.appendChild(el);
+      }
+    }
+    if (el && typeof el.setAttribute === 'function') {
+      el.setAttribute('content', content);
+    }
+  };
+
   /* Data-Driven Rendering ----------------------------------------------- */
   const P = window.PORTFOLIO || {};
   const caseStudies = P.caseStudies || {};
@@ -80,15 +96,20 @@
   const params = new URLSearchParams(window.location.search);
   const reqId = params.get('id');
   const defaultId = Object.keys(caseStudies)[0] || 'project-one';
-  const id = reqId ? reqId.trim() : defaultId;
+  const id = (reqId && reqId.trim()) || defaultId;
   const cs = caseStudies[id];
 
   function renderNotFound(invalidId) {
     const person = P.person || {};
     const personName = person.name || 'Your Name';
-    document.title = `Case Study Not Found — ${personName}`;
-    const descMeta = $('meta[name="description"]');
-    if (descMeta) descMeta.setAttribute('content', 'Case study not found.');
+    const notFoundTitle = `Case Study Not Found — ${personName}`;
+    document.title = notFoundTitle;
+    const notFoundDesc = 'Case study not found.';
+    setMeta('name', 'description', notFoundDesc);
+    setMeta('property', 'og:title', notFoundTitle);
+    setMeta('property', 'og:description', notFoundDesc);
+    setMeta('name', 'twitter:title', notFoundTitle);
+    setMeta('name', 'twitter:description', notFoundDesc);
 
     if (person.initials) $$('[data-initials]').forEach((el) => { el.textContent = person.initials; });
     if (person.name) $$('[data-name]').forEach((el) => { el.textContent = person.name; });
@@ -126,14 +147,49 @@
     if (footerNote) footerNote.innerHTML = 'Case study not found. <a href="index.html#work">Back to all work</a>.';
   }
 
-  function renderData(cs) {
+  function renderData(data, currentId = id) {
+    let csObj = data;
+    if (data && data.caseStudies && currentId) {
+      csObj = data.caseStudies[currentId] || data.caseStudies[defaultId] || {};
+    }
+    const cs = csObj || {};
+
     const person = P.person || {};
     const personName = person.name || 'Your Name';
-    document.title = `${cs.title || 'Case Study'} — Case Study — ${personName}`;
-    const descMeta = $('meta[name="description"]');
-    if (descMeta && (cs.subtitle || cs.overview?.lead || cs.chapters?.overview?.lead)) {
-      descMeta.setAttribute('content', cs.subtitle || cs.overview?.lead || cs.chapters?.overview?.lead);
+    const siteName = (P.meta && P.meta.siteName) || (personName ? `${personName} — Portfolio` : 'Portfolio');
+    const title = `${cs.title || 'Case Study'} — Case Study — ${personName}`;
+    document.title = title;
+
+    const desc = cs.subtitle || cs.overview?.lead || cs.chapters?.overview?.lead || (P.meta && P.meta.description) || 'A placeholder case study skeleton.';
+    setMeta('name', 'description', desc);
+
+    // Determine image: cs.image -> featured item image -> meta image -> fallback
+    let image = cs.image;
+    if (!image && Array.isArray(P.featured)) {
+      const feat = P.featured.find((f) => f.id === (currentId || cs.id));
+      if (feat && feat.image) image = feat.image;
     }
+    if (!image) {
+      image = (P.meta && P.meta.image) || 'assets/work/project-one.jpg';
+    }
+
+    const canonicalBase = P.meta && P.meta.url ? P.meta.url.replace(/\/+$/, '') : '';
+    const fallbackUrl = canonicalBase ? `${canonicalBase}/case-study.html?id=${encodeURIComponent(currentId || cs.id || '')}` : '';
+    const pageUrl = cs.url || (typeof window !== 'undefined' && window.location && window.location.href && window.location.href !== 'about:blank' ? window.location.href : fallbackUrl);
+
+    // Open Graph tags
+    setMeta('property', 'og:type', 'article');
+    setMeta('property', 'og:title', title);
+    setMeta('property', 'og:description', desc);
+    setMeta('property', 'og:image', image);
+    setMeta('property', 'og:url', pageUrl);
+    setMeta('property', 'og:site_name', siteName);
+
+    // Twitter Card tags
+    setMeta('name', 'twitter:card', 'summary_large_image');
+    setMeta('name', 'twitter:title', title);
+    setMeta('name', 'twitter:description', desc);
+    setMeta('name', 'twitter:image', image);
 
     // Brand info
     if (person.initials) $$('[data-initials]').forEach((el) => { el.textContent = person.initials; });
@@ -392,7 +448,7 @@
   if (!cs) {
     renderNotFound(id);
   } else {
-    renderData(cs);
+    renderData(cs, id);
   }
 
   /* Navigation & Scroll Handling ----------------------------------------- */
