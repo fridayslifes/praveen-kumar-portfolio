@@ -201,11 +201,32 @@
     const list = D.projects || [];
     if (!list.length) { hideSection('projects'); return; }
     $('#projects-head').innerHTML = head('projects', 'projects-title');
+
+    // Extract unique categories starting with 'All'
+    const rawCategories = list.map((p) => (p.category || '').trim()).filter(Boolean);
+    const categories = ['All', ...Array.from(new Set(rawCategories))];
+
+    // Render filter pills into #projects-filters
+    const filtersEl = $('#projects-filters');
+    if (filtersEl) {
+      if (categories.length > 1) {
+        filtersEl.innerHTML = `<div class="filter-pills">${categories.map((cat, i) => {
+          const active = i === 0;
+          return `<button type="button" class="filter-pill${active ? ' is-active' : ''}" data-filter="${esc(cat)}" data-category="${esc(cat)}" aria-pressed="${active ? 'true' : 'false'}">${esc(cat)}</button>`;
+        }).join('')}</div>`;
+        filtersEl.hidden = false;
+      } else {
+        filtersEl.innerHTML = '';
+        filtersEl.hidden = true;
+      }
+    }
+
+    // Render rail cards with data-category and data-tags
     $('#rail').innerHTML = list.map((p, i) => {
       const media = p.image
         ? `<img src="${esc(safeUrl(p.image))}" alt="" loading="lazy">`
         : `<span class="card-initial" aria-hidden="true">${esc((p.title || '?').trim().charAt(0))}</span>`;
-      return `<li class="card-item reveal" style="--delay:${Math.min(i, 3) * 0.08}s"><article class="card">
+      return `<li class="card-item rail-item reveal" data-category="${esc(p.category || '')}" data-tags="${esc((p.tags || []).join(' '))}" style="--delay:${Math.min(i, 3) * 0.08}s"><article class="card">
         <div class="card-media" style="--accent:${accent(p.accent)}"><div class="card-parallax">${media}</div></div>
         <div class="card-body">
           <p class="card-eyebrow">${esc([p.category, p.year].filter(Boolean).join(' · '))}</p>
@@ -346,6 +367,7 @@
     </div>`;
   }
 
+  window.renderProjects = renderProjects;
   window.renderPortfolio = () => {
     const p = D.person || {};
     renderMeta(p);

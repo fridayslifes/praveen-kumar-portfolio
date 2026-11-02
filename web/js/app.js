@@ -607,32 +607,112 @@
   window.addEventListener('resize', () => { if (stage) stage.style.removeProperty('--stage-scale'); onScroll(); }, { passive: true });
   onScroll();
 
-  /* Projects rail -------------------------------------------------------- */
+  /* Projects rail & category filtering ----------------------------------- */
   const rail = $('#rail');
   const railNav = $('.rail-nav');
-  if (rail && railNav) {
-    const paddles = $$('.paddle', railNav);
+  const filtersContainer = $('#projects-filters');
+
+  if (rail) {
+    const paddles = railNav ? $$('.paddle', railNav) : [];
     const step = () => {
-      const card = $('.card-item', rail);
+      const card = $('.card-item:not([hidden])', rail) || $('.card-item', rail);
       return card ? card.getBoundingClientRect().width + 20 : rail.clientWidth * 0.8;
     };
     const update = () => {
+      if (!railNav) return;
       const max = rail.scrollWidth - rail.clientWidth;
       railNav.hidden = max < 8;
       if (railNav.hidden) return;
       const x = rail.scrollLeft;
-      paddles[0].disabled = x <= 4;
-      paddles[1].disabled = x >= max - 4;
+      if (paddles[0]) paddles[0].disabled = x <= 4;
+      if (paddles[1]) paddles[1].disabled = x >= max - 4;
     };
-    paddles.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const dir = Number(btn.dataset.dir) || 1;
-        rail.scrollBy({ left: dir * step() * (window.innerWidth > 1068 ? 2 : 1), behavior: reduce ? 'auto' : 'smooth' });
+
+    if (railNav && paddles.length) {
+      paddles.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const dir = Number(btn.dataset.dir) || 1;
+          const scrollDistance = dir * step() * (window.innerWidth > 1068 ? 2 : 1);
+          if (typeof rail.scrollBy === 'function') {
+            rail.scrollBy({ left: scrollDistance, behavior: reduce ? 'auto' : 'smooth' });
+          } else {
+            rail.scrollLeft += scrollDistance;
+          }
+        });
       });
-    });
-    rail.addEventListener('scroll', () => requestAnimationFrame(update), { passive: true });
-    window.addEventListener('resize', () => requestAnimationFrame(update), { passive: true });
-    update();
+      rail.addEventListener('scroll', () => requestAnimationFrame(update), { passive: true });
+      window.addEventListener('resize', () => requestAnimationFrame(update), { passive: true });
+      update();
+    }
+
+    if (filtersContainer) {
+      const applyFilter = (target) => {
+        const pills = $$('.filter-pill', filtersContainer);
+        let btn = null;
+        let filterVal = '';
+
+        if (typeof target === 'string') {
+          filterVal = target.trim();
+          btn = pills.find((p) => {
+            const val = (p.dataset.filter || p.dataset.category || p.textContent || '').trim();
+            return val.toLowerCase() === filterVal.toLowerCase();
+          });
+        } else if (target && (target.nodeType || target.target)) {
+          const el = target.target ? target.target : target;
+          btn = el.closest ? el.closest('.filter-pill') : el;
+          filterVal = (btn?.dataset.filter || btn?.dataset.category || btn?.textContent || '').trim();
+        }
+
+        if (btn) {
+          pills.forEach((p) => {
+            const on = p === btn;
+            p.classList.toggle('is-active', on);
+            p.setAttribute('aria-pressed', String(on));
+          });
+        }
+
+        const isAll = !filterVal || filterVal.toLowerCase() === 'all' || filterVal === '*';
+        const cards = $$('.card-item, .rail-item', rail);
+
+        cards.forEach((card) => {
+          const cat = (card.dataset.category || '').trim();
+          const tags = (card.dataset.tags || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
+          const matchesCategory = cat.toLowerCase() === filterVal.toLowerCase();
+          const matchesTag = tags.includes(filterVal.toLowerCase());
+          const isMatch = isAll || matchesCategory || matchesTag;
+
+          card.hidden = !isMatch;
+          card.classList.toggle('is-filtered-out', !isMatch);
+          card.classList.toggle('is-hidden', !isMatch);
+          if (isMatch) {
+            card.classList.add('is-fade-in');
+          } else {
+            card.classList.remove('is-fade-in');
+          }
+        });
+
+        if (typeof rail.scrollTo === 'function') {
+          rail.scrollTo({ left: 0, behavior: reduce ? 'auto' : 'smooth' });
+        } else {
+          rail.scrollLeft = 0;
+        }
+
+        update();
+        requestAnimationFrame(update);
+      };
+
+      const pills = $$('.filter-pill', filtersContainer);
+      pills.forEach((pill) => {
+        pill.addEventListener('click', (e) => applyFilter(e.currentTarget || pill));
+      });
+      filtersContainer.addEventListener('click', (e) => {
+        const btn = e.target.closest ? e.target.closest('.filter-pill') : null;
+        if (!btn) return;
+        applyFilter(btn);
+      });
+
+      window.filterProjects = applyFilter;
+    }
   }
 
   /* Experience tabs ------------------------------------------------------ */
