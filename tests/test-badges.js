@@ -24,8 +24,11 @@ vm.runInContext(dataJs, sandbox);
 const P = sandbox.window.PORTFOLIO;
 assert(Array.isArray(P.badges), 'badges must be an array');
 assert(Array.isArray(P.stickers), 'stickers[] is the chip-only container: an array, filled from your own achievement wall');
-assert(P.badges.length === 0 && P.stickers.length === 0,
-  'a skeleton ships no credentials: every badge and sticker has to come off a card you exported');
+assert(P.badges.length >= 1, 'the skeleton exists to show the band, so it ships demo rows rather than hiding it');
+assert(P.stickers.length >= 1, 'the chip layer needs a row to prove it drifts; the skeleton ships demos');
+[...P.badges, ...P.stickers].forEach((row) => {
+  assert(/Example/.test(row.name), `"${row.name}" must be labelled Example: on this branch no row may read as a credential somebody earned`);
+});
 P.stickers.forEach((st, i) => {
   assert(st.name && st.id, `stickers[${i}] needs an id and the real name — nothing is invented onto this page`);
   assert(!st.href, 'a sticker keeps its detail inside the chip, so it must not carry an href');

@@ -146,7 +146,10 @@
     const rot = words.length
       ? `<span class="rotator" aria-hidden="true">${words.map((w, i) => `<span class="rotator-word grad${i === 0 ? ' is-active' : ''}">${esc(w)}</span>`).join('')}</span><span class="sr-only">${esc(words[0])}</span>`
       : '';
-    $('#hero-title').innerHTML = `<span class="line">${rich(h.greeting || p.name)}</span>${h.lead || rot ? `<span class="line">${esc(h.lead || '')} ${rot}</span>` : ''}`;
+    // An empty lead must not leave a stray space before the rotator: the hero line turns into a
+    // grid under 734px, where a text run becomes its own row and a blank row shifts the phrase.
+    const lead = h.lead ? `${esc(h.lead)} ` : '';
+    $('#hero-title').innerHTML = `<span class="line">${rich(h.greeting || p.name)}</span>${lead || rot ? `<span class="line">${lead}${rot}</span>` : ''}`;
     $('#hero-sub').innerHTML = rich(h.subtitle);
     $('#hero-ctas').innerHTML = [
       h.primary && `<a class="btn btn-dark" ${linkAttrs(h.primary.href)}>${esc(h.primary.label)}</a>`,
@@ -441,7 +444,7 @@
     ].filter(([, items]) => items.length);
 
     $('#footer').innerHTML = `<div class="container">
-      <p class="footer-note">${esc((D.footer && D.footer.note) || `Designed and built by ${p.name || 'me'}. Built by ${p.name || 'me'}.`)}</p>
+      <p class="footer-note">${esc((D.footer && D.footer.note) || `Designed and built by ${p.name || 'me'}.`)}</p>
       <div class="footer-crumbs"><a class="brand-mark" href="#top" aria-label="Back to top">${esc(p.initials || initialsOf(p.name))}</a>${ICONS.chevronRight}<span>Portfolio</span></div>
       <div class="footer-cols">${cols.map(([title, items]) => `<div><h3>${title}</h3><ul>${items.join('')}</ul></div>`).join('')}</div>
       <div class="footer-legal"><p>Copyright © ${new Date().getFullYear()} ${esc(p.name)}. All rights reserved.</p><a href="#top">Back to top</a></div>
