@@ -65,6 +65,7 @@ const stats = rows(master.stats, 'stats').map((i) => ({
   label: ['Example metric — replace it', 'Second slot, same warning', 'Third slot, put a real number here', 'Fourth slot'][i % 4],
 }));
 
+
 /* Credential art cannot be inherited: an issuer's badge is evidence about a person. So the skeleton
    ships flat plates it draws itself -- square canvas, hard-edged disc at 92% of it, which is what
    tests/test-badges.js measures, and identical geometry across every plate so the fill spread is 0. */
@@ -117,7 +118,7 @@ const credential = (kind, i, n) => ({
   img: `assets/badges/example-${kind}-${n.toLowerCase()}.png`,
   href: kind === 'badge' ? '#credentials' : undefined,
   alt: `Flat ${['blue', 'violet', 'teal', 'amber', 'pink', 'green', 'grey'][i % 7]} disc on a transparent square — placeholder plate drawn by the generator, not an issuer badge.`,
-  date: ['January 2026', '31 October 2026', '1 November 2026', '3 November 2026'][i % 4],
+  date: ['January 20XX', '31 October 20XX', '1 November 20XX', '3 November 20XX'][i % 4],
   status: 'Earned',
   summary: 'One line the issuer would recognise, in the card’s own words.',
   detail: kind === 'badge' ? 'What the credential covers, why you took it, and what it let you do afterwards.' : '',
@@ -166,7 +167,9 @@ const timeline = (kind, i) => ({
   role: kind === 'work' ? (i ? 'Second Example Role' : 'Example Role') : (i ? 'Your First Degree' : 'Your Degree'),
   company: 'Company Name',
   location: ['Your City', 'Remote'][i % 2],
-  period: kind === 'work' ? ['Jan 2026 — Present', 'Jun 2025 — Dec 2025'][i % 2] : ['Aug 2025 — Aug 2027', 'Dec 2021 — Aug 2024'][i % 2],
+  // 20XX, not a real year: the first version of this file used plausible dates and one of them
+  // turned out to be the owner's actual M.Sc. window, which the leak check then refused.
+  period: kind === 'work' ? ['Jan 20XX — Present', 'Jun 20XX — Dec 20XX'][i % 2] : ['Aug 20XX — Aug 20XX', 'Dec 20XX — Aug 20XX'][i % 2],
   accent: ['blue', 'violet', 'teal', 'amber'][i % 4],
   summary: 'One line on the team and the scope of the work.',
   points: i === 0 ? ['What you owned, stated as an outcome.', 'A second thing you were accountable for.'] : [],

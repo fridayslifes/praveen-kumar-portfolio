@@ -18,16 +18,32 @@ import vm from 'node:vm';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 
-const read = (p, ref) => (ref
-  ? execFileSync('git', ['show', `${ref}:${p}`], { cwd: ROOT, maxBuffer: 32 * 1024 * 1024 }).toString('utf8')
-  : fs.readFileSync(path.join(ROOT, p), 'utf8'));
+const read = (p, ref, dir) => (dir
+  ? fs.readFileSync(path.join(dir, p), 'utf8')
+  : ref
+    ? execFileSync('git', ['show', `${ref}:${p}`], { cwd: ROOT, maxBuffer: 32 * 1024 * 1024 }).toString('utf8')
+    : fs.readFileSync(path.join(ROOT, p), 'utf8'));
 
-export function load(ref) {
-  const src = read('web/js/data.js', ref);
+/* A side of the comparison is either this checkout (dir = null, ref = null -> working tree), a
+   branch ref, or another worktree's working tree -- so the guard is usable before a commit, which
+   is the only moment it can prevent anything. */
+export function worktreeOf(branchName) {
+  const blocks = execFileSync('git', ['worktree', 'list', '--porcelain'], { cwd: ROOT, encoding: 'utf8' }).split('\n\n');
+  for (const b of blocks) {
+    const lines = b.split('\n');
+    const dir = lines.find((l) => l.startsWith('worktree '))?.slice(9);
+    const head = lines.find((l) => l.startsWith('branch '))?.slice(7).replace('refs/heads/', '');
+    if (head === branchName && dir) return dir;
+  }
+  return null;
+}
+
+export function load(ref, dir) {
+  const src = read('web/js/data.js', ref, dir);
   const sandbox = { window: {} };
   vm.createContext(sandbox);
   vm.runInContext(src, sandbox);
-  return { ref: ref || 'working tree', P: sandbox.window.PORTFOLIO, src, html: read('web/index.html', ref), render: read('web/js/render.js', ref) };
+  return { ref: dir || ref || 'working tree', P: sandbox.window.PORTFOLIO, src, html: read('web/index.html', ref, dir), render: read('web/js/render.js', ref, dir) };
 }
 
 const len = (a) => (Array.isArray(a) ? a.length : 0);
