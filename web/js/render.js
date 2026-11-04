@@ -26,7 +26,7 @@
   const accent = (a) => `var(--accent-${ACCENTS.includes(a) ? a : 'blue'})`;
   const accentChip = (a) => `var(--chip-accent-${ACCENTS.includes(a) ? a : 'blue'})`;
   // First letters of the first two words, skipping any word that opens with punctuation:
-  // "CHRIST (Deemed to be University)" was rendering as the initials "C(".
+  // an organisation whose second word opens with "(" was rendering as the initials "C(".
   const initialsOf = (s) => String(s || '?').split(/\s+/).map((w) => (w.match(/[\p{L}\p{N}]/u) || [])[0]).filter(Boolean).slice(0, 2).map((c) => c.toUpperCase()).join('') || '?';
   const chips = (items) => (items || []).length ? `<ul class="chips">${items.map((t) => `<li class="chip">${esc(t)}</li>`).join('')}</ul>` : '';
 

@@ -1,4 +1,6 @@
 // Verification suite for the credentials band: real data only, no invented badges.
+// On the skeleton branch the lists ship empty on purpose, so these are template contracts: a
+// shape a real entry has to satisfy, and a standing check that nothing is published for free.
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
@@ -21,8 +23,9 @@ vm.createContext(sandbox);
 vm.runInContext(dataJs, sandbox);
 const P = sandbox.window.PORTFOLIO;
 assert(Array.isArray(P.badges), 'badges must be an array');
-assert(P.badges.length >= 1, 'the owner supplied a real badge, so the list must not be empty');
-assert(Array.isArray(P.stickers), 'stickers[] is the chip-only container: an array, filled from the owner\'s achievement wall');
+assert(Array.isArray(P.stickers), 'stickers[] is the chip-only container: an array, filled from your own achievement wall');
+assert(P.badges.length === 0 && P.stickers.length === 0,
+  'a skeleton ships no credentials: every badge and sticker has to come off a card you exported');
 P.stickers.forEach((st, i) => {
   assert(st.name && st.id, `stickers[${i}] needs an id and the real name — nothing is invented onto this page`);
   assert(!st.href, 'a sticker keeps its detail inside the chip, so it must not carry an href');
@@ -32,12 +35,8 @@ P.stickers.forEach((st, i) => {
   assert(st.alt && st.alt.length > 20, `stickers[${i}] artwork needs descriptive alt text`);
   assert(st.earned === true && st.date, `stickers[${i}] is published as earned, so it needs the date the card prints`);
 });
-assert(P.stickers.length >= 5, `the owner supplied five Qoder stickers, found ${P.stickers.length}`);
 assert(P.stickers.every((st) => !/Achievement number|QD-|No\.\d/.test(st.detail || '')),
   'achievement numbers differ between accounts, so they stay off the site');
-['Qoder Pioneer', 'Remote Control', 'Playtime', 'Qoder 1st Anniversary', 'Find your north'].forEach((name) => {
-  assert(P.stickers.some((st) => st.name === name), `the sticker set must include ${name}`);
-});
 const ids = P.stickers.map((st) => st.id);
 assert(new Set(ids).size === ids.length, 'sticker ids must be unique');
 assert(new Set(P.stickers.map((st) => st.img)).size === P.stickers.length,
@@ -62,10 +61,7 @@ P.badges.forEach((b, i) => {
   }
   if (b.verifyUrl) assert(/^https?:\/\//i.test(b.verifyUrl), `badges[${i}].verifyUrl must be http(s)`);
 });
-const aws = P.badges.find((b) => b.id === 'aws-cloud-foundations');
-assert(aws, 'the AWS Academy Cloud Foundations badge must be present');
-assert(/AWS Academy/.test(aws.issuer), 'the AWS badge must credit AWS Academy as issuer');
-assert(/Cloud Foundations/.test(aws.name), 'the AWS badge name must match the badge artwork');
+/* A named credential is checked by the shape rules above; a skeleton has none to name. */
 /* Artwork geometry. The canvases must be square and the artwork must fill them by roughly the
    same amount, or six stickers in identical plates render at six different apparent sizes -- the
    exact defect the die-cut crops shipped with. */
@@ -119,9 +115,13 @@ const artFills = [];
   assert(fill >= 0.84 && fill <= 1.0, `${e.img} artwork fills only ${(fill * 100).toFixed(0)}% of its canvas; between 84% and 100% keeps every plate the same size`);
   artFills.push(fill);
 });
-const spread = Math.max(...artFills) - Math.min(...artFills);
-assert(spread <= 0.06, `artwork fills vary by ${(spread * 100).toFixed(0)}% (${artFills.map((f) => `${(f * 100).toFixed(0)}%`).join(', ')}); the stickers would render at visibly different sizes`);
-console.log(`✅ 1. ${P.badges.length} credential(s) + ${P.stickers.length} stickers verified; artwork square, fills ${(Math.min(...artFills) * 100).toFixed(0)}-${(Math.max(...artFills) * 100).toFixed(0)}%.`);
+if (!artFills.length) {
+  console.log('✅ 1. No credential artwork shipped — the geometry guards run once badges[] or stickers[] carry a row.');
+} else {
+  const spread = Math.max(...artFills) - Math.min(...artFills);
+  assert(spread <= 0.06, `artwork fills vary by ${(spread * 100).toFixed(0)}% (${artFills.map((f) => `${(f * 100).toFixed(0)}%`).join(', ')}); the stickers would render at visibly different sizes`);
+  console.log(`✅ 1. ${P.badges.length} credential(s) + ${P.stickers.length} stickers verified; artwork square, fills ${(Math.min(...artFills) * 100).toFixed(0)}-${(Math.max(...artFills) * 100).toFixed(0)}%.`);
+}
 
 /* 2. Markup: the band exists, the floating layer does not ----------------- */
 const bandTag = /<section class="section credentials" id="credentials"[^>]*>/.exec(indexHtml);
