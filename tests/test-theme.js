@@ -48,28 +48,33 @@ assert(
   'base.css must contain html[data-theme="light"]'
 );
 
-// Verify required dark mode tokens are defined
-const requiredDarkTokens = [
-  '--ink: #f5f5f7',
-  '--ink-soft: #d2d2d7',
-  '--muted: #a1a1a6',
-  '--faint: #86868b',
-  '--bg: #0b0d13',
-  '--bg-soft: #141721',
-  '--bg-cloud: #07080c',
-  '--surface: #141721',
-  '--chip-bg: #1c202d',
-  '--chip-ink: #f5f5f7',
-  '--line: rgba(255, 255, 255, .14)',
-  '--line-soft: rgba(255, 255, 255, .07)'
+// The palette is a ramp: theme tokens resolve to shared steps, not one-off hexes.
+const rampSteps = [
+  '--n-white', '--n-50', '--n-100', '--n-200', '--n-300', '--n-450', '--n-500',
+  '--n-600', '--n-700', '--n-800', '--n-900', '--n-950',
+  '--d-1000', '--d-990', '--d-970', '--d-940', '--d-900', '--d-860',
+  '--blue-300', '--blue-400', '--blue-500', '--blue-600', '--blue-700', '--blue-800', '--blue-900', '--blue-950',
 ];
-
-requiredDarkTokens.forEach((token) => {
-  assert(
-    baseCss.includes(token),
-    `base.css must define dark token: ${token}`
-  );
+rampSteps.forEach((step) => {
+  assert(baseCss.includes(`${step}:`), `base.css must define ramp step ${step}`);
 });
+
+const darkByRamp = [
+  '--ink: var(--tn-100)', '--ink-soft: var(--tn-300)', '--muted: var(--tn-450)', '--faint: var(--tn-500)',
+  '--bg: var(--d-970)', '--bg-soft: var(--d-940)', '--bg-cloud: var(--d-990)', '--surface: var(--d-900)',
+  '--chip-bg: var(--d-860)', '--mock-bg: var(--d-940)', '--glass-ink: var(--n-900)',
+  '--link: var(--blue-400)', '--blue: var(--blue-500)', '--btn-blue-bg: var(--blue-800)',
+];
+darkByRamp.forEach((decl) => {
+  assert(baseCss.includes(decl), `dark theme must map ${decl}`);
+});
+
+['--line: rgba(255, 255, 255, .18)', '--line-soft: rgba(255, 255, 255, .12)',
+  '--glass: rgba(255, 255, 255, .72)', '--focus-ring: rgba(82, 157, 252, .9)', '--btn-blue-ink: #fff']
+  .forEach((decl) => assert(baseCss.includes(decl), `dark theme must map ${decl}`));
+
+assert(!/--blue-hover|--blue-pressed/.test(baseCss), '--blue-hover/--blue-pressed had no consumers and must stay removed');
+assert(baseCss.includes('--success:'), 'status colour must come from a semantic --success token');
 
 // Verify theme toggle button styling and sun/moon icon control
 assert(baseCss.includes('.theme-toggle'), 'base.css must define .theme-toggle');
@@ -415,25 +420,382 @@ function contrastRatio(hex1, hex2) {
   return (brightest + 0.05) / (darkest + 0.05);
 }
 
-const darkBg = '#0b0d13';
-const contrastInk = contrastRatio('#f5f5f7', darkBg);
-const contrastInkSoft = contrastRatio('#d2d2d7', darkBg);
-const contrastMuted = contrastRatio('#a1a1a6', darkBg);
-const contrastLink = contrastRatio('#529dfc', darkBg);
-const contrastBtnDark = contrastRatio('#f5f5f7', '#11151d');
+// Read the hexes out of the stylesheet so this section cannot drift from the tokens it audits.
+const tokenHex = (name) => {
+  const m = new RegExp(`--${name}:\\s*(#[0-9a-fA-F]{6})`).exec(baseCss);
+  assert(m, `base.css must define --${name} as a hex so contrast can be measured`);
+  return m[1];
+};
+function lab([r, g, b]) {
+  const lin = (c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
+  const [R, G, B] = [lin(r), lin(g), lin(b)];
+  const X = (0.4124 * R + 0.3576 * G + 0.1805 * B) / 0.95047;
+  const Y = 0.2126 * R + 0.7152 * G + 0.0722 * B;
+  const Z = (0.0193 * R + 0.1192 * G + 0.9505 * B) / 1.08883;
+  const f = (v) => (v > 0.008856 ? Math.cbrt(v) : 7.787 * v + 16 / 116);
+  const [fx, fy, fz] = [f(X), f(Y), f(Z)];
+  return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)];
+}
+const deltaE = (h1, h2) => { const a = lab(hexToRgb(h1)), b = lab(hexToRgb(h2)); return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); };
+
+const darkBg = tokenHex('d-970');
+const darkSurface = tokenHex('d-900');
+const darkChip = tokenHex('d-860');
+const tiers = { ink: tokenHex('tn-100'), inkSoft: tokenHex('tn-300'), muted: tokenHex('tn-450'), faint: tokenHex('tn-500') };
+
+const contrastInk = contrastRatio(tiers.ink, darkBg);
+const contrastInkSoft = contrastRatio(tiers.inkSoft, darkBg);
+const contrastMuted = contrastRatio(tiers.muted, darkBg);
+const contrastFaint = contrastRatio(tiers.faint, darkChip);
+const contrastLink = contrastRatio(tokenHex('blue-400'), darkBg);
+const contrastBtnDark = contrastRatio(tiers.ink, tokenHex('n-950'));
 
 assert(contrastInk >= 7.0, `Ink contrast ratio must meet WCAG AAA (>= 7:1), got ${contrastInk.toFixed(2)}:1`);
 assert(contrastInkSoft >= 4.5, `Ink-soft contrast must meet WCAG AA (>= 4.5:1), got ${contrastInkSoft.toFixed(2)}:1`);
 assert(contrastMuted >= 4.5, `Muted contrast must meet WCAG AA (>= 4.5:1), got ${contrastMuted.toFixed(2)}:1`);
 assert(contrastLink >= 4.5, `Link contrast must meet WCAG AA (>= 4.5:1), got ${contrastLink.toFixed(2)}:1`);
 assert(contrastBtnDark >= 7.0, `btn-dark text contrast must meet WCAG AAA (>= 7:1), got ${contrastBtnDark.toFixed(2)}:1`);
+// --faint is the smallest tier and it sits on chips, so it must clear AA there, not just on the page.
+assert(contrastFaint >= 4.5, `--faint on --chip-bg must clear AA (>= 4.5:1), got ${contrastFaint.toFixed(2)}:1`);
 
-console.log(`✅ 5. WCAG AA/AAA Contrast Verified:
-   - --ink (#f5f5f7 on #0b0d13): ${contrastInk.toFixed(2)}:1 (AAA)
-   - --ink-soft (#d2d2d7 on #0b0d13): ${contrastInkSoft.toFixed(2)}:1 (AAA)
-   - --muted (#a1a1a6 on #0b0d13): ${contrastMuted.toFixed(2)}:1 (AA)
-   - --link (#529dfc on #0b0d13): ${contrastLink.toFixed(2)}:1 (AA)
-   - .btn-dark (#11151d on #f5f5f7): ${contrastBtnDark.toFixed(2)}:1 (AAA)
+// A dull dark theme is a tier-separation failure, not a contrast failure: two greys within a
+// just-noticeable difference read as one muddy colour no matter how each scores on its own.
+const tierOrder = ['ink', 'inkSoft', 'muted', 'faint'];
+const gaps = tierOrder.slice(1).map((k, i) => [`${tierOrder[i]}->${k}`, deltaE(tiers[tierOrder[i]], tiers[k])]);
+const thin = gaps.filter(([, d]) => d < 10);
+assert(thin.length === 0, `dark text tiers too close to tell apart: ${thin.map(([k, d]) => `${k} ΔE${d.toFixed(1)}`).join(', ')}`);
+
+console.log(`✅ 5. WCAG AA/AAA Contrast + tier separation Verified:
+   - --ink (${tiers.ink} on ${darkBg}): ${contrastInk.toFixed(2)}:1 (AAA)
+   - --ink-soft (${tiers.inkSoft} on ${darkBg}): ${contrastInkSoft.toFixed(2)}:1 (AAA)
+   - --muted (${tiers.muted} on ${darkBg}): ${contrastMuted.toFixed(2)}:1 (AA)
+   - --faint (${tiers.faint} on ${darkChip}): ${contrastFaint.toFixed(2)}:1 (AA on the tightest surface)
+   - --link (${tokenHex('blue-400')} on ${darkBg}): ${contrastLink.toFixed(2)}:1 (AA)
+   - .btn-dark (${tiers.ink} on ${tokenHex('n-950')}): ${contrastBtnDark.toFixed(2)}:1 (AAA)
+   - tier gaps: ${gaps.map(([k, d]) => `${k} ΔE${d.toFixed(1)}`).join(' / ')}
 `);
+
+// ============================================================================
+// 6. Theme collision regressions — white-on-white and flat-surface guards
+// ============================================================================
+function blockOf(css, selector) {
+  const at = css.indexOf(selector);
+  if (at === -1) return '';
+  const open = css.indexOf('{', at);
+  let depth = 0;
+  for (let i = open; i < css.length; i += 1) {
+    if (css[i] === '{') depth += 1;
+    else if (css[i] === '}') {
+      depth -= 1;
+      if (depth === 0) return css.slice(open + 1, i);
+    }
+  }
+  return '';
+}
+
+const darkBlock = blockOf(baseCss, 'html[data-theme="dark"]');
+const rampValue = (step) => {
+  const m = new RegExp(`--${step}: (#[0-9a-f]{6})`, 'i').exec(baseCss);
+  return m ? m[1] : '';
+};
+assert(
+  darkBlock.includes('--surface: var(--d-900)') && darkBlock.includes('--bg-soft: var(--d-940)'),
+  'dark surfaces must come from the neutral ramp, not one-off hexes'
+);
+const d900 = rampValue('d-900');
+const d940 = rampValue('d-940');
+const d970 = rampValue('d-970');
+assert(
+  relativeLuminance(hexToRgb(d900)) > relativeLuminance(hexToRgb(d940))
+  && relativeLuminance(hexToRgb(d940)) > relativeLuminance(hexToRgb(d970)),
+  'dark elevation must stay monotonic: surface above bg-soft above page, or cards merge into their backdrop'
+);
+
+const themeDarkBlock = blockOf(baseCss, '.theme-dark {');
+['--bg: var(--d-1000)', '--blue: var(--blue-500)', '--btn-blue-bg: var(--blue-800)', '--glass-ink: var(--n-900)', '--grad-shine'].forEach((token) => {
+  assert(
+    themeDarkBlock.includes(token),
+    `.theme-dark must pin ${token} — the band is black in both themes`
+  );
+});
+
+assert(blockOf(baseCss, '.status-pill {').includes('var(--glass)'), '.status-pill fill must use var(--glass)');
+assert(blockOf(baseCss, '.status-pill {').includes('var(--glass-ink)'), '.status-pill text must use var(--glass-ink)');
+assert(blockOf(baseCss, '.skip-link {').includes('color: var(--bg)'), '.skip-link ink must follow --bg so it cannot turn white-on-white');
+assert(blockOf(baseCss, ':focus-visible {').includes('var(--focus-ring)'), 'focus ring must be themed');
+assert(blockOf(baseCss, '.btn-blue {').includes('var(--btn-blue-bg)'), '.btn-blue fill must be themed');
+assert(!sectionsCss.includes('.quotes-nav'), 'sections.css must not target .quotes-nav, a class that does not exist');
+/* Floating controls used to carry a hand-copied dark twin for every alpha, and one of them
+   (.dot:hover) silently lost its copy. They now read role tokens, so the guard moved from
+   "a twin exists" to "the token is pinned in every theme block". */
+const themeBlocks = {
+  '.theme-dark': blockOf(baseCss, '.theme-dark {'),
+  'media dark': blockOf(baseCss, ':root:not([data-theme="light"]) {'),
+  'html[data-theme="dark"]': blockOf(baseCss, 'html[data-theme="dark"] {')
+};
+['--float-bg', '--dot-track', '--dot-track-hover', '--dot-track-active', '--social-bg',
+  '--thumb-bg', '--frame-bg', '--frame-bar', '--frame-bar-line', '--frame-media',
+  '--segmented-bg', '--grad-cloud', '--success-ink', '--success-tint'].forEach((token) => {
+  Object.entries(themeBlocks).forEach(([where, body]) => {
+    assert(
+      body.includes(`${token}:`),
+      `${token} must be re-declared in ${where}, or the component keeps its light value there`
+    );
+  });
+});
+['.dots', '.play-toggle', '.paddle'].forEach((sel) => {
+  assert(
+    blockOf(sectionsCss, `${sel} {`).includes('var(--float-bg)'),
+    `${sel} must take its plate from --float-bg instead of a per-theme literal`
+  );
+});
+assert(
+  blockOf(sectionsCss, '.dot:hover .dot-pill {').includes('var(--dot-track-hover)'),
+  'the dot hover state needs a themed track — it is the state that once lost its dark twin'
+);
+assert(blockOf(caseStudyCss, '.cs-impact {').includes('var(--impact-ink)'), '.cs-impact ink must be token-driven');
+assert(!/color: #f5f5f7/.test(blockOf(caseStudyCss, '.cs-impact {')), '.cs-impact must not hardcode dark ink');
+assert(
+  blockOf(caseStudyCss, 'html[data-theme="light"] .cs-page .cs-impact {').includes('--impact-ink: var(--ink)'),
+  'light case study must flip --impact-ink'
+);
+
+const collisionPairs = [
+  ['dark glass pill', '#1d1d1f', '#bbbbbd', 4.5],
+  ['dark btn-blue', '#ffffff', rampValue('blue-800'), 4.5],
+  ['dark btn-blue hover', '#ffffff', rampValue('blue-900'), 4.5],
+  ['dark btn-blue active', '#ffffff', rampValue('blue-950'), 4.5],
+  ['light btn-blue', '#ffffff', '#0071e3', 4.5],
+  ['dark focus ring (non-text)', '#529dfc', '#0b0d13', 3.0],
+  ['light impact ink', '#1d1d1f', '#f5f8fd', 4.5],
+  ['light impact muted', '#5f5f64', '#f5f8fd', 4.5],
+  ['light impact link', '#0066cc', '#f5f8fd', 4.5],
+];
+collisionPairs.forEach(([label, fg, bg, min]) => {
+  const r = contrastRatio(fg, bg);
+  assert(r >= min, `${label} contrast must be >= ${min}:1, got ${r.toFixed(2)}:1`);
+});
+console.log(`✅ 6. Theme collision guards verified (${collisionPairs.length} contrast pairs + token wiring).`);
+
+// ============================================================================
+// 7. Dead-code and duplicate-block guards
+// ============================================================================
+const deadThings = [
+  ['.btn-light (class is never emitted)', /\.btn-light/],
+  ['--shadow-float (never consumed)', /--shadow-float/],
+  ['--label-track (never consumed)', /--label-track/],
+  ['--ease-linear (never consumed)', /--ease-linear/],
+  ['--g-indigo (never consumed)', /--g-indigo/],
+  ['--g-teal (never consumed)', /--g-teal/],
+  ['--g-violet (never consumed)', /--g-violet/],
+  ['--g-amber (never consumed)', /--g-amber/],
+  ['bare var(--duration), which is not a real token', /var\(--duration\)/],
+  ['.quotes-nav (class does not exist)', /\.quotes-nav/],
+];
+const themeSources = [
+  ['base.css', baseCss],
+  ['sections.css', sectionsCss],
+  ['case-study.css', caseStudyCss],
+  ['index.html', indexHtml],
+  ['case-study.html', caseStudyHtml],
+  ['app.js', fs.readFileSync(appJsPath, 'utf8')],
+  ['case-study.js', fs.readFileSync(caseStudyJsPath, 'utf8')],
+  ['github.js', fs.readFileSync(path.join(ROOT, 'web/js/github.js'), 'utf8')],
+  ['badges.js', fs.readFileSync(path.join(ROOT, 'web/js/badges.js'), 'utf8')],
+  ['credential-floats.js', fs.readFileSync(path.join(ROOT, 'web/js/credential-floats.js'), 'utf8')],
+];
+deadThings.forEach(([label, re]) => {
+  themeSources.forEach(([name, src]) => {
+    assert(!re.test(src), `${name} must not contain dead code: ${label}`);
+  });
+});
+
+// The light theme must not re-declare what :root already holds.
+assert(
+  !/html\[data-theme="light"\]\s*\{[^}]*--/.test(baseCss),
+  'html[data-theme="light"] must not re-declare tokens that :root already provides'
+);
+
+// --mock-bg replaces three desynced literals for the same element.
+const mockBgHome = [
+  blockOf(baseCss, ':root {'),
+  darkBlock,
+  blockOf(baseCss, '@media (prefers-color-scheme: dark)'),
+  blockOf(baseCss, '.theme-dark {'),
+];
+assert(
+  mockBgHome.every((b) => b.includes('--mock-bg')),
+  '--mock-bg must be defined in :root, both dark blocks and .theme-dark'
+);
+assert(
+  blockOf(sectionsCss, '.mock {').includes('var(--mock-bg)'),
+  '.mock must read its fill from --mock-bg instead of three hardcoded greys'
+);
+
+// Dark rules exist in two copies on purpose — one for the JS toggle, one for no-JS OS
+// preference. Compare them per selector: .dots lost its twin while both copies still
+// had equal rule counts, so counting proves nothing.
+function parseRules(css) {
+  const out = [];
+  const stack = [];
+  let pending = '';
+  for (const ch of css.replace(/\/\*[\s\S]*?\*\//g, '')) {
+    if (ch === '{') {
+      stack.push({ sel: pending.trim(), body: '', children: 0 });
+      pending = '';
+    } else if (ch === '}') {
+      const frame = stack.pop();
+      pending = '';
+      if (!frame) continue;
+      if (stack.length) stack[stack.length - 1].children += 1;
+      if (!frame.children && !frame.sel.startsWith('@')) out.push({ sel: frame.sel, body: frame.body });
+    } else {
+      if (stack.length) stack[stack.length - 1].body += ch;
+      pending += ch;
+    }
+  }
+  return out;
+}
+const MEDIA_PREFIX = ':root:not([data-theme="light"])';
+const ATTR_PREFIX = 'html[data-theme="dark"]';
+function twinMap(css) {
+  const map = new Map();
+  parseRules(css).forEach((rule) => {
+    const body = rule.body.replace(/\s+/g, ' ').trim();
+    rule.sel.split(',').map((s) => s.trim()).forEach((s) => {
+      let tail = null;
+      let side = null;
+      if (s.startsWith(MEDIA_PREFIX)) { tail = s.slice(MEDIA_PREFIX.length).trim(); side = 'noJs'; }
+      else if (s.startsWith(ATTR_PREFIX)) { tail = s.slice(ATTR_PREFIX.length).trim(); side = 'toggle'; }
+      if (!side) return;
+      const key = tail || '(token block)';
+      if (!map.has(key)) map.set(key, {});
+      map.get(key)[side] = body;
+    });
+  });
+  return map;
+}
+const sortDecls = (body) => (body || '').split(';').map((d) => d.trim()).filter(Boolean).sort().join(';');
+const darkMaps = {};
+[['base.css', baseCss], ['sections.css', sectionsCss]].forEach(([name, css]) => {
+  darkMaps[name] = twinMap(css);
+  const oneSided = [];
+  const drifted = [];
+  darkMaps[name].forEach((sides, key) => {
+    if (!sides.noJs || !sides.toggle) oneSided.push(`${key} (${sides.noJs ? 'no toggle copy' : 'no no-JS copy'})`);
+    else if (sortDecls(sides.noJs) !== sortDecls(sides.toggle)) drifted.push(key);
+  });
+  assert(darkMaps[name].size > 0, `${name} is expected to carry dark rules`);
+  assert(oneSided.length === 0, `${name} has dark rules without a twin: ${oneSided.join(', ')}`);
+  assert(drifted.length === 0, `${name} dark twins declare different values: ${drifted.join(', ')}`);
+});
+assert(
+  !darkMaps['sections.css'].has('.dots'),
+  '.dots is themed from --float-bg and must not grow a per-theme literal twin again'
+);
+assert(!darkMaps['sections.css'].has('.mock'), '.mock is themed from --mock-bg and must not grow a per-theme literal twin again');
+assert(
+  darkMaps['sections.css'].size <= 2,
+  `every token that has a role token of its own belongs in base.css; sections.css is carrying ${darkMaps['sections.css'].size} dark twins and should carry at most 2`
+);
+
+console.log('✅ 7. Dead-code removal and dark-twin drift guards verified.');
+
+/* --- 8. Accent-pair coverage: every light hue needs an on-black twin --- */
+const accentTones = [...sectionsCss.matchAll(/\.tile\[data-accent="(\w+)"\] \{ --eyebrow-grad/g)].map((m) => m[1]);
+assert(accentTones.length >= 4, `expected the tile accent set, found ${accentTones.join(',')}`);
+const darkTones = [...sectionsCss.matchAll(/\.tile\.theme-dark\[data-accent="(\w+)"\] \.tile-eyebrow/g)].map((m) => m[1]);
+const missingTwins = accentTones.filter((tone) => tone !== 'blue' && !darkTones.includes(tone));
+assert(
+  missingTwins.length === 0,
+  `accents without an on-black eyebrow gradient (they would disappear on a dark tile): ${missingTwins.join(', ')}`
+);
+assert(
+  /\.tile\.theme-dark \.tile-eyebrow,/.test(sectionsCss),
+  'the default (blue) eyebrow must still get an on-black twin'
+);
+
+const chromeHexes = ['#ff5f57', '#febc2e', '#28c840'];
+[['sections.css', sectionsCss], ['case-study.css', caseStudyCss]].forEach(([name, css]) => {
+  chromeHexes.forEach((hex) => {
+    assert(!css.includes(hex), `${name} must read the --chrome-* tokens, not hardcode ${hex}`);
+  });
+});
+['--chrome-red', '--chrome-amber', '--chrome-green'].forEach((token) => {
+  assert(blockOf(baseCss, ':root {').includes(token), `:root must define ${token}`);
+  assert(sectionsCss.includes(`var(${token})`), `sections.css mock chrome must read ${token}`);
+});
+assert(!baseCss.includes('--g-blue'), '--g-blue was a stray unthemed literal; --blue must be used instead');
+
+console.log('✅ 8. Accent-pair coverage and chrome-token hygiene verified.');
+// Monogram chips carry white ink over a gradient, so both stops must clear AA on their own —
+// a light end is exactly what makes a badge look dull instead of legible.
+const chipHues = ['blue', 'teal', 'violet', 'amber', 'ink'];
+chipHues.forEach((hue) => {
+  const decl = new RegExp(`--chip-accent-${hue}:\\s*linear-gradient\\([^)]*\\)`).exec(baseCss);
+  assert(decl, `base.css must define --chip-accent-${hue}`);
+  const stops = (decl[0].match(/#[0-9a-f]{6}/gi) || []);
+  assert(stops.length >= 2, `--chip-accent-${hue} needs two stops`);
+  stops.forEach((stop) => {
+    const cr = contrastRatio('#ffffff', stop);
+    assert(cr >= 4.5, `white ink on --chip-accent-${hue} stop ${stop} is ${cr.toFixed(2)}:1, below AA`);
+  });
+});
+assert(/background: var\(--accent-chip,/.test(sectionsCss), '.acc-logo must use the legible chip fill');
+assert(/\.portrait-card \{[\s\S]*?background: var\(--chip-accent-blue\)/.test(sectionsCss),
+  'the about placeholder must sit on a fill that keeps its white initials legible');
+assert(/\.portrait \{[\s\S]*?color: var\(--n-950\)/.test(baseCss),
+  'hero placeholder initials sit on a bright sky, so they must be dark ink');
+
+// .footer a out-specifies .brand-mark, so the footer chip must re-assert its own ink or the link
+// colour wins and puts dark initials on a blue gradient (measured 3.14:1 at 10px).
+assert(/\.footer-crumbs \.brand-mark \{[^}]*color: var\(--btn-blue-ink\)/.test(sectionsCss),
+  'the footer brand mark must keep chip ink against .footer a');
+console.log('✅ 8b. Monogram chip legibility verified.');
+
+/* --- 9. Colour-debt ratchet + role-token coverage -------------------------------------
+   base.css is where literals belong: it is the token layer and the hero scene. Everywhere
+   else a raw colour is a value that no dark block knows about. Full tokenisation is not the
+   requirement -- silence is. Each file gets the count it was measured at, so adding a literal
+   fails the suite rather than getting reviewed twice and kept. Lower the number in the same
+   commit that removes one. */
+const DEBT_BUDGET = {
+  'web/css/sections.css': 37,
+  'web/css/case-study.css': 125,
+  'web/js/app.js': 4,
+  'web/js/case-study.js': 4,
+  'web/js/particles.js': 4,
+  'web/js/render.js': 1
+};
+const isDocLine = (l) => /^\s*(--[\w-]+\s*:|\/\*|\*|\/\/)/.test(l);
+const readRel = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
+Object.entries(DEBT_BUDGET).forEach(([file, budget]) => {
+  const hits = readRel(file).split('\n')
+    .filter((l) => !isDocLine(l) && /#[0-9a-fA-F]{3,8}\b|rgba?\(/.test(l)).length;
+  assert(
+    hits <= budget,
+    `${file} carries ${hits} raw colour literals, budget is ${budget}. Give the value a token in base.css (pinned in every dark block) or lower the budget in this same commit.`
+  );
+});
+
+['--float-bg', '--float-bg-hover', '--float-lift', '--float-ink', '--float-ink-hover',
+  '--dot-track', '--dot-track-hover', '--dot-track-active', '--social-bg', '--social-bg-hover',
+  '--social-ink-hover', '--social-line', '--thumb-bg', '--shadow-thumb', '--segmented-bg',
+  '--pill-bg-hover', '--shadow-pill-active', '--frame-bg', '--frame-bar', '--frame-bar-line',
+  '--frame-media', '--grad-cloud', '--success-ink', '--success-tint', '--shadow-frame',
+  '--mock-bg', '--glass', '--glass-strong', '--glass-ink'].forEach((token) => {
+  Object.entries(themeBlocks).forEach(([where, body]) => {
+    assert(
+      body.includes(`${token}:`),
+      `${token} is not re-declared in ${where}, so anything there inherits the light value`
+    );
+  });
+});
+assert(
+  !/--accent-ink/.test(baseCss),
+  '--accent-ink had no consumer; a dead gradient in three dark blocks is pure drift risk'
+);
+
+console.log('✅ 9. Colour-debt ratchet and role-token coverage verified.');
 
 console.log('🎉 ALL TASK 2 THEME ENGINE TESTS PASSED SUCCESSFULLY! 🎉\n');

@@ -110,6 +110,9 @@ vm.createContext(dataSandbox);
 vm.runInContext(dataCode, dataSandbox);
 
 const portfolio = dataSandbox.window.PORTFOLIO;
+// Fixture content, for the same reason as the other suites: image fallbacks and OG tags are
+// renderer behaviour, and the real lists are intentionally empty.
+require('./fixture').withContent(portfolio);
 assert(portfolio, 'window.PORTFOLIO must exist');
 assert(portfolio.meta, 'portfolio.meta must exist');
 assert(typeof portfolio.meta.title === 'string' && portfolio.meta.title.length > 0, 'portfolio.meta.title must be a non-empty string');

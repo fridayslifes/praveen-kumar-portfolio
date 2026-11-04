@@ -4,48 +4,153 @@
   --font-serif: "Spectral", Georgia, "Times New Roman", serif;
   --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
 
-  --ink: #1d1d1f;
-  --ink-soft: #424245;
-  --muted: #5f5f64;
-  --faint: #6e6e73;
-  --line: #d2d2d7;
-  --line-soft: #e8e8ed;
-  --bg: #ffffff;
-  --bg-soft: #f5f5f7;
-  --bg-cloud: #fbfbfd;
-  --surface: #ffffff;
-  --link: #0066cc;
-  --blue: #0071e3;
-  --blue-hover: #0066cc;
-  --blue-pressed: #005ab8;
-  --chip-bg: #f5f5f7;
-  --chip-ink: #424245;
+  /* Ramp layer — one cool hue, lightness as a slope. Theme-agnostic steps. */
+  --n-white: #ffffff;
+  --n-50: #fbfbfd;
+  --n-100: #f5f5f7;
+  --n-200: #e8e8ed;
+  --n-300: #d2d2d7;
+  --n-450: #a1a1a6;
+  --n-500: #86868b;
+  --n-600: #6e6e73;
+  --n-700: #5f5f64;
+  --n-800: #424245;
+  --n-900: #1d1d1f;
+  --n-950: #11151d;
+
+  /* Text greys for dark surfaces. The --n-* ramp is near-achromatic (C* 1.0-2.9, hue 290) and the
+     dark canvases sit at hue 279-283 with C* 3.4-9.5, so neutral grey reads muddy against them and
+     the muted/faint pair lands within a just-noticeable difference. These steps carry the canvas
+     hue so the four tiers stay visibly separated. Light mode never references them. */
+  --tn-100: #f1f3fa;
+  --tn-300: #ced1db;
+  --tn-450: #adb0ba;
+  --tn-500: #90939d;
+  --tn-800: #dadde5;
+  --d-1000: #000000;
+  --d-990: #05070c;
+  --d-970: #0b0d13;
+  --d-940: #141721;
+  --d-900: #171b25;
+  --d-860: #1c202d;
+  --blue-300: #8ab8ff;
+  --blue-400: #529dfc;
+  --blue-500: #2997ff;
+  --blue-600: #0071e3;
+  --blue-700: #0066cc;
+  --blue-800: #005ab8;
+  --blue-900: #004a99;
+  --blue-950: #003a78;
+
+  --ink: var(--n-900);
+  --ink-soft: var(--n-800);
+  --muted: var(--n-700);
+  --faint: var(--n-600);
+  --line: var(--n-300);
+  --line-soft: var(--n-200);
+  --bg: var(--n-white);
+  --bg-soft: var(--n-100);
+  --bg-cloud: var(--n-50);
+  --surface: var(--n-white);
+  --link: var(--blue-700);
+  --blue: var(--blue-600);
+  --success: #008a44;
+  --chrome-red: #ff5f57;
+  --chrome-amber: #febc2e;
+  --chrome-green: #28c840;
+  /* Overlay ink stays dark in both themes: its job is to sink the page behind a dialog. */
+  --scrim: rgba(8, 10, 14, .68);
+
+  /* Activity scale. The heat grid is aria-hidden decoration (the counts next to it carry
+     the data), so these steps chase a readable gradient rather than a 3:1 graphic. */
+  --heat-1: #b9e8c9;
+  --heat-2: #7ed49c;
+  --heat-3: #34b164;
+  --heat-4: var(--success);
+  --chip-bg: var(--n-100);
+  --chip-ink: var(--n-800);
+  --mock-bg: var(--n-white);
+  --glass: rgba(255, 255, 255, .72);
+  --glass-strong: rgba(255, 255, 255, .88);
+  --glass-ink: var(--n-800);
+  --focus-ring: rgba(0, 113, 227, .72);
+  --btn-blue-bg: var(--blue-600);
+  --btn-blue-bg-hover: var(--blue-700);
+  --btn-blue-bg-active: var(--blue-800);
+  --btn-blue-ink: var(--n-white);
   --label-size: var(--fs-xs);
-  --label-track: .13em;
   --control-sm: 36px;
 
-  --g-blue: #3186ff;
-  --g-indigo: #7f9cff;
-  --g-teal: #00a9bb;
-  --g-green: #00af57;
-  --g-violet: #8a5cf6;
-  --g-amber: #ffaa2b;
+  /* Floating controls — paddles, the dot bar and the play toggle all sit on photography or a
+     tinted band, so they share one frosted plate instead of each re-inventing an alpha. */
+  --float-bg: rgba(210, 210, 215, .64);
+  --float-bg-hover: rgba(223, 223, 227, .7);
+  --float-ink: rgba(0, 0, 0, .56);
+  --float-ink-hover: rgba(0, 0, 0, .64);
+  /* Pill tracks are the same problem in three states; one token per state keeps the hover
+     from being overridden in only one of the two theme blocks. */
+  --float-lift: rgba(29, 29, 31, .28);
+  --dot-track: rgba(0, 0, 0, .5);
+  --dot-track-hover: rgba(0, 0, 0, .7);
+  --dot-track-active: rgba(0, 0, 0, .2);
+  --social-bg: rgba(255, 255, 255, .8);
+  --social-bg-hover: var(--ink);
+  --shadow-thumb: 0 3px 8px rgba(0, 0, 0, .12), 0 3px 1px rgba(0, 0, 0, .04);
+
+
+  /* The browser-chrome mock inside the scroll story. */
+  --frame-bar: var(--n-100);
+  --frame-bar-line: var(--n-200);
+  --frame-bg: var(--n-white);
+  --thumb-bg: var(--n-white);
+  --social-line: var(--line-soft);
+  --frame-media: #f6f8fb;
+  --segmented-bg: var(--n-200);
+  --pill-bg-hover: var(--bg-soft);
+  --shadow-pill-active: 0 2px 8px rgba(0, 0, 0, .14);
+  /* 'Trained'-style badge: dark green ink on a green wash. The dark band swaps both to neutral. */
+  --success-ink: #006b31;
+  --success-tint: rgba(0, 175, 87, .12);
+
   --grad-shine: linear-gradient(90deg, #3186ff 0%, #3186ff 30%, #6484f2 52%, #3186ff 74%, #3186ff 100%);
+  --grad-cloud: linear-gradient(180deg, #f3f7fb 0%, #e6eefc 100%);
+  --grad-cloud-dark: linear-gradient(180deg, #131826 0%, #0c101a 100%);
 
   --accent-blue: linear-gradient(135deg, #3186ff 0%, #7f9cff 100%);
   --accent-teal: linear-gradient(135deg, #00a9bb 0%, #00af57 100%);
   --accent-violet: linear-gradient(135deg, #5b3bd6 0%, #b08cff 100%);
   --accent-amber: linear-gradient(135deg, #ff7a45 0%, #ffc53d 100%);
-  --accent-ink: linear-gradient(135deg, #1d1d1f 0%, #515154 100%);
+
+  /* Tile eyebrows carry a per-accent gradient; the on-dark set is the same five hues lifted
+     so they survive on a black tile. Both live here so the accent ramps have one home. */
+  --eyebrow-blue: linear-gradient(90deg, #0057b8, #0a66d6);
+  --eyebrow-teal: linear-gradient(90deg, #00707d, #007a87);
+  --eyebrow-violet: linear-gradient(90deg, #4f3bd0, #5e4ad9);
+  --eyebrow-amber: linear-gradient(90deg, #8f5400, #955800);
+  --eyebrow-ink: linear-gradient(90deg, var(--n-900), var(--n-800));
+  --eyebrow-on-dark-blue: linear-gradient(90deg, var(--blue-300), #b9d4ff);
+  --eyebrow-on-dark-teal: linear-gradient(90deg, #5ee0d0, #9df0e6);
+  --eyebrow-on-dark-violet: linear-gradient(90deg, #b9a6ff, #d4c8ff);
+  --eyebrow-on-dark-amber: linear-gradient(90deg, #ffd166, #ffe3a3);
+  --eyebrow-on-dark-ink: linear-gradient(90deg, var(--n-100), #c7c7cc);
+
+  /* The --accent-* gradients end bright, so white monograms on them measure 1.58-2.84:1. These
+     deeper pairs are the same hues held to a floor that keeps white ink at AA or better. */
+  --chip-accent-blue: linear-gradient(135deg, #1a5fc0 0%, #2f74d8 100%);
+  --chip-accent-teal: linear-gradient(135deg, #00747f 0%, #00803f 100%);
+  --chip-accent-violet: linear-gradient(135deg, #4f3bd0 0%, #6f4fe0 100%);
+  --chip-accent-amber: linear-gradient(135deg, #96500b 0%, #a35a00 100%);
+  --chip-accent-ink: linear-gradient(135deg, #1d1d1f 0%, #515154 100%);
 
   --nav-h: 52px;
   --container: 1120px;
   --wide: 1440px;
   --gutter: 22px;
-  --section-y: clamp(84px, 11vw, 148px);
+  /* Vertical rhythm tracks the shorter axis too: a wide-but-short window (landscape phone, a
+     dragged-down desktop window) would otherwise spend most of its height on section padding. */
+  --section-y: min(clamp(84px, 11vw, 148px), 18svh);
   --ease: cubic-bezier(.28, .11, .32, 1);
   --ease-out: cubic-bezier(.16, 1, .3, 1);
-  --ease-linear: linear;
   --ease-inout: ease-in-out;
   --ease-study: cubic-bezier(.65, 0, .35, 1);
 
@@ -83,7 +188,6 @@
   --shadow-card: 0 1px 2px rgba(0, 0, 0, .04), 0 14px 32px -24px rgba(29, 29, 31, .28);
   --shadow-card-hover: 0 2px 4px rgba(0, 0, 0, .05), 0 30px 56px -30px rgba(29, 29, 31, .34);
   --shadow-media: 0 0 0 1px rgba(0, 0, 0, .05), 0 40px 80px -30px rgba(29, 29, 31, .35);
-  --shadow-float: 0 24px 52px -28px rgba(29, 29, 31, .5), 0 0 0 1px rgba(29, 29, 31, .06);
   --shadow-frame: 0 0 0 1px rgba(29, 29, 31, .06), 0 40px 80px -50px rgba(29, 29, 31, .45);
 
   /* Motion */
@@ -100,100 +204,190 @@
 
 /* Shared dark theme section modifier (e.g. #skills in light mode) */
 .theme-dark {
-  --ink: #f4f6f9;
-  --ink-soft: #c9d1db;
-  --muted: #9aa5b1;
-  --faint: #87929e;
-  --line: rgba(255, 255, 255, .16);
-  --line-soft: rgba(255, 255, 255, .09);
-  --surface: #1d1d1f;
-  --link: #7ab8ff;
-  --chip-bg: rgba(255, 255, 255, .08);
-  --chip-ink: #d7dee6;
-  background: #000;
+  --ink: var(--tn-100);
+  --ink-soft: var(--tn-300);
+  --muted: var(--tn-450);
+  --faint: var(--tn-500);
+  --line: rgba(255, 255, 255, .18);
+  --line-soft: rgba(255, 255, 255, .12);
+  --surface: var(--d-900);
+  --link: var(--blue-300);
+  --chip-bg: var(--d-860);
+  --chip-ink: var(--tn-800);
+  --mock-bg: var(--d-900);
+  /* Without these the band inherits light-theme values on a black canvas. */
+  --bg: var(--d-1000);
+  --bg-soft: var(--d-940);
+  --bg-cloud: var(--d-1000);
+  --blue: var(--blue-500);
+  --heat-1: #14402a;
+  --heat-2: #1d6a3d;
+  --heat-3: #2f9c5c;
+  --heat-4: #63dd8d;
+  --btn-blue-bg: var(--blue-800);
+  --btn-blue-bg-hover: var(--blue-900);
+  --btn-blue-bg-active: var(--blue-950);
+  --btn-blue-ink: #fff;
+  --glass: rgba(255, 255, 255, .94);
+  --glass-strong: rgba(255, 255, 255, .98);
+  --glass-ink: var(--n-900);
+  --focus-ring: rgba(82, 157, 252, .9);
+  --grad-shine: linear-gradient(90deg, #529dfc 0%, #529dfc 30%, #8aabff 52%, #529dfc 74%, #529dfc 100%);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, .4), 0 14px 32px -24px rgba(0, 0, 0, .7);
+  --shadow-card-hover: 0 2px 4px rgba(0, 0, 0, .5), 0 30px 56px -30px rgba(0, 0, 0, .85);
+  --shadow-media: 0 0 0 1px rgba(255, 255, 255, .08), 0 40px 80px -30px rgba(0, 0, 0, .85);
+  --shadow-frame: 0 0 0 1px rgba(255, 255, 255, .1), 0 40px 80px -50px rgba(0, 0, 0, .9);
+  --float-bg: rgba(255, 255, 255, .12);
+  --float-bg-hover: rgba(255, 255, 255, .2);
+  --float-ink: var(--ink);
+  --float-ink-hover: var(--n-white);
+  --float-lift: rgba(0, 0, 0, .6);
+  --dot-track: rgba(255, 255, 255, .3);
+  --dot-track-hover: rgba(255, 255, 255, .45);
+  --dot-track-active: rgba(255, 255, 255, .15);
+  --social-bg: rgba(255, 255, 255, .08);
+  --social-bg-hover: var(--n-100);
+  --social-ink-hover: var(--n-950);
+  --shadow-thumb: 0 2px 6px rgba(0, 0, 0, .4);
+  --frame-bar: rgba(255, 255, 255, .06);
+  --frame-media: rgba(255, 255, 255, .03);
+  --frame-bg: var(--surface);
+  --frame-bar-line: var(--line);
+  --thumb-bg: var(--surface);
+  --social-line: var(--line);
+  --grad-cloud: var(--grad-cloud-dark);
+  --segmented-bg: var(--chip-bg);
+  --pill-bg-hover: var(--chip-bg);
+  --shadow-pill-active: 0 2px 10px rgba(0, 0, 0, .45);
+  --success-ink: var(--ink);
+  --success-tint: rgba(255, 255, 255, .1);
+  background: var(--bg);
   color: var(--ink);
 }
 
 /* Theme Engine — Dark Mode Token Overrides -------------------------------- */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --ink: #f5f5f7;
-    --ink-soft: #d2d2d7;
-    --muted: #a1a1a6;
-    --faint: #86868b;
-    --line: rgba(255, 255, 255, .14);
-    --line-soft: rgba(255, 255, 255, .07);
-    --bg: #0b0d13;
-    --bg-soft: #141721;
-    --bg-cloud: #07080c;
-    --surface: #141721;
-    --chip-bg: #1c202d;
-    --chip-ink: #f5f5f7;
-    --link: #529dfc;
-    --blue: #2997ff;
-    --blue-hover: #529dfc;
-    --blue-pressed: #147ce5;
+    --ink: var(--tn-100);
+    --ink-soft: var(--tn-300);
+    --muted: var(--tn-450);
+    --faint: var(--tn-500);
+    --line: rgba(255, 255, 255, .18);
+    --line-soft: rgba(255, 255, 255, .12);
+    --bg: var(--d-970);
+    --bg-soft: var(--d-940);
+    --bg-cloud: var(--d-990);
+    --surface: var(--d-900);
+    --chip-bg: var(--d-860);
+    --chip-ink: var(--tn-800);
+    --mock-bg: var(--d-940);
+    --glass: rgba(255, 255, 255, .94);
+    --glass-strong: rgba(255, 255, 255, .98);
+    --glass-ink: var(--n-900);
+    --focus-ring: rgba(82, 157, 252, .9);
+    --btn-blue-bg: var(--blue-800);
+    --btn-blue-bg-hover: var(--blue-900);
+    --btn-blue-bg-active: var(--blue-950);
+    --btn-blue-ink: #fff;
+    --link: var(--blue-400);
+    --blue: var(--blue-500);
+    --heat-1: #14402a;
+    --heat-2: #1d6a3d;
+    --heat-3: #2f9c5c;
+    --heat-4: #63dd8d;
     --grad-shine: linear-gradient(90deg, #529dfc 0%, #529dfc 30%, #8aabff 52%, #529dfc 74%, #529dfc 100%);
-    --accent-ink: linear-gradient(135deg, #f5f5f7 0%, #a1a1a6 100%);
     --shadow-card: 0 1px 2px rgba(0, 0, 0, .4), 0 14px 32px -24px rgba(0, 0, 0, .7);
     --shadow-card-hover: 0 2px 4px rgba(0, 0, 0, .5), 0 30px 56px -30px rgba(0, 0, 0, .85);
     --shadow-media: 0 0 0 1px rgba(255, 255, 255, .08), 0 40px 80px -30px rgba(0, 0, 0, .85);
-    --shadow-float: 0 24px 52px -28px rgba(0, 0, 0, .85), 0 0 0 1px rgba(255, 255, 255, .1);
+    --float-bg: rgba(255, 255, 255, .12);
+    --float-bg-hover: rgba(255, 255, 255, .2);
+    --float-ink: var(--ink);
+    --float-ink-hover: var(--n-white);
+    --float-lift: rgba(0, 0, 0, .6);
+    --dot-track: rgba(255, 255, 255, .3);
+    --dot-track-hover: rgba(255, 255, 255, .45);
+    --dot-track-active: rgba(255, 255, 255, .15);
+    --social-bg: rgba(255, 255, 255, .08);
+    --social-bg-hover: var(--n-100);
+    --social-ink-hover: var(--n-950);
+    --shadow-thumb: 0 2px 6px rgba(0, 0, 0, .4);
+    --frame-bar: rgba(255, 255, 255, .06);
+    --frame-media: rgba(255, 255, 255, .03);
+    --frame-bg: var(--surface);
+    --frame-bar-line: var(--line);
+    --thumb-bg: var(--surface);
+    --social-line: var(--line);
+    --grad-cloud: var(--grad-cloud-dark);
+    --segmented-bg: var(--chip-bg);
+    --pill-bg-hover: var(--chip-bg);
+    --shadow-pill-active: 0 2px 10px rgba(0, 0, 0, .45);
+    --success-ink: var(--ink);
+    --success-tint: rgba(255, 255, 255, .1);
     --shadow-frame: 0 0 0 1px rgba(255, 255, 255, .1), 0 40px 80px -50px rgba(0, 0, 0, .9);
   }
 }
 
 html[data-theme="dark"] {
-  --ink: #f5f5f7;
-  --ink-soft: #d2d2d7;
-  --muted: #a1a1a6;
-  --faint: #86868b;
-  --line: rgba(255, 255, 255, .14);
-  --line-soft: rgba(255, 255, 255, .07);
-  --bg: #0b0d13;
-  --bg-soft: #141721;
-  --bg-cloud: #07080c;
-  --surface: #141721;
-  --chip-bg: #1c202d;
-  --chip-ink: #f5f5f7;
-  --link: #529dfc;
-  --blue: #2997ff;
-  --blue-hover: #529dfc;
-  --blue-pressed: #147ce5;
+  --ink: var(--tn-100);
+  --ink-soft: var(--tn-300);
+  --muted: var(--tn-450);
+  --faint: var(--tn-500);
+  --line: rgba(255, 255, 255, .18);
+  --line-soft: rgba(255, 255, 255, .12);
+  --bg: var(--d-970);
+  --bg-soft: var(--d-940);
+  --bg-cloud: var(--d-990);
+  --surface: var(--d-900);
+  --chip-bg: var(--d-860);
+  --chip-ink: var(--tn-800);
+  --mock-bg: var(--d-940);
+  --glass: rgba(255, 255, 255, .94);
+  --glass-strong: rgba(255, 255, 255, .98);
+  --glass-ink: var(--n-900);
+  --focus-ring: rgba(82, 157, 252, .9);
+  --btn-blue-bg: var(--blue-800);
+  --btn-blue-bg-hover: var(--blue-900);
+  --btn-blue-bg-active: var(--blue-950);
+  --btn-blue-ink: #fff;
+  --link: var(--blue-400);
+  --blue: var(--blue-500);
+  --heat-1: #14402a;
+  --heat-2: #1d6a3d;
+  --heat-3: #2f9c5c;
+  --heat-4: #63dd8d;
   --grad-shine: linear-gradient(90deg, #529dfc 0%, #529dfc 30%, #8aabff 52%, #529dfc 74%, #529dfc 100%);
-  --accent-ink: linear-gradient(135deg, #f5f5f7 0%, #a1a1a6 100%);
   --shadow-card: 0 1px 2px rgba(0, 0, 0, .4), 0 14px 32px -24px rgba(0, 0, 0, .7);
   --shadow-card-hover: 0 2px 4px rgba(0, 0, 0, .5), 0 30px 56px -30px rgba(0, 0, 0, .85);
   --shadow-media: 0 0 0 1px rgba(255, 255, 255, .08), 0 40px 80px -30px rgba(0, 0, 0, .85);
-  --shadow-float: 0 24px 52px -28px rgba(0, 0, 0, .85), 0 0 0 1px rgba(255, 255, 255, .1);
+  --float-bg: rgba(255, 255, 255, .12);
+  --float-bg-hover: rgba(255, 255, 255, .2);
+  --float-ink: var(--ink);
+  --float-ink-hover: var(--n-white);
+  --float-lift: rgba(0, 0, 0, .6);
+  --dot-track: rgba(255, 255, 255, .3);
+  --dot-track-hover: rgba(255, 255, 255, .45);
+  --dot-track-active: rgba(255, 255, 255, .15);
+  --social-bg: rgba(255, 255, 255, .08);
+  --social-bg-hover: var(--n-100);
+  --social-ink-hover: var(--n-950);
+  --shadow-thumb: 0 2px 6px rgba(0, 0, 0, .4);
+  --frame-bar: rgba(255, 255, 255, .06);
+  --frame-media: rgba(255, 255, 255, .03);
+  --frame-bg: var(--surface);
+  --frame-bar-line: var(--line);
+  --thumb-bg: var(--surface);
+  --social-line: var(--line);
+  --grad-cloud: var(--grad-cloud-dark);
+  --segmented-bg: var(--chip-bg);
+  --pill-bg-hover: var(--chip-bg);
+  --shadow-pill-active: 0 2px 10px rgba(0, 0, 0, .45);
+  --success-ink: var(--ink);
+  --success-tint: rgba(255, 255, 255, .1);
   --shadow-frame: 0 0 0 1px rgba(255, 255, 255, .1), 0 40px 80px -50px rgba(0, 0, 0, .9);
 }
 
-html[data-theme="light"] {
-  --ink: #1d1d1f;
-  --ink-soft: #424245;
-  --muted: #5f5f64;
-  --faint: #6e6e73;
-  --line: #d2d2d7;
-  --line-soft: #e8e8ed;
-  --bg: #ffffff;
-  --bg-soft: #f5f5f7;
-  --bg-cloud: #fbfbfd;
-  --surface: #ffffff;
-  --link: #0066cc;
-  --blue: #0071e3;
-  --blue-hover: #0066cc;
-  --blue-pressed: #005ab8;
-  --chip-bg: #f5f5f7;
-  --chip-ink: #424245;
-  --grad-shine: linear-gradient(90deg, #3186ff 0%, #3186ff 30%, #6484f2 52%, #3186ff 74%, #3186ff 100%);
-  --accent-ink: linear-gradient(135deg, #1d1d1f 0%, #515154 100%);
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, .04), 0 14px 32px -24px rgba(29, 29, 31, .28);
-  --shadow-card-hover: 0 2px 4px rgba(0, 0, 0, .05), 0 30px 56px -30px rgba(29, 29, 31, .34);
-  --shadow-media: 0 0 0 1px rgba(0, 0, 0, .05), 0 40px 80px -30px rgba(29, 29, 31, .35);
-  --shadow-float: 0 24px 52px -28px rgba(29, 29, 31, .5), 0 0 0 1px rgba(29, 29, 31, .06);
-  --shadow-frame: 0 0 0 1px rgba(29, 29, 31, .06), 0 40px 80px -50px rgba(29, 29, 31, .45);
-}
+/* Light needs no override block: `:root` already holds the light values and every dark
+   block is gated on `:not([data-theme="light"])`, so an explicit light choice falls back here. */
 
 *, *::before, *::after { box-sizing: border-box; }
 
@@ -228,7 +422,7 @@ button { font: inherit; color: inherit; letter-spacing: inherit; }
 ::selection { background: rgba(0, 169, 187, .24); }
 
 :focus-visible {
-  outline: 3px solid rgba(0, 113, 227, .72);
+  outline: 3px solid var(--focus-ring);
   outline-offset: 3px;
   border-radius: var(--radius-xs);
 }
@@ -250,7 +444,7 @@ button { font: inherit; color: inherit; letter-spacing: inherit; }
   padding: 10px 18px;
   border-radius: var(--radius-pill);
   background: var(--ink);
-  color: #fff;
+  color: var(--bg);
   font-size: var(--fs-ui);
   transform: translateY(-160%);
   transition: transform var(--duration-base) var(--ease);
@@ -345,7 +539,7 @@ button { font: inherit; color: inherit; letter-spacing: inherit; }
 .btn:active { transform: scale(.98); }
 .btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
-.btn-dark { background: var(--ink); color: #fff; }
+.btn-dark { background: var(--ink); color: var(--bg); }
 .btn-dark::before {
   content: "";
   position: absolute;
@@ -357,18 +551,15 @@ button { font: inherit; color: inherit; letter-spacing: inherit; }
 }
 .btn-dark:hover::before, .btn-dark:focus-visible::before { opacity: 1; }
 
-.btn-blue { background: var(--blue); color: #fff; }
-.btn-blue:hover { background: var(--blue-hover); }
-.btn-blue:active { background: var(--blue-pressed); }
-
-.btn-light { background: #f5f5f7; color: #1d1d1f; }
-.btn-light:hover { background: #fff; }
+.btn-blue { background: var(--btn-blue-bg); color: var(--btn-blue-ink); }
+.btn-blue:hover { background: var(--btn-blue-bg-hover); }
+.btn-blue:active { background: var(--btn-blue-bg-active); }
 
 .btn-outline { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--line); }
 .btn-outline:hover { box-shadow: inset 0 0 0 1.5px var(--ink); }
 
 .btn-ghost-blue { background: transparent; color: var(--link); box-shadow: inset 0 0 0 1px var(--link); }
-.btn-ghost-blue:hover { background: var(--link); color: #fff; }
+.btn-ghost-blue:hover { background: var(--link); color: var(--bg); }
 
 .btn-sm { min-height: var(--control-sm); padding: 8px 16px; font-size: var(--fs-ui); }
 
@@ -415,7 +606,7 @@ button { font: inherit; color: inherit; letter-spacing: inherit; }
   width: 30px; height: 30px;
   border-radius: var(--radius-chip);
   background: linear-gradient(135deg, #0057b8 0%, #3f6be0 100%);
-  color: #fff;
+  color: var(--btn-blue-ink);
   font-size: var(--fs-sm);
   font-weight: 700;
   letter-spacing: .02em;
@@ -435,6 +626,26 @@ button { font: inherit; color: inherit; letter-spacing: inherit; }
 .nav-links a:hover { color: var(--ink); background: rgba(0, 0, 0, .035); }
 .nav-links a[aria-current="true"] { color: var(--ink); background: rgba(0, 0, 0, .055); }
 .nav-actions { display: flex; align-items: center; gap: 8px; }
+
+/* Roaming and visibility switches — same shell as the theme toggle, state carried by aria-pressed. */
+.roam-toggle[aria-pressed="true"],
+.hide-toggle[aria-pressed="true"] {
+  background: var(--btn-blue-bg);
+  border-color: transparent;
+  color: var(--btn-blue-ink);
+}
+.roam-toggle svg, .hide-toggle svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.roam-toggle .roam-icon-list { display: none; }
+.roam-toggle[aria-pressed="false"] .roam-icon-loop { display: none; }
+.roam-toggle[aria-pressed="false"] .roam-icon-list { display: block; }
+.hide-toggle .hide-icon-eye-off { display: none; }
+.hide-toggle[aria-pressed="false"] .hide-icon-eye { display: none; }
+.hide-toggle[aria-pressed="false"] .hide-icon-eye-off { display: block; }
+/* Docking only means something while the chips are on screen. */
+.roam-toggle:disabled { opacity: .4; cursor: not-allowed; }
+/* The accessible name lives here; the nav stays icon-only so it fits at every width. */
+.roam-toggle .roam-label,
+.hide-toggle .roam-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* Theme Toggle Button ---------------------------------------------------- */
 .theme-toggle {
@@ -464,7 +675,7 @@ button { font: inherit; color: inherit; letter-spacing: inherit; }
   transform: scale(.94);
 }
 .theme-toggle:focus-visible {
-  outline: 3px solid rgba(0, 113, 227, .72);
+  outline: 3px solid var(--focus-ring);
   outline-offset: 2px;
 }
 .theme-toggle svg {
@@ -509,15 +720,8 @@ html[data-theme="light"] .theme-toggle .theme-icon-moon { display: block; }
     background: rgba(11, 13, 19, .97);
   }
   :root:not([data-theme="light"]) .btn-dark {
-    background: #f5f5f7;
-    color: #11151d;
-  }
-  :root:not([data-theme="light"]) .btn-light {
-    background: rgba(255, 255, 255, .1);
-    color: #f5f5f7;
-  }
-  :root:not([data-theme="light"]) .btn-light:hover {
-    background: rgba(255, 255, 255, .16);
+    background: var(--n-100);
+    color: var(--n-950);
   }
 }
 
@@ -538,15 +742,8 @@ html[data-theme="dark"] .menu {
   background: rgba(11, 13, 19, .97);
 }
 html[data-theme="dark"] .btn-dark {
-  background: #f5f5f7;
-  color: #11151d;
-}
-html[data-theme="dark"] .btn-light {
-  background: rgba(255, 255, 255, .1);
-  color: #f5f5f7;
-}
-html[data-theme="dark"] .btn-light:hover {
-  background: rgba(255, 255, 255, .16);
+  background: var(--n-100);
+  color: var(--n-950);
 }
 
 .menu-toggle {
@@ -620,7 +817,7 @@ html[data-theme="dark"] .btn-light:hover {
 .hero {
   position: relative;
   isolation: isolate;
-  padding-top: clamp(56px, 8vw, 112px);
+  padding-top: min(clamp(56px, 8vw, 112px), 16svh);
   text-align: center;
   overflow: clip;
 }
@@ -647,23 +844,23 @@ html[data-theme="dark"] .btn-light:hover {
   gap: 10px;
   padding: 7px 16px 7px 12px;
   border-radius: var(--radius-pill);
-  background: rgba(255, 255, 255, .72);
+  background: var(--glass);
   box-shadow: inset 0 0 0 1px var(--line-soft), 0 6px 20px -12px rgba(29, 29, 31, .25);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
   font-size: var(--fs-ui);
   font-weight: 500;
   letter-spacing: -.01em;
-  color: var(--ink-soft);
+  color: var(--glass-ink);
 }
 .status-dot { position: relative; width: 8px; height: 8px; border-radius: 50%; background: var(--faint); }
-.status-pill.is-available .status-dot { background: var(--g-green); }
+.status-pill.is-available .status-dot { background: var(--success); }
 .status-pill.is-available .status-dot::after {
   content: "";
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  background: var(--g-green);
+  background: var(--success);
   animation: pulse var(--duration-pulse) var(--ease) infinite;
 }
 @keyframes pulse {
@@ -717,7 +914,7 @@ html[data-theme="dark"] .btn-light:hover {
 .hero-stage {
   position: relative;
   isolation: isolate;
-  margin-top: clamp(56px, 7vw, 96px);
+  margin-top: min(clamp(56px, 7vw, 96px), 14svh);
   height: clamp(500px, 50vw, 680px);
   border-radius: var(--radius-xl);
   overflow: hidden;
@@ -805,6 +1002,160 @@ html[data-theme="dark"] .btn-light:hover {
   border-radius: inherit;
   pointer-events: none;
 }
+
+/* Site-wide credential chips. The layer is fixed, so the chips stay over the viewport while the
+   page scrolls under them. They sit below the nav (90) and the highlights rail (80) on purpose:
+   nothing may become reachable above the header. */
+.site-floats {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  pointer-events: none;
+  /* The arrival window is one place to tune: total spread is stagger x count, then arrive. */
+  --chip-arrive: 420ms;
+  --chip-stagger: 90ms;
+}
+.site-float {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  justify-items: center;
+  width: 58px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--glass-ink);
+  /* The layer is pointer-transparent; a chip has to opt back in or it cannot be clicked at all. */
+  pointer-events: auto;
+  cursor: grab;
+  /* The drag has to win over the page scroll under a finger. */
+  touch-action: none;
+  will-change: transform;
+  /* No filter here: a drop-shadow re-blurs on every frame of the wander and that is what makes
+     the motion stutter. The shadow lives on the plate below, where it is painted once. */
+}
+.site-float:hover { cursor: pointer; }
+.site-float.is-dragging { cursor: grabbing; }
+/* `scale` rather than `transform`: the script owns transform for position, yaw and pitch. */
+.site-float:hover .site-float-plate,
+.site-float:focus-visible .site-float-plate,
+.site-float.is-dragging .site-float-plate { scale: 1.12; }
+/* No plate, no frame, no rounded box: the sticker's own die-cut silhouette is the shape. A
+   circular badge reads as a circle, the apple reads as an apple. The artwork carries its own
+   white keyline, so nothing is added around it -- and no box-shadow either, because a shadow on
+   this box would be a square shadow behind a transparent sticker. */
+.site-float-plate {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  transition: scale var(--duration-base) var(--ease-out);
+}
+.site-float-plate img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  -webkit-user-drag: none;
+}
+/* A sticker whose artwork has not arrived yet still gets a named plate. */
+.site-float-mono {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-chip);
+  background: var(--chip-accent-blue);
+  color: var(--n-white);
+  font-family: var(--font-mono);
+  font-size: var(--fs-body);
+  font-weight: 700;
+  letter-spacing: .04em;
+}
+/* Docked: an unnumbered stack down the left edge, in a fresh order every time. */
+.site-floats.is-docked .site-float { cursor: default; }
+.site-float:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 3px; }
+/* Over text or a panel the chip sinks almost out of existence, which is how it reads as passing
+   behind rather than sitting on top. A fixed layer cannot be painted under an opaque section
+   background without also becoming unclickable, so the fade does the job the z-axis cannot. */
+.site-float.is-buried { opacity: .08; }
+.site-float.is-buried .site-float-plate { filter: saturate(.6); }
+.site-float.is-buried:hover, .site-float.is-buried:focus-visible, .site-float.is-buried.is-dragging { opacity: 1; }
+
+/* Arrival ----------------------------------------------------------------
+   The page opens with no stickers at all and they come in one at a time. Two rules make that
+   cheap and correct: `both` holds every plate invisible through its delay, so there is no
+   visible-then-hidden flash before its turn; and only `opacity` and `scale` animate, both
+   compositor properties, so an arrival costs no layout and no repaint. The delay is pure CSS
+   from --chip-i, so there is no per-frame JavaScript scheduler to miss a frame. */
+@keyframes chip-arrive {
+  from { opacity: 0; scale: .86; }
+  to { opacity: 1; scale: 1; }
+}
+.site-floats.is-arriving .site-float-plate {
+  animation: chip-arrive var(--chip-arrive) var(--ease-out) both;
+  animation-delay: calc(var(--chip-i, 0) * var(--chip-stagger));
+}
+/* Hidden ---------------------------------------------------------------
+   A switch, not a fade: `visibility` flips in the same frame the button is pressed. Tying it to
+   the end of a transition would mean a tab that never runs one -- backgrounded, or a compositor
+   that drops the frame -- still keeps invisible stickers on screen, painted and focusable.
+   `visibility: hidden` takes the layer out of the paint and the tab order outright, and the
+   script releases the frame loop at the same moment, so a hidden wall costs nothing to run.
+   Coming back is the gradual direction, because that is the one a visitor watches. */
+.site-floats.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  /* No stagger for motion-reduced visitors: straight to the end state. */
+  .site-floats.is-arriving .site-float-plate { animation: none; opacity: 1; scale: 1; }
+}
+
+/* The chip popover: a sticker keeps its detail here, a badge hands it to the band instead. */
+.float-pop {
+  position: absolute;
+  z-index: 1;
+  padding: 14px 16px;
+  border-radius: var(--radius-card);
+  background: var(--glass-strong);
+  color: var(--glass-ink);
+  box-shadow: var(--shadow-card-hover), inset 0 0 0 1px var(--line-soft);
+  pointer-events: auto;
+  text-align: start;
+}
+.float-pop-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: start; }
+.float-pop-art { width: 56px; height: 56px; object-fit: contain; }
+.float-pop-kind { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.float-pop-title { margin: 0; font-family: var(--font-display); font-size: var(--fs-body); font-weight: 600; line-height: 1.25; }
+.float-pop-summary { margin: 8px 0 0; font-size: var(--fs-sm); color: var(--muted); }
+.float-pop-rows { display: grid; gap: 4px; margin: 10px 0 0; }
+.float-pop-rows div { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 8px; }
+.float-pop-rows dt { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.float-pop-rows dd { margin: 0; font-size: var(--fs-sm); }
+.float-pop-text { margin: 10px 0 0; font-size: var(--fs-sm); line-height: 1.5; }
+.float-pop-flag { display: inline-block; margin-right: 6px; padding: 1px 7px; border-radius: var(--radius-pill); background: var(--float-bg); color: var(--float-ink); font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .08em; text-transform: uppercase; }
+.float-pop-link { display: inline-block; margin-top: 10px; font-size: var(--fs-sm); color: var(--link); }
+.float-pop-close {
+  display: grid;
+  place-items: center;
+  width: 26px; height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--float-bg);
+  color: var(--float-ink);
+  cursor: pointer;
+}
+.float-pop-close svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+@media (max-width: 734px) {
+  .site-float, .site-float-plate { width: 46px; }
+  .site-float-plate { height: 46px; }
+}
+
 .orbit-scene {
   position: absolute;
   z-index: 2;
@@ -926,7 +1277,7 @@ html[data-theme="dark"] .btn-light:hover {
   gap: 6px;
   padding: 6px 11px 6px 9px;
   border-radius: var(--radius-pill);
-  background: rgba(255, 255, 255, .84);
+  background: var(--glass-strong);
   -webkit-backdrop-filter: blur(14px) saturate(140%);
   backdrop-filter: blur(14px) saturate(140%);
   box-shadow:
@@ -983,7 +1334,7 @@ html[data-theme="dark"] .btn-light:hover {
   color: inherit;
   text-decoration: none;
   border-bottom: 1px solid transparent;
-  transition: color var(--duration) var(--ease), border-color var(--duration) var(--ease);
+  transition: color var(--duration-base) var(--ease), border-color var(--duration-base) var(--ease);
 }
 .stage-credit a:hover,
 .stage-credit a:focus-visible {
@@ -1001,7 +1352,7 @@ html[data-theme="dark"] .btn-light:hover {
   gap: 8px;
   padding: 7px 12px 7px 10px;
   border-radius: var(--radius-pill);
-  background: rgba(255, 255, 255, .62);
+  background: var(--glass);
   -webkit-backdrop-filter: blur(16px) saturate(140%);
   backdrop-filter: blur(16px) saturate(140%);
   box-shadow:
@@ -1041,8 +1392,8 @@ html[data-theme="dark"] .btn-light:hover {
     radial-gradient(50% 14% at 50% 92%, rgba(30, 86, 140, .42), rgba(30, 86, 140, 0) 74%),
     radial-gradient(58% 42% at 72% 12%, rgba(255, 255, 255, .55), rgba(255, 255, 255, 0) 62%),
     linear-gradient(180deg, #2f6eb4 0%, #5f9fd6 34%, #b6dcf5 64%, #ecf9ff 100%);
-  color: #fff;
-  text-shadow: 0 2px 14px rgba(6, 30, 58, .32);
+  color: var(--n-950);
+  text-shadow: 0 2px 14px rgba(255, 255, 255, .35);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, .85),
     inset 0 -34px 52px -22px rgba(10, 48, 92, .5),
@@ -1107,7 +1458,7 @@ html[data-theme="dark"] .btn-light:hover {
   width: clamp(240px, 22vw, 320px);
   padding: 9px;
   border-radius: 22px;
-  background: rgba(255, 255, 255, .88);
+  background: var(--glass-strong);
   border: 1px solid rgba(255, 255, 255, .9);
   box-shadow:
     0 30px 70px -32px rgba(20, 55, 95, .55),
@@ -1188,7 +1539,7 @@ html[data-theme="dark"] .btn-light:hover {
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: rgba(255, 255, 255, .72);
+  background: var(--glass);
   -webkit-backdrop-filter: blur(16px) saturate(140%);
   backdrop-filter: blur(16px) saturate(140%);
   box-shadow:
@@ -1199,7 +1550,7 @@ html[data-theme="dark"] .btn-light:hover {
   cursor: pointer;
   transition: background-color var(--duration-base) var(--ease), color var(--duration-base) var(--ease);
 }
-.stage-toggle:hover { background: rgba(255, 255, 255, .95); color: var(--ink); }
+.stage-toggle:hover { background: var(--glass-strong); color: var(--ink); }
 .stage-toggle svg { width: 16px; height: 16px; fill: currentColor; }
 .stage-toggle .i-play { display: none; }
 .stage-toggle[aria-pressed="true"] .i-play { display: block; }
@@ -1331,7 +1682,7 @@ html[data-theme="dark"] .btn-light:hover {
 }
 .noscript-work-link:hover,
 .noscript-work-link:focus-visible {
-  border-color: var(--blue, #3186ff);
+  border-color: var(--blue);
   transform: translateY(-1px);
 }
 .noscript-contact-lead {
@@ -1357,7 +1708,7 @@ html[data-theme="dark"] .btn-light:hover {
   font-size: var(--fs-body-sm);
 }
 .noscript-socials a:hover {
-  color: var(--blue-pressed, #005ab8);
+  color: var(--blue-800);
 }
 
 html:not(.js) .hero,
@@ -1430,7 +1781,7 @@ html:not(.js) .contact {
     opacity: 1;
     padding: 3px 8px;
     border-radius: var(--radius-pill);
-    background: rgba(255, 255, 255, .72);
+    background: var(--glass);
     -webkit-backdrop-filter: blur(10px) saturate(140%);
     backdrop-filter: blur(10px) saturate(140%);
     box-shadow:
@@ -1480,4 +1831,27 @@ html:not(.js) .contact {
 
 @media (max-width: 734px) {
   .orbit-preview { display: none; }
+}
+
+/* ============ Responsive hardening ==================================== */
+
+/* Touch targets ---------------------------------------------------------
+   These controls are cut for a mouse but only appear at widths a tablet reaches with a finger.
+   44px is the floor, and because box-sizing is border-box the visible plate keeps its size where
+   a min-height can do the work. */
+@media (pointer: coarse) {
+  .nav-links a { display: flex; align-items: center; min-height: 44px; }
+  .btn-sm { min-height: 44px; }
+  .theme-toggle { width: 44px; height: 44px; }
+  .float-pop-close { position: relative; }
+  /* Only the hit area grows here, so the popover rows do not reflow around a fatter button. */
+  .float-pop-close::after { content: ""; position: absolute; inset: -10px; border-radius: inherit; }
+}
+
+/* Long tokens -----------------------------------------------------------
+   Mono labels, handles and URLs have no break opportunity, so one of them forces its line past the
+   container — and body's overflow-x: clip then cuts it off with no scroll to recover it. */
+.eyebrow, .eyebrow-num, .stage-credit, .hero-sub, .section-lead,
+.float-pop-title, .float-pop-summary, .float-pop-rows dd, .float-pop-link {
+  overflow-wrap: anywhere;
 }

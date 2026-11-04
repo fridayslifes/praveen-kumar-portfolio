@@ -461,7 +461,9 @@ function createTestEnvironment(customProjects = null) {
 // ----------------------------------------------------------------------------
 // Test Step 4A: Category Extraction and DOM Rendering
 // ----------------------------------------------------------------------------
-const env = createTestEnvironment();
+// The owner's archive is empty on purpose, so the renderer gets a fixture: this suite is
+// about pill extraction and filtering, not about how many projects are published.
+const env = createTestEnvironment(require('./fixture').projects());
 const { window, document, sandbox } = env;
 
 // Call renderProjects
@@ -517,73 +519,78 @@ vm.runInContext(appCode, sandbox);
 const currentPills = filterBar.querySelectorAll('.filter-pill');
 assert.strictEqual(currentPills.length, pills.length, 'Pills count should remain consistent after app.js init');
 
-// Test 5A: Click a specific category pill (e.g. Branding)
-const brandingPill = currentPills.find((p) => p.textContent.trim() === 'Branding');
-assert(brandingPill, 'Must find Branding filter pill');
+// Test 5A: click the pill for the first real category and check only its cards stay visible.
+// The categories come from data.js rather than a literal, so replacing the placeholder archive
+// with real projects cannot silently stop testing the filter.
+const catA = originalProjects[0].category;
+const catB = originalProjects.slice(1).map((p) => p.category).find((c) => c !== catA);
+assert(catB, 'the archive needs two distinct categories before the switching test means anything');
+const countA = originalProjects.filter((p) => p.category === catA).length;
+const countB = originalProjects.filter((p) => p.category === catB).length;
 
-brandingPill.click();
+const pillA = currentPills.find((x) => x.textContent.trim() === catA);
+assert(pillA, `Must find the "${catA}" filter pill`);
 
-// Verify ARIA state & active classes after clicking Branding
-assert(brandingPill.classList.contains('is-active'), 'Branding pill must have .is-active after click');
-assert.strictEqual(brandingPill.getAttribute('aria-pressed'), 'true', 'Branding pill must have aria-pressed="true"');
+pillA.click();
 
-// All sibling pills must be deactivated
-currentPills.forEach((p) => {
-  if (p !== brandingPill) {
-    assert(!p.classList.contains('is-active'), `Sibling pill ${p.textContent} must not be active`);
-    assert.strictEqual(p.getAttribute('aria-pressed'), 'false', `Sibling pill ${p.textContent} must have aria-pressed="false"`);
+assert(pillA.classList.contains('is-active'), `"${catA}" pill must have .is-active after click`);
+assert.strictEqual(pillA.getAttribute('aria-pressed'), 'true', `"${catA}" pill must have aria-pressed="true"`);
+
+currentPills.forEach((x) => {
+  if (x !== pillA) {
+    assert(!x.classList.contains('is-active'), `Sibling pill ${x.textContent} must not be active`);
+    assert.strictEqual(x.getAttribute('aria-pressed'), 'false', `Sibling pill ${x.textContent} must have aria-pressed="false"`);
   }
 });
 
-// Re-query cards
+// Re-query cards: the click above may have replaced the rail contents.
 const currentCards = rail.querySelectorAll('.card-item, .rail-item');
 assert.strictEqual(currentCards.length, originalProjects.length, 'Rail cards must be present');
 
-// Verify cards visibility
 currentCards.forEach((card, idx) => {
-  const p = originalProjects[idx];
-  if (p.category === 'Branding') {
-    assert.strictEqual(card.hidden, false, `Matching card "${p.title}" must be visible (hidden === false)`);
-    assert(!card.classList.contains('is-filtered-out'), `Matching card "${p.title}" must not have .is-filtered-out`);
+  const prj = originalProjects[idx];
+  if (prj.category === catA) {
+    assert.strictEqual(card.hidden, false, `Matching card "${prj.title}" must be visible (hidden === false)`);
+    assert(!card.classList.contains('is-filtered-out'), `Matching card "${prj.title}" must not have .is-filtered-out`);
   } else {
-    assert.strictEqual(card.hidden, true, `Non-matching card "${p.title}" must be hidden (hidden === true)`);
-    assert(card.classList.contains('is-filtered-out'), `Non-matching card "${p.title}" must have .is-filtered-out`);
+    assert.strictEqual(card.hidden, true, `Non-matching card "${prj.title}" must be hidden (hidden === true)`);
+    assert(card.classList.contains('is-filtered-out'), `Non-matching card "${prj.title}" must have .is-filtered-out`);
   }
 });
 
-// Verify rail horizontal scroll reset
 assert.strictEqual(rail.scrollLeft, 0, 'Rail scrollLeft must reset to 0 upon filtering');
 
-// Verify live region announcement
 const filterStatus = document.querySelector('#filter-status');
 assert(filterStatus, '#filter-status live region must exist');
-assert.strictEqual(filterStatus.textContent, 'Showing 1 project', 'Live region must announce "Showing 1 project" for Branding');
+assert.strictEqual(filterStatus.textContent, `Showing ${countA} project${countA === 1 ? '' : 's'}`,
+  `Live region must announce the ${catA} count`);
 
-console.log('✅ 5A. Category filtering (Branding) and sibling deactivation passed.');
+console.log(`✅ 5A. Category filtering (${catA}) and sibling deactivation passed.`);
 
-// Test 5B: Click another category (e.g. Open source)
-const openSourcePill = currentPills.find((p) => p.textContent.trim() === 'Open source');
-assert(openSourcePill, 'Must find Open source filter pill');
+// Test 5B: switch to the other real category and confirm the first one deactivates.
+const pillB = currentPills.find((x) => x.textContent.trim() === catB);
+assert(pillB, `Must find the "${catB}" filter pill`);
 
-openSourcePill.click();
+pillB.click();
 
-assert(openSourcePill.classList.contains('is-active'), 'Open source pill must have .is-active');
-assert.strictEqual(openSourcePill.getAttribute('aria-pressed'), 'true', 'Open source pill must have aria-pressed="true"');
-assert(!brandingPill.classList.contains('is-active'), 'Branding pill must no longer be active');
-assert.strictEqual(brandingPill.getAttribute('aria-pressed'), 'false', 'Branding pill aria-pressed must be false');
+assert(pillB.classList.contains('is-active'), `"${catB}" pill must have .is-active`);
+assert.strictEqual(pillB.getAttribute('aria-pressed'), 'true', `"${catB}" pill aria-pressed must be "true"`);
+assert(!pillA.classList.contains('is-active'), `"${catA}" pill must no longer be active`);
+assert.strictEqual(pillA.getAttribute('aria-pressed'), 'false', `"${catA}" pill aria-pressed must be false`);
 
 currentCards.forEach((card, idx) => {
-  const p = originalProjects[idx];
-  if (p.category === 'Open source') {
-    assert.strictEqual(card.hidden, false, `Open source card "${p.title}" must be visible`);
+  const prj = originalProjects[idx];
+  if (prj.category === catB) {
+    assert.strictEqual(card.hidden, false, `${catB} card "${prj.title}" must be visible`);
   } else {
-    assert.strictEqual(card.hidden, true, `Non-open source card "${p.title}" must be hidden`);
+    assert.strictEqual(card.hidden, true, `Non-${catB} card "${prj.title}" must be hidden`);
   }
 });
 
-assert.strictEqual(filterStatus.textContent, 'Showing 1 project', 'Live region must announce "Showing 1 project" for Open source');
+assert.strictEqual(filterStatus.textContent, `Showing ${countB} project${countB === 1 ? '' : 's'}`,
+  'Live region must follow the switched category');
 
-console.log('✅ 5B. Category switching (Open source) passed.');
+console.log(`✅ 5B. Category switching (${catA} -> ${catB}) passed.`);
 
 // Test 5C: Click "All" filter to reset and restore all projects
 const allPill = currentPills.find((p) => p.textContent.trim() === 'All');

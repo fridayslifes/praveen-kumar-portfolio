@@ -15,9 +15,19 @@
     return `href="${esc(href)}"${/^https?:/i.test(href) ? ' target="_blank" rel="noopener noreferrer"' : ''}`;
   };
   const ACCENTS = ['blue', 'teal', 'violet', 'amber', 'ink'];
+  const githubLogin = (() => {
+    const v = String((D.person || {}).github || '').trim()
+      .replace(/^https?:\/\/(www\.)?github\.com\//i, '').replace(/\/+$/, '');
+    return /^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/.test(v) ? v : '';
+  })();
+  window.GITHUB_LOGIN = githubLogin;
+  const socialUrl = (s) => (s.icon === 'github' && githubLogin ? `https://github.com/${githubLogin}` : s.url);
   const APP_ACCENTS = ['blue', 'violet', 'teal', 'green', 'amber', 'pink', 'ink'];
   const accent = (a) => `var(--accent-${ACCENTS.includes(a) ? a : 'blue'})`;
-  const initialsOf = (s) => String(s || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
+  const accentChip = (a) => `var(--chip-accent-${ACCENTS.includes(a) ? a : 'blue'})`;
+  // First letters of the first two words, skipping any word that opens with punctuation:
+  // "CHRIST (Deemed to be University)" was rendering as the initials "C(".
+  const initialsOf = (s) => String(s || '?').split(/\s+/).map((w) => (w.match(/[\p{L}\p{N}]/u) || [])[0]).filter(Boolean).slice(0, 2).map((c) => c.toUpperCase()).join('') || '?';
   const chips = (items) => (items || []).length ? `<ul class="chips">${items.map((t) => `<li class="chip">${esc(t)}</li>`).join('')}</ul>` : '';
 
   const svg = (paths, vb = '0 0 24 24') => `<svg viewBox="${vb}" aria-hidden="true">${paths}</svg>`;
@@ -47,7 +57,7 @@
   };
 
   const sec = (key) => (D.sections || {})[key] || {};
-  const SECTION_NUM = { work: '01', projects: '02', experience: '03', skills: '04', about: '05', testimonials: '06', contact: '07' };
+  const SECTION_NUM = { work: '01', projects: '02', 'open-source': '03', credentials: '04', experience: '05', skills: '06', about: '07', testimonials: '08', contact: '09' };
   const numSpan = (key) => (SECTION_NUM[key] ? `<span class="eyebrow-num" aria-hidden="true">${SECTION_NUM[key]}</span>` : '');
   const eyebrow = (key, text) => (text ? `<p class="eyebrow">${numSpan(key)}${rich(text)}</p>` : '');
   const head = (key, id) => {
@@ -207,7 +217,9 @@
     const media = d.image
       ? `<img src="${esc(safeUrl(d.image))}" alt="${esc(d.imageAlt || 'Product surface')}" loading="lazy">`
       : '';
-    $('#process-frame').innerHTML = `<div class="process-bar" aria-hidden="true"><i></i><i></i><i></i><span class="process-url">${esc(d.url || 'project-one.app')}</span><span class="process-pill">Preview</span></div><div class="process-media">${media}</div>`;
+    /* No url in data.js means no url in the chrome: a made-up domain is a claim, not a placeholder. */
+    const urlBit = d.url ? `<span class="process-url">${esc(d.url)}</span>` : '';
+    $('#process-frame').innerHTML = `<div class="process-bar" aria-hidden="true"><i></i><i></i><i></i>${urlBit}<span class="process-pill">Preview</span></div><div class="process-media">${media}</div>`;
     const f = d.final || {};
     const finalEl = $('#process-final');
     finalEl.innerHTML = `<div class="process-final-card"><p class="eyebrow">${esc(f.eyebrow || 'Next')}</p><p class="process-final-title">${rich(f.title || 'See the work.')}</p><a class="btn btn-dark" href="${esc(safeUrl(f.href || '#work'))}">${esc(f.label || 'Selected projects')}${ICONS.chevronRight}</a></div>`;
@@ -216,7 +228,14 @@
 
   function renderFeatured() {
     const list = D.featured || [];
-    if (!list.length) { hideSection('work'); return; }
+    if (!list.length) {
+      /* No tiles, and no invented ones either. With a work note the band keeps its heading and
+         says the write-ups are coming, so the page does not silently lose a section and a number. */
+      if (!D.workNote) { hideSection('work'); return; }
+      $('#work-head').innerHTML = head('work', 'work-title');
+      $('#featured').innerHTML = `<p class="band-note">${rich(D.workNote)}</p>`;
+      return;
+    }
     $('#work-head').innerHTML = head('work', 'work-title');
     $('#featured').innerHTML = list.map((t, i) => {
       const wide = i === 0 || (i === list.length - 1 && (list.length - 1) % 2 === 1);
@@ -244,7 +263,16 @@
 
   function renderProjects() {
     const list = D.projects || [];
-    if (!list.length) { hideSection('projects'); return; }
+    if (!list.length) {
+      if (!D.workNote) { hideSection('projects'); return; }
+      /* The pills, the rail and the paddles all have nothing to act on, so they go and the note
+         sits under the heading instead. */
+      $('#projects').classList.add('is-no-work');
+      $('#projects-head').innerHTML = head('projects', 'projects-title') + `<p class="band-note">${rich(D.workNote)}</p>`;
+      $('#projects-filters').hidden = true;
+      $('#rail').hidden = true;
+      return;
+    }
     $('#projects-head').innerHTML = head('projects', 'projects-title');
 
     // Extract unique categories starting with 'All'
@@ -289,7 +317,7 @@
     const open = i === 0;
     return `<li class="acc-item${open ? ' is-open' : ''}">
       <h3><button class="acc-trigger" type="button" id="${id}-btn" aria-expanded="${open}" aria-controls="${id}-panel">
-        <span class="acc-logo" aria-hidden="true" style="--accent:${accent(e.accent)}">${esc(initialsOf(e.company))}</span>
+        <span class="acc-logo" aria-hidden="true" style="--accent:${accent(e.accent)};--accent-chip:${accentChip(e.accent)}">${esc(initialsOf(e.company))}</span>
         <span class="acc-main"><span class="acc-title">${esc(e.role)}</span><span class="acc-sub">${esc([e.company, e.location].filter(Boolean).join(' · '))}</span></span>
         <span class="acc-period">${esc(e.period)}</span>
         <span class="acc-icon" aria-hidden="true">${ICONS.chevronDown}</span>
@@ -368,7 +396,15 @@
 
   function renderQuotes() {
     const list = D.testimonials || [];
-    if (!list.length) { hideSection('testimonials'); return; }
+    if (!list.length) {
+      /* An empty list never gets filled with invented voices. With a references note the band
+         states where a reference comes from; without one it leaves the page entirely. */
+      if (!D.references) { hideSection('testimonials'); return; }
+      $('#testimonials-head').innerHTML = head('testimonials', 'testimonials-title');
+      $('#quotes').innerHTML = `<p class="quotes-note">${rich(D.references)}</p>`;
+      $('#dotnav').hidden = true;
+      return;
+    }
     $('#testimonials-head').innerHTML = head('testimonials', 'testimonials-title');
     $('#quotes').innerHTML = list.map((q, i) => `<figure class="quote${i === 0 ? ' is-active' : ''}" id="quote-${i}"${i ? ' aria-hidden="true"' : ''}>
       <blockquote><p>“${rich(q.quote)}”</p></blockquote>
@@ -386,17 +422,17 @@
     $('#contact-ctas').innerHTML = p.email
       ? `<a class="btn btn-dark" href="mailto:${esc(p.email)}">${ICONS.mail}Say hello</a><button class="btn btn-outline" id="copy-email-btn" type="button" data-copy-email="${esc(p.email)}" data-copy="${esc(p.email)}">${ICONS.copy || ''} <span>Copy email</span></button>`
       : '';
-    $('#socials').innerHTML = (D.socials || []).map((s) => `<li><a class="social" ${linkAttrs(s.url)} aria-label="${esc(s.label)}">${SOCIAL[s.icon] || SOCIAL.globe}</a></li>`).join('');
+    $('#socials').innerHTML = (D.socials || []).map((s) => `<li><a class="social" ${linkAttrs(socialUrl(s))} aria-label="${esc(s.label)}">${SOCIAL[s.icon] || SOCIAL.globe}</a></li>`).join('');
   }
 
   function renderFooter(p) {
-    const navItems = [['#work', 'Work'], ['#projects', 'Projects'], ['#experience', 'Experience'], ['#skills', 'Skills'], ['#about', 'About'], ['#contact', 'Contact']]
+    const navItems = [['#work', 'Work'], ['#projects', 'Projects'], ['#open-source', 'Open source'], ['#credentials', 'Credentials'], ['#experience', 'Experience'], ['#skills', 'Skills'], ['#about', 'About'], ['#contact', 'Contact']]
       .filter(([href]) => { const s = $(href); return s && !s.hidden; });
     const li = (inner) => `<li>${inner}</li>`;
     const cols = [
       ['Explore', navItems.map(([href, label]) => li(`<a href="${href}">${label}</a>`))],
       ['Featured work', (D.featured || []).map((f) => li(`<a href="#work">${esc(f.title)}</a>`))],
-      ['Connect', (D.socials || []).map((s) => li(`<a ${linkAttrs(s.url)}>${esc(s.label)}</a>`))],
+      ['Connect', (D.socials || []).map((s) => li(`<a ${linkAttrs(socialUrl(s))}>${esc(s.label)}</a>`))],
       ['Contact', [
         p.email && li(`<a href="mailto:${esc(p.email)}">${esc(p.email)}</a>`),
         p.location && li(esc(p.location)),
@@ -405,7 +441,7 @@
     ].filter(([, items]) => items.length);
 
     $('#footer').innerHTML = `<div class="container">
-      <p class="footer-note">${esc((D.footer && D.footer.note) || `Designed and built by ${p.name || 'me'}. Content shown is placeholder until real details are added.`)}</p>
+      <p class="footer-note">${esc((D.footer && D.footer.note) || `Designed and built by ${p.name || 'me'}. Built by ${p.name || 'me'}.`)}</p>
       <div class="footer-crumbs"><a class="brand-mark" href="#top" aria-label="Back to top">${esc(p.initials || initialsOf(p.name))}</a>${ICONS.chevronRight}<span>Portfolio</span></div>
       <div class="footer-cols">${cols.map(([title, items]) => `<div><h3>${title}</h3><ul>${items.join('')}</ul></div>`).join('')}</div>
       <div class="footer-legal"><p>Copyright © ${new Date().getFullYear()} ${esc(p.name)}. All rights reserved.</p><a href="#top">Back to top</a></div>

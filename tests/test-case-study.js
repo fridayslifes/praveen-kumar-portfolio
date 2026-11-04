@@ -21,7 +21,8 @@ console.log('✅ File existence check passed.');
 
 // 2. Verify case-study.html includes data.js before case-study.js
 const htmlContent = fs.readFileSync(caseStudyHtmlPath, 'utf8');
-const dataScriptIndex = htmlContent.indexOf('<script src="js/data.js" defer></script>');
+const dataScriptMatch = /<script src="js\/data\.js(\?v=\d+)?" defer><\/script>/.exec(htmlContent);
+const dataScriptIndex = dataScriptMatch ? dataScriptMatch.index : -1;
 const caseStudyScriptIndex = htmlContent.indexOf('js/case-study.js');
 assert(dataScriptIndex !== -1, 'case-study.html must include <script src="js/data.js" defer></script>');
 assert(caseStudyScriptIndex !== -1, 'case-study.html must include js/case-study.js');
@@ -37,7 +38,10 @@ vm.runInContext(dataCode, sandbox);
 const portfolio = sandbox.window.PORTFOLIO;
 assert(portfolio, 'window.PORTFOLIO must be defined in data.js');
 assert(Array.isArray(portfolio.featured), 'portfolio.featured must be an array');
-assert(portfolio.featured.length >= 3, 'portfolio.featured must have at least 3 items');
+// The published archive may be empty by the owner's choice; the renderer checks below need
+// rows, so they run against the shared fixture. test-badges.js guards the empty state itself.
+require('./fixture').withContent(portfolio);
+assert(portfolio.featured.length >= 3, 'the fixture must carry three featured items');
 
 // Check featured items have ids and case study links
 const expectedIds = ['project-one', 'project-two', 'project-three'];

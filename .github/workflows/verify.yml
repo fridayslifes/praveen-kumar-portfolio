@@ -1,0 +1,63 @@
+name: verify
+
+# The suites are plain node scripts with no dependencies, so this job installs nothing: it checks
+# out the site, runs every suite, and fails on the first one that does. Inert until the repo has a
+# GitHub remote -- then it is the thing that stops the colour ratchet and the artwork-geometry
+# guards from quietly rotting.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  suites:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Run every suite
+        run: ./tests/run.sh
+
+      # The tests read data.js, but nothing proves the pages still reference files that exist.
+      # A missing stylesheet or script is a blank page in production and no suite notices.
+      - name: Check every referenced asset is in the repo
+        run: |
+          python3 - <<'PY'
+          import os, re, sys
+          root = 'web'
+          missing = []
+          for name in ('index.html', 'case-study.html'):
+              html = open(os.path.join(root, name), encoding='utf-8').read()
+              for ref in re.findall(r'(?:href|src)="([^"?#]+)(?:[?#][^"]*)?"', html):
+                  if ref.startswith(('http', 'mailto', 'data:')) or ref.startswith('//'):
+                      continue
+                  if not os.path.exists(os.path.join(root, ref)):
+                      missing.append(f'{name} -> {ref}')
+          # Comments in data.js and base.css show how to reference a file; only real values count.
+          data = '\n'.join(
+              l for l in open(os.path.join(root, 'js', 'data.js'), encoding='utf-8').read().splitlines()
+              if not l.lstrip().startswith(('//', '*'))
+          )
+          for ref in sorted(set(re.findall(r'"(assets/[^"]+\.(?:png|jpg|jpeg|svg|webp|gif))"', data))):
+              if not os.path.exists(os.path.join(root, ref)):
+                  missing.append(f'data.js -> {ref}')
+          css = re.sub(r'/\*.*?\*/', '', open(os.path.join(root, 'css', 'base.css'), encoding='utf-8').read(), flags=re.S)
+          for ref in sorted(set(re.findall(r'url\("\.\./([^"?#]+)(?:[^"]*)?"\)', css))):
+              if not os.path.exists(os.path.join(root, ref)):
+                  missing.append(f'base.css -> {ref}')
+          if missing:
+              print('Referenced files that do not exist:')
+              for m in missing:
+                  print('  -', m)
+              sys.exit(1)
+          print('Every referenced asset resolves.')
+          PY

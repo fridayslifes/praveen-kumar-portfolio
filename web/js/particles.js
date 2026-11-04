@@ -42,10 +42,13 @@
       vy: rand(-opts.speed, opts.speed),
       r: rand(opts.minRadius, opts.maxRadius),
       c: opts.colors[Math.floor(Math.random() * opts.colors.length)],
-      a: rand(.35, .9) * opts.dotOpacity,
+      k: rand(.35, .9),
+      a: 0,
     });
 
-    const seed = () => { particles = Array.from({ length: opts.count }, makeParticle); };
+    const reseedAlpha = () => { for (const p of particles) p.a = p.k * opts.dotOpacity; };
+
+    const seed = () => { particles = Array.from({ length: opts.count }, makeParticle); reseedAlpha(); };
 
     function draw(dt) {
       ctx.clearRect(0, 0, width, height);
@@ -211,7 +214,19 @@
     if (reduce) draw(0);
     else start();
 
-    return { resize, start, stop };
+    const setPalette = (patch = {}) => {
+      if (Array.isArray(patch.colors) && patch.colors.length) {
+        opts.colors = patch.colors;
+        particles.forEach((p, i) => { p.c = opts.colors[i % opts.colors.length]; });
+      }
+      if (patch.lineColor) opts.lineColor = patch.lineColor;
+      if (patch.glow) opts.glow = patch.glow;
+      if (typeof patch.lineOpacity === 'number') opts.lineOpacity = patch.lineOpacity;
+      if (typeof patch.dotOpacity === 'number') { opts.dotOpacity = patch.dotOpacity; reseedAlpha(); }
+      if (reduce) draw(0);
+    };
+
+    return { resize, start, stop, setPalette };
   }
 
   window.ParticleField = createField;

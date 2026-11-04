@@ -45,7 +45,10 @@
       }
       const metaTheme = $('meta[name="theme-color"]');
       if (metaTheme) {
-        metaTheme.setAttribute?.('content', theme === 'dark' ? '#0b0d13' : '#fbfbfd');
+        metaTheme.setAttribute?.('content', theme === 'dark' ? '#05070c' : '#fbfbfd');
+      }
+      if (typeof CustomEvent === 'function') {
+        document.documentElement.dispatchEvent?.(new CustomEvent('themechange', { detail: { theme } }));
       }
     };
 
@@ -128,7 +131,7 @@
           <div class="cs-container" style="text-align: center; padding: 6rem 1rem 8rem;">
             <p class="eyebrow cs-hero-eyebrow"><span class="eyebrow-num" aria-hidden="true">404</span>Case study</p>
             <h1 class="cs-hero-title" id="cs-title">Case study not <span class="grad">found</span>.</h1>
-            <p class="cs-hero-tag" style="margin: 1.5rem auto 2.5rem; max-width: 32rem; color: var(--muted, #86868b);">
+            <p class="cs-hero-tag" style="margin: 1.5rem auto 2.5rem; max-width: 32rem;">
               We couldn’t find a case study for "${esc(invalidId)}". It may have been moved or doesn’t exist.
             </p>
             <div class="cs-hero-ctas" style="justify-content: center;">
@@ -543,16 +546,35 @@
   /* Hero atmosphere ----------------------------------------------------- */
   const heroCanvas = $('#cs-hero-canvas');
   if (heroCanvas && window.ParticleField) {
-    window.ParticleField(heroCanvas, {
+    const atmo = () => {
+      const cs = typeof getComputedStyle === 'function'
+        ? getComputedStyle($('.cs-page') || document.documentElement)
+        : null;
+      const read = (name) => (cs && typeof cs.getPropertyValue === 'function'
+        ? String(cs.getPropertyValue(name)).trim()
+        : '');
+      return {
+        colors: read('--atmo-colors').split(',').map((s) => s.trim()).filter(Boolean),
+        lineColor: read('--atmo-line'),
+        glow: read('--atmo-glow'),
+        dotOpacity: parseFloat(read('--atmo-dot')),
+      };
+    };
+    const base = atmo();
+    const field = window.ParticleField(heroCanvas, {
       count: window.innerWidth <= 734 ? 36 : 88,
-      colors: ['#7ab8ff', '#a58cff', '#5ee0d0', '#ffd166'],
-      dotOpacity: .9,
-      lineColor: 'rgba(140, 190, 255, 1)',
+      colors: base.colors.length ? base.colors : ['#7ab8ff', '#a58cff', '#5ee0d0', '#ffd166'],
+      dotOpacity: Number.isFinite(base.dotOpacity) ? base.dotOpacity : .9,
+      lineColor: base.lineColor || 'rgba(140, 190, 255, 1)',
       lineOpacity: .09,
       linkDistance: 125,
       speed: .13,
-      glow: 'rgba(108, 182, 255, .06)',
+      glow: base.glow || 'rgba(108, 182, 255, .06)',
       pointerEl: $('.cs-hero'),
+    });
+    document.documentElement.addEventListener?.('themechange', () => {
+      const next = atmo();
+      field?.setPalette?.(next);
     });
   }
 

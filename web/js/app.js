@@ -80,7 +80,7 @@
   const setScrolled = () => nav.classList.toggle('is-scrolled', window.scrollY > 4);
 
   if ('IntersectionObserver' in window) {
-    const map = { process: 'work', work: 'work', projects: 'work', experience: 'experience', skills: 'skills', about: 'about', testimonials: 'about', contact: 'contact' };
+    const map = { process: 'work', work: 'work', projects: 'work', 'open-source': 'work', credentials: 'work', experience: 'experience', skills: 'skills', about: 'about', testimonials: 'about', contact: 'contact' };
     const visible = new Set();
     const io = new IntersectionObserver((entries) => {
       entries.forEach((e) => (e.isIntersecting ? visible.add(e.target.id) : visible.delete(e.target.id)));
@@ -207,13 +207,18 @@
       let timer;
       let started = false;
       let paused = false;
-      const measure = () => { rot.style.width = `${Math.ceil(words[i].getBoundingClientRect().width)}px`; };
+      /* Reserve the widest word, not the current one. A word wider than the box overhangs it, so
+         the centred line reads off-centre and, on a narrow screen, runs into the hero's clip. */
+      const measure = () => {
+        const widest = Math.max(...words.map((el) => el.getBoundingClientRect().width));
+        rot.style.width = `${Math.ceil(widest)}px`;
+      };
       const tick = () => {
         if (document.hidden) return;
         const out = words[i];
         i = (i + 1) % words.length;
         const next = words[i];
-        rot.style.width = `${Math.ceil(next.getBoundingClientRect().width)}px`;
+        measure();
         out.classList.remove('is-active');
         out.classList.add('is-leaving');
         setTimeout(() => out.classList.remove('is-leaving'), tokenMs('--duration-reveal', 900));
@@ -512,8 +517,11 @@
   const processFinal = $('#process-final');
   let processIndex = -1;
 
+  /* Mirrors the (max-height: 640px) unlock in sections.css: below that the sticky box is shorter
+     than the stage it has to hold, so the story must stay stacked. */
+  const PIN_MIN_H = 640;
   const processOn = () => !!processSection && !processSection.hidden && processSteps.length > 1
-    && !!processSticky && !reduce && window.innerWidth > 833;
+    && !!processSticky && !reduce && window.innerWidth > 833 && window.innerHeight > PIN_MIN_H;
 
   function updateProcess() {
     if (!processSection || processSection.hidden || !processSteps.length) return;

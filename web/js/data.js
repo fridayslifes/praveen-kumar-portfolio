@@ -7,36 +7,44 @@
 // A resume file in person.resume (e.g. "assets/resume.pdf") turns on the résumé buttons.
 
 window.PORTFOLIO = {
+  // Bump when a file in web/assets/badges/ is replaced under the same name, so a returning
+  // visitor is not served the old artwork from cache. Nothing else about the URL changes.
+  assetsVersion: 8,
   meta: {
-    title: "Your Name — Designer & Developer",
-    description: "Portfolio of Your Name: selected work, experience, skills and contact details.",
+    title: "Praveen Kumar — Data Science & AI Engineering",
+    description: "Portfolio of Praveen Kumar: M.Sc. Data Science at CHRIST University, Pune, with research and engineering internships at the India Meteorological Department and IntersectIQ.",
     image: "assets/sky/cloudscape.jpg",
     url: "",
   },
 
   person: {
-    name: "Your Name",
-    initials: "YN",
-    role: "Product Designer & Developer",
-    location: "Your City, Country",
-    email: "hello@yourname.com",
+    name: "Praveen Kumar",
+    initials: "PK",
+    role: "Data Scientist · AI Engineer",
+    location: "Pune, Maharashtra",
+    email: "praveen.kumar@msds.christuniversity.in",
+    // photo and resume stay empty until you decide: your portrait and your PDF both carry your
+    // phone number and address, and a public page is forever. Say the word and I will wire them.
     photo: "",
     resume: "",
+    // GitHub username only (e.g. "friday") — no URL. It switches on the open-source
+    // section and fills the GitHub link in the socials. Empty keeps the section out of the page.
+    github: "",
     available: true,
     availability: "Available for new opportunities",
   },
 
   ribbon: {
-    text: "Placeholder content — your real projects and details go here.",
+    text: "M.Sc. Data Science at CHRIST University, Pune Lavasa · research internship at the India Meteorological Department · engineering internship at IntersectIQ.",
     linkText: "Get in touch",
     href: "#contact",
   },
 
   hero: {
-    greeting: "Hi, I’m Your Name.",
+    greeting: "Hi, I’m Praveen Kumar.",
     lead: "I build",
-    rotating: ["products.", "interfaces.", "experiences."],
-    subtitle: "A short, one-sentence introduction about what you do, who you do it for, and what makes your work different.",
+    rotating: ["models.", "analysis.", "answers."],
+    subtitle: "M.Sc. Data Science student in Pune, working research and engineering internships at the India Meteorological Department and IntersectIQ.",
     primary: { label: "View my work", href: "#work" },
     secondary: { label: "Get in touch", href: "#contact" },
     // Section shortcuts orbiting the portrait (like the iCloud sign-in animation).
@@ -54,16 +62,120 @@ window.PORTFOLIO = {
     ],
   },
 
-  stats: [
-    { value: 5, suffix: "+", label: "Years of experience" },
-    { value: 40, suffix: "+", label: "Projects shipped" },
-    { value: 25, suffix: "", label: "Happy clients" },
-    { value: 3, suffix: "", label: "Awards & features" },
+  // Empty: every figure here was a project number, and project detail stays off the page.
+  // Add rows of { value, suffix, label } and the band returns.
+  stats: [],
+
+  // Two kinds of credential, both drift over the site as chips (web/js/credential-floats.js).
+  //   badges[]   — issuer-verified credentials. They also build the #credentials band, and a chip
+  //                with href hands its detail off to that band instead of repeating it.
+  //   stickers[] — chips only. Their detail lives inside the chip popover, so there is no band row.
+  // Neither list is invented: every entry mirrors a card the owner exported from the app.
+  // img must be a file in web/assets/badges/; without one the chip draws a named plate from
+  // "name". earned: false labels it "not earned". Replace art under the same name and bump
+  // assetsVersion above so returning visitors do not get the old file from cache.
+  badges: [
+    // Real credentials only. id is internal; name/issuer/date should match what the issuer printed.
+    // img must be a file in web/assets/badges/. credentialId and verifyUrl stay empty until you
+    // have them — an empty verifyUrl renders no link rather than a guessed one.
+    {
+      id: "aws-cloud-foundations",
+      name: "AWS Academy Graduate — Cloud Foundations",
+      issuer: "Amazon Web Services · AWS Academy",
+      img: "assets/badges/aws-academy-cloud-foundations.png",
+      href: "#credentials",
+      alt: "AWS Academy badge reading Cloud Foundations, with a Trained band across the bottom.",
+      date: "January 2026",
+      status: "Trained",
+      summary: "AWS Academy training badge for the Cloud Foundations course.",
+      detail: "",
+      credentialId: "",
+      verifyUrl: "",
+      earned: true,
+    },
   ],
+  stickers: [
+    // Read off the owner's own Qoder achievement cards. name / summary / date are copied from the
+    // card text the app prints. The cards also show an account email and a member number; those
+    // stay off the site deliberately. The "Achievement number" differs between the two accounts
+    // for the same sticker, so it is not published either - it could not be verified by a visitor.
+    {
+      id: "qoder-pioneer",
+      name: "Qoder Pioneer",
+      issuer: "Qoder",
+      img: "assets/badges/qoder-pioneer.png",
+      alt: "Silver round pioneer badge with a hatchling mascot, ringed by the words Joined Qoder, All You Need Is Coding.",
+      date: "31 October 2026",
+      status: "Earned",
+      summary: "Here from the start, ready for what comes next.",
+      detail: "",
+      verifyUrl: "",
+      earned: true,
+    },
+    {
+      id: "qoder-remote-control",
+      name: "Remote Control",
+      issuer: "Qoder",
+      img: "assets/badges/qoder-remote-control.png",
+      alt: "Two pale blue telephone receivers joined by a cord with a lightning bolt between them.",
+      date: "31 October 2026",
+      status: "Earned",
+      summary: "Earned on your first message from mobile. Ideas travel!",
+      detail: "",
+      verifyUrl: "",
+      earned: true,
+    },
+    {
+      id: "qoder-playtime",
+      name: "Playtime",
+      issuer: "Qoder",
+      img: "assets/badges/qoder-playtime.png",
+      alt: "Red apple with a green leaf and brown stem, white die-cut border.",
+      date: "1 November 2026",
+      status: "Earned",
+      summary: "Earned on your first Snake game. Play has its rewards!",
+      detail: "",
+      verifyUrl: "",
+      earned: true,
+    },
+    {
+      id: "qoder-first-anniversary",
+      name: "Qoder 1st Anniversary",
+      issuer: "Qoder",
+      img: "assets/badges/qoder-first-anniversary.png",
+      alt: "Pink rounded triangle reading 1st Anniversary 365.",
+      date: "Not recorded",
+      status: "Earned",
+      summary: "One year of creating together with Qoder.",
+      detail: "",
+      verifyUrl: "",
+      earned: true,
+    },
+    {
+      id: "qoder-find-your-north",
+      name: "Find your north",
+      issuer: "Qoder",
+      img: "assets/badges/qoder-find-your-north.png",
+      alt: "Red and white target with a green dart in the bullseye, white die-cut border.",
+      date: "3 November 2026",
+      status: "Earned",
+      summary: "Earned with your first goal. Give ideas a destination!",
+      detail: "",
+      verifyUrl: "",
+      earned: true,
+    },
+  ],
+
+  // Shown by the Selected work and More projects bands while both lists are empty, so the page
+  // keeps its shape and its numbering instead of dropping two sections. Delete this key and both
+  // bands hide entirely.
+  workNote: "The work since 2025 is being written up now. Each entry will cover the problem, what I built and what changed. Until then, ask me and I will walk you through it.",
 
   sections: {
     work: { eyebrow: "Selected work", title: "Featured projects.", lead: "A few projects I’m most proud of — what the problem was, what I did, and what changed." },
     projects: { eyebrow: "Archive", title: "More projects.", lead: "Side projects, experiments and client work." },
+    'open-source': { eyebrow: "Open source", title: "What I *ship* in public.", lead: "Straight from GitHub — the repos I keep alive, the languages I actually write, and where the commits landed this year." },
+    credentials: { eyebrow: "Credentials", title: "What I've been *certified* on.", lead: "Badges and certificates I have actually earned. Tap one for the issuer, the date and the credential ID." },
     experience: { eyebrow: "Career", title: "Experience.", lead: "Where I’ve worked, what I owned, and what I learned along the way." },
     skills: { eyebrow: "Skills & tools", title: "What I *bring* to the table.", lead: "The craft, the stack, and the way I work with teams." },
     about: { eyebrow: "About me" },
@@ -73,58 +185,20 @@ window.PORTFOLIO = {
 
   process: {
     eyebrow: "Process",
-    image: "assets/work/project-one.jpg",
-    imageAlt: "Project One product surface",
-    url: "project-one.app",
-    steps: [
-      { index: "01", label: "Listen", title: "Start with the real problem.", text: "Placeholder: the research, the constraints and the one question that changes the brief." },
-      { index: "02", label: "Shape", title: "Shape the system.", text: "Placeholder: flows, type, components and the quiet decisions that make the whole feel inevitable." },
-      { index: "03", label: "Finish", title: "Sweat the last 5%.", text: "Placeholder: motion, edge cases and the details people feel before they see." },
-    ],
+    image: "",
+    imageAlt: "",
+    url: "",
+    // Empty: the three steps that were here described specific projects. renderProcess hides the
+    // whole band while this is empty, so nothing half-true is left on the page.
+    steps: [],
     final: { eyebrow: "Next", title: "See the work.", label: "Selected projects", href: "#work" },
   },
 
-  featured: [
-    {
-      id: "project-one",
-      title: "Project One",
-      subtitle: "A one-line summary of the project and the impact it had.",
-      eyebrow: "Product design · 2026",
-      meta: "Role: Lead designer · Team of 6",
-      theme: "light",
-      accent: "blue",
-      image: "assets/work/project-one.jpg",
-      imageAlt: "Project One dashboard interface preview",
-      primary: { label: "Case study", href: "case-study.html?id=project-one" },
-      secondary: { label: "Live site", href: "#" },
-    },
-    {
-      id: "project-two",
-      title: "Project Two",
-      subtitle: "What it is, in plain words.",
-      eyebrow: "Web app · 2025",
-      meta: "React · TypeScript · Node.js",
-      theme: "dark",
-      accent: "violet",
-      image: "assets/work/project-two.jpg",
-      imageAlt: "Project Two dark analytics dashboard preview",
-      primary: { label: "Case study", href: "case-study.html?id=project-two" },
-      secondary: { label: "GitHub", href: "#" },
-    },
-    {
-      id: "project-three",
-      title: "Project Three",
-      subtitle: "The problem it solved for its users.",
-      eyebrow: "Mobile app · 2025",
-      meta: "iOS · Android · Design system",
-      theme: "cloud",
-      accent: "teal",
-      image: "assets/work/project-three.jpg",
-      imageAlt: "Project Three mobile app product scene",
-      primary: { label: "Case study", href: "case-study.html?id=project-three" },
-      secondary: { label: "App Store", href: "#" },
-    },
-  ],
+  // Emptied at your instruction: no project names, descriptions or figures on the page.
+  // Each entry is { id, title, subtitle, eyebrow, meta, theme, accent, image, imageAlt,
+  // primary, secondary }; the first and last tiles go wide. Add rows and the tiles return,
+  // replacing this note.
+  featured: [],
 
   caseStudies: {
     "project-one": {
@@ -450,108 +524,131 @@ window.PORTFOLIO = {
     },
   },
 
-  projects: [
-    { title: "Project Four", category: "Branding", year: "2025", accent: "amber", image: "assets/work/project-four.jpg", description: "Two short lines about what this project is and why it matters.", tags: ["Identity", "Figma"], link: "#" },
-    { title: "Project Five", category: "Open source", year: "2024", accent: "blue", image: "assets/work/project-five.jpg", description: "Two short lines about what this project is and why it matters.", tags: ["TypeScript", "CLI"], link: "#" },
-    { title: "Project Six", category: "Dashboard", year: "2024", accent: "teal", image: "assets/work/project-six.jpg", description: "Two short lines about what this project is and why it matters.", tags: ["React", "Charts"], link: "#" },
-    { title: "Project Seven", category: "E-commerce", year: "2023", accent: "violet", image: "assets/work/project-seven.jpg", description: "Two short lines about what this project is and why it matters.", tags: ["Next.js", "Stripe"], link: "#" },
-    { title: "Project Eight", category: "Experiment", year: "2023", accent: "ink", image: "assets/work/project-eight.jpg", description: "Two short lines about what this project is and why it matters.", tags: ["WebGL", "Motion"], link: "#" },
-  ],
+  // Emptied with featured[]. Rows of { title, category, year, accent, image, description, tags,
+  // link } render as the archive rail with category pills; the pills and rail hide themselves
+  // while the list is empty.
+  projects: [],
 
+  // Where and when you worked, with nothing about what you built. Add `points` and any product
+  // name back only when you decide they belong on the page.
   experience: [
     {
-      role: "Senior Product Designer",
-      company: "Company Name",
-      location: "City",
-      period: "2023 — Present",
+      role: "Climate Research Intern",
+      company: "India Meteorological Department — MTI Pashan",
+      location: "Pune, India",
+      period: "Jul 2026 — Present",
       accent: "blue",
-      summary: "One or two sentences about the team, the product and your scope.",
-      points: ["A measurable achievement — e.g. improved conversion by 18%.", "Something you led, built or launched.", "A process or culture improvement you drove."],
-      tags: ["Figma", "Design systems", "Research"],
+      summary: "Research internship with the climate science group.",
+      points: [],
+      tags: ["Climate research", "Geospatial data", "Python"],
     },
     {
-      role: "Front-end Developer",
-      company: "Company Name",
-      location: "City",
-      period: "2021 — 2023",
+      role: "Systems Engineering Intern (Development)",
+      company: "IntersectIQ",
+      location: "Remote / Bengaluru",
+      period: "Jun 2026 — Present",
       accent: "violet",
-      summary: "One or two sentences about the team, the product and your scope.",
-      points: ["A measurable achievement.", "Something you led, built or launched."],
-      tags: ["React", "TypeScript", "Accessibility"],
+      summary: "Development internship on production AI systems.",
+      points: [],
+      tags: ["Systems engineering", "Computer vision", "CI/CD"],
     },
     {
-      role: "Design Intern",
-      company: "Company Name",
-      location: "City",
-      period: "2020 — 2021",
-      accent: "teal",
-      summary: "One or two sentences about the team, the product and your scope.",
-      points: ["What you learned and contributed."],
-      tags: ["Prototyping", "User testing"],
+      role: "Fashion Advisor & Consultant",
+      company: "Inditex (Massimo Dutti)",
+      location: "Delhi, India",
+      period: "Dec 2022 — Jan 2023",
+      accent: "amber",
+      summary: "Customer-facing retail internship, with a data angle on the sales floor.",
+      points: [],
+      tags: ["Retail", "Customer advisory"],
     },
   ],
 
   education: [
     {
-      role: "Degree name, Major",
-      company: "University Name",
-      location: "City",
-      period: "2016 — 2020",
-      accent: "amber",
-      summary: "Relevant coursework, thesis or honours.",
-      points: ["Notable project, award or club."],
-      tags: ["GPA / Grade"],
+      role: "M.Sc. Data Science",
+      company: "CHRIST (Deemed to be University), Pune Lavasa Campus",
+      location: "Pune, India",
+      period: "Aug 2025 — Aug 2027",
+      accent: "blue",
+      summary: "Academic focus: machine learning, MLOps, statistical modelling, time-series analysis and large-scale data systems.",
+      points: ["Coursework in machine learning, MLOps, statistical modelling, time-series analysis and large-scale data systems."],
+      tags: ["Expected Aug 2027"],
     },
     {
-      role: "Certification name",
-      company: "Issuing organisation",
+      role: "Bachelor of Computer Applications",
+      company: "Guru Gobind Singh Indraprastha University (GGSIPU)",
+      location: "Delhi, India",
+      period: "Dec 2021 — Aug 2024",
+      accent: "teal",
+      summary: "Core coursework: data structures and algorithms, DBMS, software engineering, object-oriented programming and computer networks.",
+      points: [],
+      tags: [],
+    },
+    {
+      role: "AWS Academy Graduate — Cloud Foundations",
+      company: "Amazon Web Services · AWS Academy",
       location: "Online",
-      period: "2022",
-      accent: "ink",
-      summary: "What the certification covers.",
+      period: "Jan 2026",
+      accent: "amber",
+      summary: "The credential also drifts over the site as a chip; see the Credentials band.",
+      points: [],
+      tags: [],
+    },
+    {
+      role: "Workshop: AI Agents, n8n Automation & Local LLM Integration",
+      company: "Amdocs",
+      location: "Online",
+      period: "Apr 2026",
+      accent: "violet",
+      summary: "Agent orchestration and self-hosted LLM workflows.",
       points: [],
       tags: [],
     },
   ],
 
   skills: [
-    { title: "Product & UX design", icon: "layers", description: "From research and flows to polished, production-ready interfaces.", items: ["User research", "Wireframing", "Prototyping", "Visual design", "Design systems"] },
-    { title: "Front-end", icon: "code", description: "Fast, accessible interfaces.", items: ["HTML & CSS", "JavaScript", "TypeScript", "React"] },
-    { title: "Motion", icon: "sparkles", description: "Interactions that feel alive.", items: ["CSS animation", "Framer Motion", "Lottie"] },
-    { title: "Back-end", icon: "database", description: "APIs and data that hold up.", items: ["Node.js", "REST", "PostgreSQL"] },
-    { title: "Collaboration", icon: "users", description: "Working well with people.", items: ["Workshops", "Mentoring", "Agile"] },
+    { title: "Programming & analytics", icon: "code", description: "The daily toolkit, from notebooks to production code.", items: ["Python", "Pandas & NumPy", "Scikit-learn", "PyTorch", "Advanced SQL", "DAX", "Power Query", "R", "C++", "Java"] },
+    { title: "AI, ML & vision", icon: "sparkles", description: "Detection, fusion and agents that have to be defensible.", items: ["YOLOv8", "Computer vision", "Local LLM workflows (Ollama, Gemma)", "Multi-agent systems", "Time-series analysis", "OpenCV"] },
+    { title: "Data engineering & geospatial", icon: "database", description: "Gridded arrays in, district-level series out.", items: ["xarray", "NetCDF4", "GeoPandas", "Regionmask", "ETL pipelines", "Multimodal data curation"] },
+    { title: "MLOps, tools & BI", icon: "layers", description: "Getting it built, shipped and readable.", items: ["Power BI", "Dear PyGui", "Docker", "MLflow", "n8n", "Linux", "Plotly", "Matplotlib", "Git", "CI/CD"] },
+    { title: "Research & storytelling", icon: "users", description: "Analysis that survives a room full of scientists.", items: ["Analytical storytelling", "Publication-ready visualisation", "Cross-functional collaboration", "Documentation"] },
   ],
 
-  tools: ["Figma", "React", "TypeScript", "Node.js", "Next.js", "Tailwind", "Framer", "Git", "Notion", "Blender"],
+  tools: ["Python", "SQL", "Power BI", "PyTorch", "YOLOv8", "xarray", "GeoPandas", "Docker", "MLflow", "n8n", "Ollama", "Dear PyGui", "Git", "Linux"],
 
   about: {
-    statement: "Write two or three sentences about yourself here — what *drives* you, how you like to work, and the kind of problems you love to solve.",
-    caption: "Your City · Add a photo in data.js",
+    // Factual, not voice. Rewrite this in your own words — it reads as you, and I will not guess
+    // at what you care about.
+    statement: "M.Sc. Data Science student at *CHRIST University*, Pune Lavasa, working research and engineering internships at the *India Meteorological Department* and *IntersectIQ*. I like the part where an analysis has to survive being questioned by the people who will act on it.",
+    caption: "Pune, Maharashtra",
     facts: [
-      { label: "Based in", value: "Your City, Country" },
-      { label: "Experience", value: "5+ years" },
-      { label: "Education", value: "Degree, University" },
-      { label: "Languages", value: "English, …" },
-      { label: "Focus", value: "Product design, front-end" },
-      { label: "Outside work", value: "Photography, travel" },
+      { label: "Based in", value: "Pune, Maharashtra" },
+      { label: "Studying", value: "M.Sc. Data Science, CHRIST University (2025–2027)" },
+      { label: "Before that", value: "BCA, GGSIPU Delhi" },
+      { label: "Field", value: "Data science, machine learning, geospatial analysis" },
+      { label: "Certified", value: "AWS Academy Graduate — Cloud Foundations" },
     ],
   },
 
-  testimonials: [
-    { quote: "A short quote from a manager, client or colleague about working with you.", name: "Person Name", role: "Title, Company" },
-    { quote: "Another quote that highlights a different strength — craft, speed, ownership or kindness.", name: "Person Name", role: "Title, Company" },
-    { quote: "One more quote. Keep each one to a sentence or two.", name: "Person Name", role: "Title, Company" },
-  ],
+  // Empty on purpose: an endorsement has to come from the person named, so nothing here is
+  // authored by anyone but them. Add real quotes as objects of { quote, name, role } and the band
+  // renders as cards with the dot rail and autoplay.
+  testimonials: [],
+  // While the list is empty the band shows this instead of disappearing, so the section numbering
+  // stays contiguous and the page says where a reference actually comes from. Delete this key and
+  // the whole band hides.
+  references: "The people who can speak to my work are the research scientists I work under at the *India Meteorological Department* and the engineers at *IntersectIQ*. Ask, and I will put you in touch — a reference should come from the person who gave it, so none are quoted here.",
 
   contact: {
     title: "Let’s build something *great* together.",
     subtitle: "Have a project, a role or just a question? My inbox is always open.",
   },
 
+  // GitHub and X are left out rather than pointed at a bare domain. Add your GitHub username to
+  // person.github above and the open-source section switches on; then add the link here too.
   socials: [
-    { label: "GitHub", url: "https://github.com/", icon: "github" },
-    { label: "LinkedIn", url: "https://www.linkedin.com/", icon: "linkedin" },
-    { label: "X", url: "https://x.com/", icon: "x" },
-    { label: "Email", url: "mailto:hello@yourname.com", icon: "mail" },
+    { label: "LinkedIn", url: "https://www.linkedin.com/in/praveenlakhear", icon: "linkedin" },
+    { label: "Email", url: "mailto:praveen.kumar@msds.christuniversity.in", icon: "mail" },
   ],
 };

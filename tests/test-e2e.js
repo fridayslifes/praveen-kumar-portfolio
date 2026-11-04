@@ -34,6 +34,11 @@ const dataSandbox = { window: {} };
 vm.createContext(dataSandbox);
 vm.runInContext(dataJsCode, dataSandbox);
 const PORTFOLIO = dataSandbox.window.PORTFOLIO;
+// Renderers need rows to render; the published lists may be empty by the owner's choice, so
+// the suite carries its own fixture rather than depending on the page's content. The published
+// lists are kept aside first: anything that checks what the page actually says must use these.
+const PUBLISHED = { featured: [...PORTFOLIO.featured], projects: [...PORTFOLIO.projects] };
+require('./fixture').withContent(PORTFOLIO);
 
 // Helper: Lightweight DOM Element factory
 function createElement(tagName = 'div', attrs = {}) {
@@ -530,7 +535,7 @@ console.log('✅ 3.1 Project archive filter container, ARIA role, and live regio
   const pillHtml = filtersContainer.innerHTML;
   assert(pillHtml.includes('data-filter="All"'), 'Filter pills must include "All"');
   assert(pillHtml.includes('aria-pressed="true"'), 'All pill must initially have aria-pressed="true"');
-  assert(pillHtml.includes('data-filter="Branding"'), 'Filter pills must include categories from project data');
+  assert(pillHtml.includes(`data-filter="${PORTFOLIO.projects[0].category}"`), 'Filter pills must include categories from project data');
 
   console.log('✅ 3.2 Dynamic category pills and ARIA attributes rendered successfully.');
 }
@@ -751,20 +756,37 @@ const csNoJs = csNoscriptBlocks.join('\n');
 // Verify structured identity and contact in index.html noscript
 assert(indexNoJs.includes('noscript-banner'), 'index.html <noscript> must contain .noscript-banner');
 assert(indexNoJs.includes('noscript-card'), 'index.html <noscript> must contain .noscript-card');
-assert(indexNoJs.includes('Your Name'), 'index.html <noscript> must display name');
-assert(indexNoJs.includes('Product Designer &amp; Developer') || indexNoJs.includes('Product Designer'), 'index.html <noscript> must display role');
-assert(indexNoJs.includes('mailto:hello@yourname.com'), 'index.html <noscript> must display mailto link');
-assert(indexNoJs.includes('case-study.html?id=project-one'), 'index.html <noscript> must link to Project One');
-assert(indexNoJs.includes('case-study.html?id=project-two'), 'index.html <noscript> must link to Project Two');
-assert(indexNoJs.includes('case-study.html?id=project-three'), 'index.html <noscript> must link to Project Three');
-assert(indexNoJs.includes('https://github.com'), 'index.html <noscript> must link to GitHub');
-assert(indexNoJs.includes('https://linkedin.com'), 'index.html <noscript> must link to LinkedIn');
+// Identity in the no-JS fallback has to match identity in data.js; hard-coding the template's
+// "Your Name" here would keep passing after the page went stale, which is the whole failure mode.
+assert(indexNoJs.includes(PORTFOLIO.person.name), `index.html <noscript> must display ${PORTFOLIO.person.name}`);
+assert(indexNoJs.includes(PORTFOLIO.person.role), 'index.html <noscript> must display the role from data.js');
+assert(indexNoJs.includes(`mailto:${PORTFOLIO.person.email}`), 'index.html <noscript> must display the real mailto link');
+PUBLISHED.featured.forEach((f) => {
+  assert(indexNoJs.includes(`case-study.html?id=${f.id}`), `index.html <noscript> must link to ${f.id}`);
+});
+if (!PUBLISHED.featured.length) {
+  // No published work means no work links in the fallback either — and the fallback must then say
+  // where the work is instead of going quiet on a section it used to describe.
+  assert(!/case-study\.html\?id=/.test(indexNoJs), 'index.html <noscript> must not link to unpublished case studies');
+  assert(/being written up|ask me/i.test(indexNoJs), 'index.html <noscript> must say where the work is while nothing is published');
+}
+// A bare https://github.com is not a profile: only require it once the username is actually set.
+if (PORTFOLIO.person.github) {
+  assert(indexNoJs.includes(`github.com/${PORTFOLIO.person.github}`), 'index.html <noscript> must link to the real GitHub profile');
+} else {
+  assert(!indexNoJs.includes('href="https://github.com"'), 'index.html <noscript> must not link to a bare github.com');
+}
+assert(/linkedin\.com\/in\/[a-z0-9-]+/i.test(indexNoJs), 'index.html <noscript> must link to a real LinkedIn profile');
 
 // Verify structured fallback in case-study.html noscript
 assert(csNoJs.includes('noscript-banner'), 'case-study.html <noscript> must contain .noscript-banner');
-assert(csNoJs.includes('case-study.html?id=project-one'), 'case-study.html <noscript> must link to Project One');
+if (PUBLISHED.featured.length) {
+  assert(csNoJs.includes(`case-study.html?id=${PUBLISHED.featured[0].id}`), 'case-study.html <noscript> must link to a published case study');
+} else {
+  assert(!/case-study\.html\?id=/.test(csNoJs), 'case-study.html <noscript> must not link to unpublished case studies');
+}
 assert(csNoJs.includes('index.html'), 'case-study.html <noscript> must link back to index.html');
-assert(csNoJs.includes('mailto:hello@yourname.com'), 'case-study.html <noscript> must display mailto link');
+assert(csNoJs.includes(`mailto:${PORTFOLIO.person.email}`), 'case-study.html <noscript> must display the real mailto link');
 
 console.log('✅ 5.1 Structured, semantic <noscript> fallback verified in index.html & case-study.html.');
 
@@ -838,7 +860,7 @@ console.log('✅ 5.2 Noscript design system styles, token integrity, and WCAG AA
 
   const ctasHtml = contactCtas.innerHTML;
   assert(ctasHtml.includes('id="copy-email-btn"'), 'Contact section must have #copy-email-btn');
-  assert(ctasHtml.includes('data-copy-email="hello@yourname.com"'), 'Button must have data-copy-email attribute with person email');
+  assert(ctasHtml.includes(`data-copy-email="${PORTFOLIO.person.email}"`), 'Button must have data-copy-email attribute with person email');
   assert(ctasHtml.includes('<span>Copy email</span>'), 'Button must have label <span>Copy email</span>');
   console.log('✅ 5.3 Dedicated "Copy email" button rendered in Contact section with data-copy-email.');
 }
@@ -850,7 +872,7 @@ console.log('✅ 5.2 Noscript design system styles, token integrity, and WCAG AA
     id: 'copy-email-btn',
     class: 'btn btn-outline',
     type: 'button',
-    'data-copy-email': 'hello@yourname.com'
+    'data-copy-email': PORTFOLIO.person.email
   });
   const span = createElement('span');
   span.textContent = 'Copy email';
@@ -947,7 +969,7 @@ console.log('✅ 5.2 Noscript design system styles, token integrity, and WCAG AA
   setImmediate(() => {
     assert.strictEqual(
       clipboardWrittenText,
-      'hello@yourname.com',
+      PORTFOLIO.person.email,
       'Clipboard writeText must be called with the target email'
     );
     assert.strictEqual(
@@ -988,6 +1010,28 @@ console.log('✅ 5.2 Noscript design system styles, token integrity, and WCAG AA
     );
 
     console.log('✅ 5.4 One-click email copy writes to clipboard, triggers toast, toggles button text for 2s, and handles double-clicks safely.');
+
+    // 5.5 The quotes band: no invented voices, and it never silently disappears
+    const quotes = PORTFOLIO.testimonials || [];
+    assert(Array.isArray(quotes), 'testimonials must be an array');
+    quotes.forEach((q, i) => {
+      assert(q.quote && q.name && q.role, `testimonials[${i}] needs the quote, the person and their role — an unattributable endorsement is not an endorsement`);
+      assert(!/Person Name|Title, Company|A short quote|Another quote/i.test(`${q.quote} ${q.name} ${q.role}`),
+        `testimonials[${i}] still carries template filler`);
+    });
+    if (!quotes.length) {
+      assert(typeof PORTFOLIO.references === 'string' && PORTFOLIO.references.length > 40,
+        'with no quotes the band needs the references note, otherwise renderQuotes hides the whole section');
+    }
+    assert(/if \(!list\.length\) \{[\s\S]{0,340}hideSection\('testimonials'\)/.test(renderJsCode),
+      'renderQuotes must still hide the band when there are neither quotes nor a note');
+    assert(/D\.references/.test(renderJsCode) && /quotes-note/.test(renderJsCode),
+      'the empty-list branch must render the references note rather than vanish');
+    assert(/\$\('#dotnav'\)\.hidden = true;/.test(renderJsCode),
+      'a band with no carousel must not leave dead dots and a dead play toggle under it');
+    assert(/\.quotes-note,\s*\.band-note \{[^}]*var\(--muted\)[^}]*var\(--fs-lead\)/.test(sectionsCss),
+      'the note must be token-driven and shared by both bands, or dark mode gets an unstyled orphan');
+    console.log(`✅ 5.5 Quotes band integrity verified (${quotes.length ? `${quotes.length} attributed quote(s)` : 'references note, no invented voices'}).`);
 
     console.log('\n================================================================');
     console.log('🎉 ALL END-TO-END TESTS (TASKS 1 - 5) PASSED WITH ZERO FAILURES! 🎉');
