@@ -268,21 +268,66 @@
   const scene = $('.orbit-scene');
   const skyLayer = $('.stage-sky');
   const stageCanvas = $('#stage-canvas');
-  if (stageCanvas && stage && window.ParticleField) {
-    window.ParticleField(stageCanvas, {
-      count: window.innerWidth <= 734 ? 24 : 52,
-      colors: ['#ffffff', '#e8f3ff', '#c7e0f6'],
-      dotOpacity: .8,
-      minRadius: .6,
-      maxRadius: 1.8,
-      lineColor: 'rgba(255, 255, 255, 1)',
-      lineOpacity: .05,
-      linkDistance: 100,
-      speed: .12,
-      glow: 'rgba(255, 255, 255, .07)',
-      pointerEl: stage,
-      isPaused: () => stage.classList.contains('is-paused'),
-    });
+  /* The stage canvas is owned by stage3d.js when WebGL and motion are both available, and by the
+     original 2D particle field otherwise. Order matters: a canvas can only ever hand out one
+     context type, so the 2D field must never be created first -- doing so would permanently deny
+     WebGL on this canvas. The 3D boot is therefore tried first, and the 2D field is the fallback
+     that runs only once the engine has definitively declined. */
+  let stage3d = null;
+  let stage2d = null;
+  if (stageCanvas && stage) {
+    const start2d = () => {
+      if (stage2d || stage3d || !window.ParticleField) return;
+      stage2d = window.ParticleField(stageCanvas, {
+        count: window.innerWidth <= 734 ? 24 : 52,
+        colors: ['#ffffff', '#e8f3ff', '#c7e0f6'],
+        dotOpacity: .8,
+        minRadius: .6,
+        maxRadius: 1.8,
+        lineColor: 'rgba(255, 255, 255, 1)',
+        lineOpacity: .05,
+        linkDistance: 100,
+        speed: .12,
+        glow: 'rgba(255, 255, 255, .07)',
+        pointerEl: stage,
+        isPaused: () => stage.classList.contains('is-paused'),
+      });
+    };
+    const canWebGL = (() => {
+      try {
+        const probe = document.createElement('canvas');
+        return !!(window.WebGLRenderingContext && (probe.getContext('webgl2') || probe.getContext('webgl')));
+      } catch (_) { return false; }
+    })();
+    if (!canWebGL) {
+      start2d();
+    } else {
+      /* stage3d-boot.js is a module and app.js is classic. Both are deferred, but a module waits on
+         its own dependency graph, so on a cold cache the module can land after this runs. Wait for
+         its ready event, and give up to the 2D field if it never arrives -- a hero that stays empty
+         because of a script-ordering race is worse than one without WebGL. */
+      let settled = false;
+      const use3d = () => {
+        if (settled) return;
+        settled = true;
+        window.Stage3D(stageCanvas, { stage })
+          .then((instance) => {
+            if (!instance) { start2d(); return; }
+            stage3d = instance;
+            stage.classList.add('has-3d');
+          })
+          .catch(() => start2d());
+      };
+      if (window.Stage3D) {
+        use3d();
+      } else {
+        window.addEventListener('stage3d:ready', use3d, { once: true });
+        // If the module never loads (blocked, 404, syntax error), the stage still gets its dots.
+        setTimeout(() => {
+          if (!settled) { settled = true; start2d(); }
+        }, 2000);
+      }
+    }
   }
   if (stage && scene && !reduce && window.innerWidth > 734 && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
     let tiltRaf;
