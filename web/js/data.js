@@ -14,7 +14,15 @@ window.PORTFOLIO = {
     "title": "Your Name — Portfolio",
     "description": "Portfolio of Your Name — projects, experience and what I build.",
     "image": "assets/sky/cloudscape.jpg",
-    "url": ""
+    "url": "",
+    "themeColor": {
+      "index": "#fbfbfd",
+      "case-study": "#05070c"
+    }
+  },
+  "static": {
+    "bio": "One or two sentences on what you do and where. This is the static card a visitor sees when scripts never run, so it is written from data.js, not pasted into the HTML.",
+    "caseStudyNote": "This case study animates with JavaScript enabled — walkthroughs, motion demos and the spec tabs. The list below is the same work, readable without any of it."
   },
   "person": {
     "name": "Your Name",
@@ -647,7 +655,7 @@ window.PORTFOLIO = {
         "number": "05",
         "eyebrow": "Motion",
         "title": "Visualizing data in flux.",
-        "body": "Smooth interpolation between streaming tick intervals avoids jarring layout jumps and gives operators an immediate, intuitive sense of rate changes.",
+        "body": "Smooth interpolation between streaming tick intervals avoids jarring layout jumps and gives operators immediate intuitive sense of rate changes.",
         "time": "0.25s",
         "steps": [
           "01 Ingest",

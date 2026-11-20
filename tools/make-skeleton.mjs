@@ -193,6 +193,17 @@ const skeleton = {
     description: 'Portfolio of Your Name — projects, experience and what I build.',
     image: master.meta?.image || 'assets/sky/cloudscape.jpg',
     url: '',
+    // Design, not content: the light/dark surface colours the two pages paint themselves with.
+    // Hardcoded rather than read from main, because a template that inherits somebody's brand
+    // colour is claiming a palette it has no business owning.
+    themeColor: { index: '#fbfbfd', 'case-study': '#05070c' },
+  },
+  // The words only the no-JS card needs. Declared here so the schema matches main's, even though
+  // this skeleton's pages still carry their prose inline; the field is what a later migration to
+  // generated regions reads from, and a missing key would fail parity before anyone noticed.
+  static: {
+    bio: 'One or two sentences on what you do and where. This is the static card a visitor sees when scripts never run, so it is written from data.js, not pasted into the HTML.',
+    caseStudyNote: 'This case study animates with JavaScript enabled — walkthroughs, motion demos and the spec tabs. The list below is the same work, readable without any of it.',
   },
   person,
   ribbon: { text: 'What you study · where you work · what you are building right now.', linkText: 'Get in touch', href: '#contact' },
