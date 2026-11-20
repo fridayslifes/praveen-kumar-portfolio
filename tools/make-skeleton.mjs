@@ -145,6 +145,10 @@ const featured = Array.from({ length: Math.min(Math.max((master.featured || []).
     accent: ['blue', 'violet', 'teal'][i % 3],
     image: `assets/work/${key}.jpg`,
     imageAlt: `Placeholder surface for Project ${N[i % 3]}.`,
+    // Same looping clip the template band uses. Emitted here as well because the skeleton is
+    // generated from main, not from the template -- a tile that silently lost its video would
+    // still pass every other test.
+    video: `assets/work/loops/project-${['one', 'two', 'three'][i % 3]}.mp4`,
     primary: { label: 'Case study', href: `case-study.html?id=${key}` },
     secondary: { label: 'Live site', href: '#' },
   };

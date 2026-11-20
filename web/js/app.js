@@ -147,6 +147,83 @@
     reveals.forEach((el) => el.classList.add('is-in'));
   }
 
+  /* Project loop videos -------------------------------------------------- */
+  /* The tiles carry preload="none" so a three-card work band does not fetch three megabytes of
+     video on first paint. This starts a clip when its tile comes into view and stops it when the
+     tile leaves, which also keeps a scrolled-past video from decoding in the background forever.
+     play() is a promise that rejects if the browser blocks it (low-power mode, data saver); that is
+     not an error worth surfacing, and the poster frame is already there.
+     Reduced motion gets no clips at all -- a slow zoom is still motion. */
+  const loopVideos = $$('.tile-video');
+  if (loopVideos.length && !reduce) {
+    const playSafe = (v) => { const p = v.play(); if (p && p.catch) p.catch(() => {}); };
+    if ('IntersectionObserver' in window) {
+      const vio = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          const v = entry.target;
+          if (entry.isIntersecting) {
+            // Promote the deferred source once, on first visibility.
+            const deferred = v.getAttribute('data-src');
+            if (deferred && !v.src) { v.src = deferred; v.removeAttribute('data-src'); }
+            playSafe(v);
+          } else if (!v.paused) {
+            v.pause();
+          }
+        });
+      }, { threshold: 0.25 });
+      loopVideos.forEach((v) => vio.observe(v));
+    } else {
+      loopVideos.forEach(playSafe);
+    }
+  }
+
+  /* Magnetic buttons ----------------------------------------------------- */
+  /* A button leans toward the cursor when it is near, then springs back. The rule for making this
+     feel good rather than gimmicky is that the pull must be small and it must only apply while the
+     pointer is genuinely close -- a button that lunges from across the page reads as a bug.
+     The same distance is written to --pull as 0..1 so CSS can lift the shadow in step with the
+     lean, which is what makes it read as depth instead of a skew. */
+  const magnets = $$('.btn, .hero-ctas a, .tile-ctas a, .btn-sm');
+  if (magnets.length && !reduce && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    const MAX_PULL = 7;      // px the button travels at full attraction
+    const REACH = 90;        // px from the button edge where the pull begins
+    magnets.forEach((el) => {
+      let raf = 0;
+      let tx = 0, ty = 0;
+      const apply = () => {
+        raf = 0;
+        el.style.setProperty('--pull-x', `${tx.toFixed(2)}px`);
+        el.style.setProperty('--pull-y', `${ty.toFixed(2)}px`);
+        const mag = Math.min(1, Math.sqrt(tx * tx + ty * ty) / MAX_PULL);
+        el.style.setProperty('--pull', mag.toFixed(3));
+      };
+      el.addEventListener('pointermove', (e) => {
+        const r = el.getBoundingClientRect();
+        const cx = r.left + r.width / 2;
+        const cy = r.top + r.height / 2;
+        const dx = e.clientX - cx;
+        const dy = e.clientY - cy;
+        // Distance from the rectangle, not the centre, so wide buttons are not sticky at their ends.
+        const ox = Math.max(0, Math.abs(dx) - r.width / 2);
+        const oy = Math.max(0, Math.abs(dy) - r.height / 2);
+        const out = Math.sqrt(ox * ox + oy * oy);
+        if (out > REACH) { tx = 0; ty = 0; }
+        else {
+          const strength = 1 - out / REACH;
+          tx = (dx / (r.width / 2)) * MAX_PULL * strength;
+          ty = (dy / (r.height / 2)) * MAX_PULL * strength;
+        }
+        if (!raf) raf = requestAnimationFrame(apply);
+      }, { passive: true });
+      const release = () => {
+        tx = 0; ty = 0;
+        if (!raf) raf = requestAnimationFrame(apply);
+      };
+      el.addEventListener('pointerleave', release);
+      el.addEventListener('blur', release);
+    });
+  }
+
   /* Cursor spotlight ----------------------------------------------------- */
   const spots = $$('.tile, .card, .bento-card');
   if (spots.length && !reduce && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {

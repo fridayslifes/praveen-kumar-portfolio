@@ -244,7 +244,14 @@
       const wide = i === 0 || (i === list.length - 1 && (list.length - 1) % 2 === 1);
       const theme = t.theme === 'dark' ? ' theme-dark' : t.theme === 'cloud' ? ' tile-cloud' : '';
       const tone = ACCENTS.includes(t.accent) ? t.accent : 'blue';
-      const media = t.image
+      /* A video where one exists, the still otherwise. The still is the poster AND the fallback, so
+         the tile is never empty and a browser that refuses to decode the file still shows the work.
+         The source sits in data-src rather than src on purpose: with src present even preload="none"
+         fetches container metadata on some browsers, and a three-tile band should cost zero video
+         bytes until it is on screen. app.js promotes data-src to src inside its observer. */
+      const media = t.video
+        ? `<video class="tile-video" data-src="${esc(safeUrl(t.video))}" poster="${esc(safeUrl(t.image))}" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video><span class="sr-only">${esc(t.imageAlt || `${t.title} preview`)}</span>`
+        : t.image
         ? `<img src="${esc(safeUrl(t.image))}" alt="${esc(t.imageAlt || `${t.title} screenshot`)}" loading="lazy">`
         : `<div class="mock-body" aria-hidden="true"><span></span><span></span><span></span><span></span><small class="mock-label">Screenshot goes here</small></div><span class="sr-only">Placeholder screenshot for ${esc(t.title)}</span>`;
       const isCaseStudy = t.primary && (t.primary.label.toLowerCase().includes('case study') || (t.primary.href && t.primary.href.includes('case-study.html')));

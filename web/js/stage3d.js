@@ -156,6 +156,7 @@ export function createStage3D(canvas, options = {}) {
   // ---- sizing ----------------------------------------------------------
   let width = 0;
   let height = 0;
+  let baseZ = 18;   // resting camera distance; scroll pulls back from here
   function resize() {
     const rect = stage.getBoundingClientRect();
     width = Math.max(1, Math.round(rect.width));
@@ -163,7 +164,8 @@ export function createStage3D(canvas, options = {}) {
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
     // Pull the camera back on narrow stages so the field still fills the frame horizontally.
-    camera.position.z = width < 700 ? 24 : 18;
+    baseZ = width < 700 ? 24 : 18;
+    camera.position.z = baseZ;
     camera.updateProjectionMatrix();
   }
   resize();
@@ -209,6 +211,32 @@ export function createStage3D(canvas, options = {}) {
   const onThemeChange = () => readTheme();
   if (themeQuery.addEventListener) themeQuery.addEventListener('change', onThemeChange);
 
+  // ---- scroll ----------------------------------------------------------
+  /* How far the stage has travelled out of view, 0 at rest and 1 once its top edge has passed the
+     viewport top. The camera eases toward that number, so the field recedes into depth as the hero
+     leaves instead of simply scrolling off -- the depth is doing the work the parallax photo used
+     to fake.
+
+     Read from the stage's own rect rather than window.scrollY so a pinned or transformed ancestor
+     cannot desynchronise it. rAF-throttled because getBoundingClientRect on every scroll event is
+     a layout read per event, and scroll fires far faster than frames. */
+  let scrollTarget = 0;
+  let scrollProgress = 0;
+  let scrollRaf = 0;
+  function readScroll() {
+    scrollRaf = 0;
+    const r = stage.getBoundingClientRect();
+    // Progress over roughly one stage-height of travel: 0 while fully visible, 1 by the time the
+    // top edge reaches the viewport top.
+    scrollTarget = Math.min(1, Math.max(0, -r.top / Math.max(1, r.height)));
+  }
+  function onScroll() {
+    if (scrollRaf) return;
+    scrollRaf = requestAnimationFrame(readScroll);
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  readScroll();
+
   // ---- loop ------------------------------------------------------------
   const isPaused = options.isPaused || (() => stage && stage.classList.contains('is-paused'));
   let raf = 0;
@@ -239,9 +267,17 @@ export function createStage3D(canvas, options = {}) {
     // Camera: ease toward the pointer, then add a slow idle drift so a still pointer still moves.
     current.x += (target.x - current.x) * Math.min(1, dt * 3.2);
     current.y += (target.y - current.y) * Math.min(1, dt * 3.2);
+
+    // Scroll: ease toward the measured progress so a fast flick does not snap the camera back.
+    scrollProgress += (scrollTarget - scrollProgress) * Math.min(1, dt * 4.5);
+
     const drift = elapsed * 0.06;
     camera.position.x = current.x * 1.9 + Math.sin(drift) * 0.5;
     camera.position.y = -current.y * 1.2 + Math.cos(drift * 0.8) * 0.35;
+    /* Recede rather than scroll away. z grows by a little over half the resting distance, which is
+       enough to visibly shrink the field without the dots shrinking to nothing, and the field also
+       turns to face the replaying camera so the parallax between the two shells stays alive. */
+    camera.position.z = baseZ + scrollProgress * baseZ * 0.55;
     camera.lookAt(0, 0, 0);
 
     // The field itself turns, very slowly, and the near/far shells turn at different rates so the

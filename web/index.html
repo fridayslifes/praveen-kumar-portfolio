@@ -3,23 +3,22 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!-- @head:start -->
   <title>Your Name — Portfolio</title>
   <meta name="description" content="Portfolio of Your Name — projects, experience and what I build.">
   <meta name="theme-color" content="#fbfbfd">
-
-  <!-- Open Graph / Facebook / LinkedIn / Slack -->
   <meta property="og:type" content="website">
   <meta property="og:title" content="Your Name — Portfolio">
   <meta property="og:description" content="Portfolio of Your Name — projects, experience and what I build.">
   <meta property="og:image" content="assets/sky/cloudscape.jpg">
   <meta property="og:url" content="">
   <meta property="og:site_name" content="Your Name — Portfolio">
-
-  <!-- Twitter / X Cards -->
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Your Name — Portfolio">
   <meta name="twitter:description" content="Portfolio of Your Name — projects, experience and what I build.">
   <meta name="twitter:image" content="assets/sky/cloudscape.jpg">
+    <!-- @head:end -->
+
   <link id="favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%230057b8'/%3E%3Cstop offset='1' stop-color='%233f6be0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Ctext x='32' y='42' font-family='Helvetica,Arial,sans-serif' font-size='28' font-weight='700' fill='white' text-anchor='middle'%3EYN%3C/text%3E%3C/svg%3E">
   <link rel="preload" as="image" href="assets/sky/cloudscape.jpg?v=3" fetchpriority="high">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -46,10 +45,23 @@
   <script src="js/github.js?v=2" defer></script>
   <script src="js/badges.js?v=4" defer></script>
   <script src="js/credential-floats.js?v=19" defer></script>
+  <script src="js/tearable.js?v=1" defer></script>
   <script src="js/app.js?v=24" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
+
+  <!-- The tearable paper gate. Hidden by default and only revealed by CSS when the gate's own
+       stylesheet is present, so the page can never be covered by a sheet no script will remove.
+       The skip button sits outside the aria-hidden canvas so it stays in the tab order. -->
+  <div class="tear-gate" id="tear-gate" aria-hidden="true">
+    <canvas class="tear-canvas" id="tear-canvas"></canvas>
+    <button class="tear-skip" id="tear-skip" type="button" aria-hidden="false">Open the portfolio<span class="tear-skip-key">Enter</span></button>
+    <p class="tear-hint" aria-hidden="true">Drag to tear</p>
+  </div>
+  <noscript>
+    <style>.tear-gate { display: none !important; }</style>
+  </noscript>
 
   <header class="nav" id="nav">
     <div class="nav-inner">
@@ -76,7 +88,7 @@
           </svg>
           <span class="roam-label">Stickers shown</span>
         </button>
-        <button class="theme-toggle roam-toggle" id="roam-toggle" type="button" aria-pressed="true" aria-label="Stickers roaming" title="Dock the stickers into a list">
+        <button class="theme-toggle roam-toggle" id="roam-toggle" type="button" aria-pressed="true" aria-label="Stickers roaming" title="Dock the stickers into a list you can open">
           <svg class="roam-icon-loop" viewBox="0 0 24 24" aria-hidden="true" width="18" height="18">
             <path d="M20.5 12a8.5 8.5 0 1 1-2.6-6.1"/><path d="M20.8 4.4v4.2h-4.2"/>
           </svg>
@@ -117,6 +129,7 @@
   <aside class="ribbon" id="ribbon" aria-label="Announcement" hidden></aside>
 
   <main id="main" tabindex="-1">
+    <!-- @noscript:start -->
     <noscript>
       <div class="noscript-banner">
         <div class="container">
@@ -126,27 +139,21 @@
               <h1 class="noscript-name">Your Name</h1>
               <p class="noscript-role">Your role · Your discipline · Your City, Your Country</p>
             </header>
-            
             <div class="noscript-bio">
-              <p>One or two sentences on what you do and where. This static card is what a visitor sees with JavaScript off, so it lives in the markup — edit web/index.html. Its name, role and address must match person.* in web/js/data.js, which the suites check.</p>
+              <p>One or two sentences on what you do and where. This is the static card a visitor sees when scripts never run, so it is written from data.js, not pasted into the HTML.</p>
             </div>
-
             <div class="noscript-section">
               <h2 class="noscript-heading">Selected Work</h2>
-              <p class="noscript-contact-lead">Three placeholder projects. Replace each with your own, and keep this list in step with featured[] in web/js/data.js.</p>
               <ul class="noscript-work-list">
-                <li><a href="case-study.html?id=project-one" class="noscript-work-link"><strong>Project One</strong> — a one-line summary of what it is for</a></li>
-                <li><a href="case-study.html?id=project-two" class="noscript-work-link"><strong>Project Two</strong> — what problem it removed, in plain words</a></li>
-                <li><a href="case-study.html?id=project-three" class="noscript-work-link"><strong>Project Three</strong> — the thing it let people do before</a></li>
+                <li><a href="case-study.html?id=project-one" class="noscript-work-link"><strong>Project One</strong> — A one-line summary of what it is for.</a></li>
+                <li><a href="case-study.html?id=project-two" class="noscript-work-link"><strong>Project Two</strong> — A one-line summary of what it is for.</a></li>
+                <li><a href="case-study.html?id=project-three" class="noscript-work-link"><strong>Project Three</strong> — A one-line summary of what it is for.</a></li>
+
               </ul>
             </div>
-
             <div class="noscript-section">
               <h2 class="noscript-heading">Contact &amp; Profiles</h2>
-              <p class="noscript-contact-lead">Interested in collaborating or discussing opportunities?</p>
-              <div class="noscript-actions">
-                <a class="btn btn-dark" href="mailto:you@example.com">Email you@example.com</a>
-              </div>
+              <div class="noscript-actions"><a class="btn btn-dark" href="mailto:you@example.com">Email you@example.com</a></div>
               <ul class="noscript-socials">
                 <li><a href="https://github.com/your-handle" target="_blank" rel="noopener noreferrer">github.com/your-handle</a></li>
                 <li><a href="https://www.linkedin.com/in/your-handle" target="_blank" rel="noopener noreferrer">linkedin.com/in/your-handle</a></li>
@@ -158,6 +165,8 @@
         </div>
       </div>
     </noscript>
+    <!-- @noscript:end -->
+
 
     <section class="hero" id="top" aria-labelledby="hero-title">
       <div class="hero-glow" aria-hidden="true"></div>

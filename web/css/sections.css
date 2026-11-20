@@ -176,6 +176,12 @@
 }
 .mock img { position: absolute; inset: 30px 0 0; width: 100%; height: calc(100% - 30px); object-fit: cover; object-position: top; }
 
+.mock .tile-video {
+  position: absolute; inset: 30px 0 0; width: 100%; height: calc(100% - 30px);
+  object-fit: cover; object-position: top; display: block;
+  background: var(--mock-bg);
+}
+
 /* Project rail */
 .more { background: var(--bg-soft); }
 .more .section-head { margin-bottom: 8px; }
@@ -1241,4 +1247,82 @@ html[data-theme="dark"] .tile:not(.tile-cloud):not(.theme-dark) { --tile-bg: var
 .tools-list, .chip, .oss-handle, .oss-counters dd, .oss-repo-desc, .oss-note,
 .badge-name, .badge-date, .badge-detail-rows dd {
   overflow-wrap: anywhere;
+}
+
+.tear-gate { display: none; }
+
+.tear-gate.is-live {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  cursor: grab;
+  touch-action: none;            /* let a drag tear instead of scrolling the page behind it */
+  /* Deliberately NO background colour. The canvas paints every intact cell, so anywhere the canvas
+     is transparent is a hole the real page must show through. Painting the gate itself would leave
+     the visitor tearing at a sheet with a second opaque sheet behind it. */
+  background: transparent;
+  transition: opacity .5s ease, visibility .5s ease;
+}
+.tear-gate.is-live:active { cursor: grabbing; }
+
+.tear-gate.is-going {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.tear-canvas { display: block; width: 100%; height: 100%; }
+
+/* Sits above the canvas and is a real button, so the gate is escapable by pointer, keyboard and
+   screen reader alike -- none of which the canvas can offer. */
+.tear-skip {
+  position: absolute;
+  bottom: clamp(20px, 5vh, 44px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 20px;
+  border: 1px solid var(--gate-edge);
+  border-radius: 999px;
+  background: var(--gate-plate);
+  color: var(--gate-ink);
+  font: inherit;
+  font-size: .875rem;
+  font-weight: 600;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 6px 20px var(--gate-shadow);
+  transition: transform .18s ease, background .18s ease;
+}
+.tear-skip:hover { background: var(--gate-plate-hover); transform: translateX(-50%) translateY(-2px); }
+.tear-skip:focus-visible { outline: 2px solid var(--gate-focus); outline-offset: 3px; }
+
+.tear-skip-key {
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: var(--gate-key);
+  font-size: .75rem;
+  font-weight: 600;
+  letter-spacing: .02em;
+}
+
+.tear-hint {
+  position: absolute;
+  top: clamp(20px, 6vh, 56px);
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  color: var(--gate-ink-soft);
+  font-size: .8125rem;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* The script already refuses to run here; this is belt and braces for a stylesheet-only world. */
+  .tear-gate, .tear-gate.is-live { display: none !important; }
 }

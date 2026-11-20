@@ -329,6 +329,7 @@ window.PORTFOLIO = {
       "accent": "blue",
       "image": "assets/work/project-one.jpg",
       "imageAlt": "Placeholder surface for Project One.",
+      "video": "assets/work/loops/project-one.mp4",
       "primary": {
         "label": "Case study",
         "href": "case-study.html?id=project-one"
@@ -348,6 +349,7 @@ window.PORTFOLIO = {
       "accent": "violet",
       "image": "assets/work/project-two.jpg",
       "imageAlt": "Placeholder surface for Project Two.",
+      "video": "assets/work/loops/project-two.mp4",
       "primary": {
         "label": "Case study",
         "href": "case-study.html?id=project-two"
@@ -367,6 +369,7 @@ window.PORTFOLIO = {
       "accent": "teal",
       "image": "assets/work/project-three.jpg",
       "imageAlt": "Placeholder surface for Project Three.",
+      "video": "assets/work/loops/project-three.mp4",
       "primary": {
         "label": "Case study",
         "href": "case-study.html?id=project-three"

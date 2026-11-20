@@ -70,6 +70,18 @@
   --chip-bg: var(--n-100);
   --chip-ink: var(--n-800);
   --mock-bg: var(--n-white);
+
+  /* Tear gate. Its own tokens because the gate is an overlay, not part of the page surface: it is
+     painted over whatever is behind it, so it cannot borrow --surface or --glass and stay legible. */
+  --gate-sheet: rgba(247, 245, 240, .96);
+  --gate-edge: rgba(20, 20, 24, .18);
+  --gate-plate: rgba(255, 255, 255, .82);
+  --gate-plate-hover: #fff;
+  --gate-ink: #16161a;
+  --gate-ink-soft: rgba(20, 20, 24, .42);
+  --gate-key: rgba(20, 20, 24, .08);
+  --gate-shadow: rgba(20, 20, 24, .12);
+  --gate-focus: #16161a;
   --glass: rgba(255, 255, 255, .72);
   --glass-strong: rgba(255, 255, 255, .88);
   --glass-ink: var(--n-800);
@@ -215,6 +227,16 @@
   --chip-bg: var(--d-860);
   --chip-ink: var(--tn-800);
   --mock-bg: var(--d-900);
+
+  --gate-sheet: rgba(18, 20, 26, .96);
+  --gate-edge: rgba(255, 255, 255, .22);
+  --gate-plate: rgba(30, 33, 40, .86);
+  --gate-plate-hover: #2a2e37;
+  --gate-ink: #f2f4f8;
+  --gate-ink-soft: rgba(242, 244, 248, .5);
+  --gate-key: rgba(255, 255, 255, .12);
+  --gate-shadow: rgba(0, 0, 0, .42);
+  --gate-focus: #f2f4f8;
   /* Without these the band inherits light-theme values on a black canvas. */
   --bg: var(--d-1000);
   --bg-soft: var(--d-940);
@@ -281,6 +303,16 @@
     --chip-bg: var(--d-860);
     --chip-ink: var(--tn-800);
     --mock-bg: var(--d-940);
+
+  --gate-sheet: rgba(18, 20, 26, .96);
+  --gate-edge: rgba(255, 255, 255, .22);
+  --gate-plate: rgba(30, 33, 40, .86);
+  --gate-plate-hover: #2a2e37;
+  --gate-ink: #f2f4f8;
+  --gate-ink-soft: rgba(242, 244, 248, .5);
+  --gate-key: rgba(255, 255, 255, .12);
+  --gate-shadow: rgba(0, 0, 0, .42);
+  --gate-focus: #f2f4f8;
     --glass: rgba(255, 255, 255, .94);
     --glass-strong: rgba(255, 255, 255, .98);
     --glass-ink: var(--n-900);
@@ -341,6 +373,15 @@ html[data-theme="dark"] {
   --chip-bg: var(--d-860);
   --chip-ink: var(--tn-800);
   --mock-bg: var(--d-940);
+  --gate-sheet: rgba(18, 20, 26, .96);
+  --gate-edge: rgba(255, 255, 255, .22);
+  --gate-plate: rgba(30, 33, 40, .86);
+  --gate-plate-hover: #2a2e37;
+  --gate-ink: #f2f4f8;
+  --gate-ink-soft: rgba(242, 244, 248, .5);
+  --gate-key: rgba(255, 255, 255, .12);
+  --gate-shadow: rgba(0, 0, 0, .42);
+  --gate-focus: #f2f4f8;
   --glass: rgba(255, 255, 255, .94);
   --glass-strong: rgba(255, 255, 255, .98);
   --glass-ink: var(--n-900);
@@ -534,9 +575,15 @@ button { font: inherit; color: inherit; letter-spacing: inherit; }
   white-space: nowrap;
   cursor: pointer;
   overflow: hidden;
-  transition: background-color var(--duration-base) var(--ease), color var(--duration-base) var(--ease), box-shadow var(--duration-base) var(--ease), transform var(--duration-fast) var(--ease);
+  /* Magnetic lean. --pull-x/--pull-y are written by app.js only while the pointer is near, and stay
+     0px otherwise, so this is inert on touch and under reduced motion (the script never installs
+     those listeners there). Kept in the base rule rather than a second .btn block so there is one
+     place that owns the button's transform. */
+  transform: translate(var(--pull-x, 0px), var(--pull-y, 0px));
+  will-change: transform;
+  transition: background-color var(--duration-base) var(--ease), color var(--duration-base) var(--ease), box-shadow var(--duration-base) var(--ease), transform .14s cubic-bezier(.2, .8, .3, 1);
 }
-.btn:active { transform: scale(.98); }
+.btn:active { transform: translate(var(--pull-x, 0px), var(--pull-y, 0px)) scale(.98); }
 .btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 .btn-dark { background: var(--ink); color: var(--bg); }
@@ -750,7 +797,10 @@ html[data-theme="dark"] .btn-dark {
   display: none;
   position: relative;
   width: 44px; height: 44px;
-  margin-right: -12px;
+  /* No negative margin. It used to be -12px, which pulled the 44px hit area 12px past the right
+     edge on a phone and gave the whole document a horizontal scrollbar. Optically centring the bars
+     inside the button (they sit at left:14px) already provides the alignment that margin was for. */
+  margin-right: 0;
   padding: 0;
   border: 0;
   background: none;
@@ -765,10 +815,12 @@ html[data-theme="dark"] .btn-dark {
   background: var(--ink);
   transition: transform var(--duration-slow) var(--ease), top var(--duration-slow) var(--ease);
 }
-.bread-top { top: 18px; }
-.bread-bottom { top: 24px; }
-.menu-toggle[aria-expanded="true"] .bread-top { top: 21px; transform: rotate(45deg); }
-.menu-toggle[aria-expanded="true"] .bread-bottom { top: 21px; transform: rotate(-45deg); }
+/* Positioned from the vertical centre rather than fixed pixel offsets, so shrinking the button at
+   narrow widths cannot leave the two bars sitting low in their box. */
+.bread-top { top: calc(50% - 4px); }
+.bread-bottom { top: calc(50% + 4px); }
+.menu-toggle[aria-expanded="true"] .bread-top { top: calc(50% - .8px); transform: rotate(45deg); }
+.menu-toggle[aria-expanded="true"] .bread-bottom { top: calc(50% - .8px); transform: rotate(-45deg); }
 
 .menu {
   position: fixed;
@@ -1727,6 +1779,17 @@ html:not(.js) .contact {
 @media (max-width: 833px) {
   .nav-links { display: none; }
   .menu-toggle { display: block; }
+}
+
+/* The nav row is brand + three utility toggles + a CTA + the menu button. At 390px that is 12px
+   wider than the phone, and the overflow gave the whole document a horizontal scrollbar. Rather than
+   dropping a control, the row is allowed to give up a little padding and gap so every control
+   survives at every width -- a portfolio loses more from a missing control than from a tighter row. */
+@media (max-width: 430px) {
+  .nav-actions { gap: 4px; min-width: 0; }
+  .nav-actions .btn-sm { padding-left: 12px; padding-right: 12px; }
+  .theme-toggle { width: 34px; height: 34px; }
+  .menu-toggle { width: 38px; height: 38px; }
 }
 
 @media (max-width: 734px) {
