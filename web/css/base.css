@@ -90,6 +90,9 @@
   /* Pill tracks are the same problem in three states; one token per state keeps the hover
      from being overridden in only one of the two theme blocks. */
   --float-lift: rgba(29, 29, 31, .28);
+  /* The credential wall roams behind the page, so it is drawn at a fraction of its own strength:
+     at full opacity a saturated sticker under body copy is a reading defect, not decoration. */
+  --chip-wall-opacity: .4;
   --dot-track: rgba(0, 0, 0, .5);
   --dot-track-hover: rgba(0, 0, 0, .7);
   --dot-track-active: rgba(0, 0, 0, .2);
@@ -200,6 +203,30 @@
   --duration-shine: 4.5s;
   --duration-pulse: 2.2s;
   --duration-study: 4.8s;
+
+  /* Tearable gate. The sheet is paper, so its controls are pinned to paper colours rather than to
+     the theme: the gate covers the page in both themes, and a light-theme "Open the portfolio"
+     pill that flipped dark on a white sheet would be the one thing on it you cannot read.
+
+     tearable.js paints the sheet itself from these tokens (a canvas cannot use var()), so the
+     paper, its ink and its torn edge are restyled here with everything else.
+       --tear-ink    the printed name
+       --tear-hint   the role and the "drag to tear" line; .66 is about 5.6:1 on the paper, where
+                     the .42 it replaced was under 3:1 and the one line telling a visitor what to do
+       --tear-line   the hairline rule under the role
+       --tear-paper  the sheet
+       --tear-lip    the bright fibre along a fresh tear
+       --tear-fold   the shadow the sheet throws on the page beside it */
+  --tear-plate: rgba(255, 255, 255, .82);
+  --tear-plate-hover: #fff;
+  --tear-ink: #16161a;
+  --tear-line: rgba(20, 20, 24, .18);
+  --tear-shadow: 0 6px 20px rgba(20, 20, 24, .12);
+  --tear-key-bg: rgba(20, 20, 24, .08);
+  --tear-hint: rgba(20, 20, 24, .66);
+  --tear-paper: #f4f1ea;
+  --tear-lip: rgba(255, 255, 255, .95);
+  --tear-fold: rgba(60, 48, 32, .2);
 }
 
 /* Shared dark theme section modifier (e.g. #skills in light mode) */
@@ -304,6 +331,7 @@
     --float-ink: var(--ink);
     --float-ink-hover: var(--n-white);
     --float-lift: rgba(0, 0, 0, .6);
+    --chip-wall-opacity: .55;
     --dot-track: rgba(255, 255, 255, .3);
     --dot-track-hover: rgba(255, 255, 255, .45);
     --dot-track-active: rgba(255, 255, 255, .15);
@@ -324,7 +352,15 @@
     --success-ink: var(--ink);
     --success-tint: rgba(255, 255, 255, .1);
     --shadow-frame: 0 0 0 1px rgba(255, 255, 255, .1), 0 40px 80px -50px rgba(0, 0, 0, .9);
+    /* A tile's surface flips dark in this theme, so its eyebrow ramp has to flip with it or an
+       11px label lands at 2.50:1 on the card. Both theme paths carry the same five ramps; the
+       surface swap itself is a section rule. */
   }
+  :root:not([data-theme="light"]) .tile:not(.theme-dark) { --eyebrow-grad: var(--eyebrow-on-dark-blue); }
+  :root:not([data-theme="light"]) .tile:not(.theme-dark)[data-accent="teal"] { --eyebrow-grad: var(--eyebrow-on-dark-teal); }
+  :root:not([data-theme="light"]) .tile:not(.theme-dark)[data-accent="violet"] { --eyebrow-grad: var(--eyebrow-on-dark-violet); }
+  :root:not([data-theme="light"]) .tile:not(.theme-dark)[data-accent="amber"] { --eyebrow-grad: var(--eyebrow-on-dark-amber); }
+  :root:not([data-theme="light"]) .tile:not(.theme-dark)[data-accent="ink"] { --eyebrow-grad: var(--eyebrow-on-dark-ink); }
 }
 
 html[data-theme="dark"] {
@@ -364,6 +400,9 @@ html[data-theme="dark"] {
   --float-ink: var(--ink);
   --float-ink-hover: var(--n-white);
   --float-lift: rgba(0, 0, 0, .6);
+  /* On a near-black canvas the same artwork reads darker than it does on white, so the wall is
+     allowed more of its own strength here to sit at the same perceived depth. */
+  --chip-wall-opacity: .55;
   --dot-track: rgba(255, 255, 255, .3);
   --dot-track-hover: rgba(255, 255, 255, .45);
   --dot-track-active: rgba(255, 255, 255, .15);
@@ -385,6 +424,14 @@ html[data-theme="dark"] {
   --success-tint: rgba(255, 255, 255, .1);
   --shadow-frame: 0 0 0 1px rgba(255, 255, 255, .1), 0 40px 80px -50px rgba(0, 0, 0, .9);
 }
+
+/* Tile eyebrows, explicit dark choice. Same five ramps as the system-preference block above:
+   the tile's surface flips, so the label's gradient must flip with it. */
+html[data-theme="dark"] .tile:not(.theme-dark) { --eyebrow-grad: var(--eyebrow-on-dark-blue); }
+html[data-theme="dark"] .tile:not(.theme-dark)[data-accent="teal"] { --eyebrow-grad: var(--eyebrow-on-dark-teal); }
+html[data-theme="dark"] .tile:not(.theme-dark)[data-accent="violet"] { --eyebrow-grad: var(--eyebrow-on-dark-violet); }
+html[data-theme="dark"] .tile:not(.theme-dark)[data-accent="amber"] { --eyebrow-grad: var(--eyebrow-on-dark-amber); }
+html[data-theme="dark"] .tile:not(.theme-dark)[data-accent="ink"] { --eyebrow-grad: var(--eyebrow-on-dark-ink); }
 
 /* Light needs no override block: `:root` already holds the light values and every dark
    block is gated on `:not([data-theme="light"])`, so an explicit light choice falls back here. */
@@ -534,9 +581,15 @@ button { font: inherit; color: inherit; letter-spacing: inherit; }
   white-space: nowrap;
   cursor: pointer;
   overflow: hidden;
-  transition: background-color var(--duration-base) var(--ease), color var(--duration-base) var(--ease), box-shadow var(--duration-base) var(--ease), transform var(--duration-fast) var(--ease);
+  /* Magnetic lean. --pull-x/--pull-y are written by app.js only while the pointer is near, and stay
+     0px otherwise, so this is inert on touch and under reduced motion (the script never installs
+     those listeners there). Kept in the base rule rather than a second .btn block so there is one
+     place that owns the button's transform. */
+  transform: translate(var(--pull-x, 0px), var(--pull-y, 0px));
+  will-change: transform;
+  transition: background-color var(--duration-base) var(--ease), color var(--duration-base) var(--ease), box-shadow var(--duration-base) var(--ease), transform .14s cubic-bezier(.2, .8, .3, 1);
 }
-.btn:active { transform: scale(.98); }
+.btn:active { transform: translate(var(--pull-x, 0px), var(--pull-y, 0px)) scale(.98); }
 .btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 .btn-dark { background: var(--ink); color: var(--bg); }
@@ -750,7 +803,10 @@ html[data-theme="dark"] .btn-dark {
   display: none;
   position: relative;
   width: 44px; height: 44px;
-  margin-right: -12px;
+  /* No negative margin. It used to be -12px, which pulled the 44px hit area 12px past the right
+     edge on a phone and gave the whole document a horizontal scrollbar. Optically centring the bars
+     inside the button (they sit at left:14px) already provides the alignment that margin was for. */
+  margin-right: 0;
   padding: 0;
   border: 0;
   background: none;
@@ -765,10 +821,12 @@ html[data-theme="dark"] .btn-dark {
   background: var(--ink);
   transition: transform var(--duration-slow) var(--ease), top var(--duration-slow) var(--ease);
 }
-.bread-top { top: 18px; }
-.bread-bottom { top: 24px; }
-.menu-toggle[aria-expanded="true"] .bread-top { top: 21px; transform: rotate(45deg); }
-.menu-toggle[aria-expanded="true"] .bread-bottom { top: 21px; transform: rotate(-45deg); }
+/* Positioned from the vertical centre rather than fixed pixel offsets, so shrinking the button at
+   narrow widths cannot leave the two bars sitting low in their box. */
+.bread-top { top: calc(50% - 4px); }
+.bread-bottom { top: calc(50% + 4px); }
+.menu-toggle[aria-expanded="true"] .bread-top { top: calc(50% - .8px); transform: rotate(45deg); }
+.menu-toggle[aria-expanded="true"] .bread-bottom { top: calc(50% - .8px); transform: rotate(-45deg); }
 
 .menu {
   position: fixed;
@@ -894,9 +952,20 @@ html[data-theme="dark"] .btn-dark {
   left: 0; top: 0;
   opacity: 0;
   transform: translateY(.45em);
-  transition: opacity var(--duration-slower) var(--ease), transform var(--duration-enter) var(--ease-out);
+  /* Out fast, in late. At 118px a symmetric cross-fade puts two whole sentences on the same
+     baseline at ~50% each, and the eye reads that as a double exposure -- a ghost headline
+     bleeding through the real one -- not as a transition. So the leaving word is gone in 170ms
+     while the entering word does not start until 150ms, leaving them never simultaneously
+     legible. The vertical travel is slower than either fade, which is what makes it read as a
+     roll rather than a blink. */
+  transition: opacity 170ms var(--ease) 0ms, transform 520ms var(--ease-out) 0ms;
 }
-.rotator-word.is-active { position: relative; opacity: 1; transform: none; }
+.rotator-word.is-active {
+  position: relative;
+  opacity: 1;
+  transform: none;
+  transition: opacity 260ms var(--ease) 150ms, transform 520ms var(--ease-out) 0ms;
+}
 .rotator-word.is-leaving { opacity: 0; transform: translateY(-.45em); }
 
 .hero-sub {
@@ -1004,17 +1073,20 @@ html[data-theme="dark"] .btn-dark {
 }
 
 /* Site-wide credential chips. The layer is fixed, so the chips stay over the viewport while the
-   page scrolls under them. They sit below the nav (90) and the highlights rail (80) on purpose:
-   nothing may become reachable above the header. */
+   page scrolls under them. Roaming — the default — it is background: z-index -1 puts it under
+   every section, so text and cards paint over the stickers and nothing on the page can be
+   blocked by one. Docked it comes forward to 70, under the nav (100) and the highlights rail
+   (80), because that is the mode where the chips are controls again and have to be clickable. */
 .site-floats {
   position: fixed;
   inset: 0;
-  z-index: 70;
+  z-index: -1;
   pointer-events: none;
   /* The arrival window is one place to tune: total spread is stagger x count, then arrive. */
   --chip-arrive: 420ms;
   --chip-stagger: 90ms;
 }
+.site-floats.is-docked { z-index: 70; }
 .site-float {
   position: absolute;
   left: 0;
@@ -1026,19 +1098,27 @@ html[data-theme="dark"] .btn-dark {
   border: 0;
   background: none;
   color: var(--glass-ink);
-  /* The layer is pointer-transparent; a chip has to opt back in or it cannot be clicked at all. */
-  pointer-events: auto;
-  cursor: grab;
+  /* Background decoration takes no input and no tab stop: a control painted under the page
+     cannot be reached, so offering one would be a defect. Docking gives both back. */
+  pointer-events: none;
+  opacity: var(--chip-wall-opacity);
   /* The drag has to win over the page scroll under a finger. */
   touch-action: none;
   will-change: transform;
   /* No filter here: a drop-shadow re-blurs on every frame of the wander and that is what makes
      the motion stutter. The shadow lives on the plate below, where it is painted once. */
 }
-.site-float:hover { cursor: pointer; }
+/* Docked: an unnumbered stack down the left edge, in a fresh order every time, at full strength
+   and reachable — this is where a sticker's detail is read. */
+.site-floats.is-docked .site-float {
+  pointer-events: auto;
+  opacity: 1;
+  cursor: grab;
+}
+.site-floats.is-docked .site-float:hover { cursor: pointer; }
 .site-float.is-dragging { cursor: grabbing; }
-/* `scale` rather than `transform`: the script owns transform for position, yaw and pitch. */
-.site-float:hover .site-float-plate,
+/* `scale` rather than `transform`: the script owns transform for position and yaw. */
+.site-floats.is-docked .site-float:hover .site-float-plate,
 .site-float:focus-visible .site-float-plate,
 .site-float.is-dragging .site-float-plate { scale: 1.12; }
 /* No plate, no frame, no rounded box: the sticker's own die-cut silhouette is the shape. A
@@ -1074,15 +1154,7 @@ html[data-theme="dark"] .btn-dark {
   font-weight: 700;
   letter-spacing: .04em;
 }
-/* Docked: an unnumbered stack down the left edge, in a fresh order every time. */
-.site-floats.is-docked .site-float { cursor: default; }
 .site-float:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 3px; }
-/* Over text or a panel the chip sinks almost out of existence, which is how it reads as passing
-   behind rather than sitting on top. A fixed layer cannot be painted under an opaque section
-   background without also becoming unclickable, so the fade does the job the z-axis cannot. */
-.site-float.is-buried { opacity: .08; }
-.site-float.is-buried .site-float-plate { filter: saturate(.6); }
-.site-float.is-buried:hover, .site-float.is-buried:focus-visible, .site-float.is-buried.is-dragging { opacity: 1; }
 
 /* Arrival ----------------------------------------------------------------
    The page opens with no stickers at all and they come in one at a time. Two rules make that
@@ -1225,11 +1297,19 @@ html[data-theme="dark"] .btn-dark {
     radial-gradient(90% 90% at 50% 14%, rgba(255, 255, 255, .99) 0%, rgba(255, 255, 255, .8) 54%, rgba(255, 255, 255, .66) 100%);
   -webkit-backdrop-filter: blur(18px) saturate(160%);
   backdrop-filter: blur(18px) saturate(160%);
+  /* The discs are near-white glass and they sit on a photograph whose brightest region is a white
+     cloud deck, so on their own they dissolve -- measured: the layers, envelope and sparkle discs
+     lose their silhouette entirely against the cumulus tops, and only the coloured glyph survives.
+     An icon floating with no disc under it stops reading as a target.
+     The fix is a grounded shadow rather than a darker fill: fill opacity would have to go so high
+     that the glass stops looking like glass. A tight dark contact shadow gives every disc its own
+     silhouette against any backdrop, and the outer ring reasserts the circular boundary. */
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 1),
     inset 0 -20px 32px -18px rgba(18, 52, 92, .42),
     0 0 0 1px rgba(255, 255, 255, .95),
     var(--bubble-ring, 0 0 0 2px rgba(14, 44, 80, .22)),
+    0 3px 10px -2px rgba(6, 26, 50, .38),
     0 24px 42px -16px rgba(6, 26, 50, .6),
     0 0 54px -8px var(--icon-glow, rgba(49, 134, 255, .26));
   transition: transform .45s var(--ease-out), box-shadow .45s var(--ease);
@@ -1327,8 +1407,10 @@ html[data-theme="dark"] .btn-dark {
   font-weight: 500;
   letter-spacing: .1em;
   text-transform: uppercase;
-  color: var(--faint);
-  opacity: .7;
+  /* `--faint` at 70 % opacity computed to roughly 3.9:1 against the page -- under the 4.5:1 floor
+     for text this small. A photo credit is an attribution obligation, not decoration, so it gets
+     `--muted` at full opacity and clears the bar in both themes. */
+  color: var(--muted);
 }
 .stage-credit a {
   color: inherit;
@@ -1355,16 +1437,28 @@ html[data-theme="dark"] .btn-dark {
   background: var(--glass);
   -webkit-backdrop-filter: blur(16px) saturate(140%);
   backdrop-filter: blur(16px) saturate(140%);
+  font-family: var(--font-mono);
+  /* 10px uppercase mono was the weakest type on the page, and it is the *only* affordance telling
+     a reader the orbit can be explored. Legibility outranks the small-caps aesthetic here: 11px is
+     the floor at which this tracked mono still reads on a photographic backdrop, and the tracking
+     comes down slightly so the glyphs stop thinning apart at that size. */
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  /* This pill sits on top of a photograph whose brightest region is a white cloud deck, so the
+     label has to survive near-white behind it. The glass is nearly opaque and the type is a deep
+     navy at full strength rather than 72 % -- at the old value the whole pill dissolved into the
+     clouds it was sitting on.
+
+     The hairline ring is there because a near-white pill on near-white cloud has no visible edge:
+     the label stays legible but the pill stops reading as a control, so it looks like stray text
+     floating on the photo. The ring gives it a boundary without adding weight. */
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, .85),
-    0 0 0 1px rgba(255, 255, 255, .4),
+    0 0 0 1px rgba(20, 45, 70, .18),
     0 10px 24px -16px rgba(15, 45, 75, .4);
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 500;
-  letter-spacing: .14em;
-  text-transform: uppercase;
-  color: rgba(20, 45, 70, .72);
+  color: rgba(13, 32, 52, .92);
   pointer-events: none;
 }
 .stage-hint-dot {
@@ -1591,6 +1685,13 @@ html[data-theme="dark"] .btn-dark {
 }
 .toast.is-visible { opacity: 1; transform: translate(-50%, 0); }
 
+/* Without JS the three header utility buttons are inert: the sticker toggles and the theme switch
+   are wired in app.js and nothing else can drive them. Leaving them visible offers a reader three
+   controls that silently do nothing, which is worse than not offering them -- a dead control reads
+   as a broken page, while an absent one reads as a simpler page. The `.js` class is set by the
+   inline script in <head>, so this only ever hides them on the no-script path. */
+html:not(.js) .theme-toggle { display: none; }
+
 .noscript { padding: 40px; text-align: center; color: var(--muted); }
 
 /* Progressive Enhancement / NoScript Fallback ------------------------- */
@@ -1729,6 +1830,43 @@ html:not(.js) .contact {
   .menu-toggle { display: block; }
 }
 
+/* The nav row is brand + three utility toggles + a CTA + the menu button. At 390px that is 12px
+   wider than the phone, and the overflow gave the whole document a horizontal scrollbar. Rather than
+   dropping a control, the row is allowed to give up a little padding and gap so every control
+   survives at every width -- a portfolio loses more from a missing control than from a tighter row. */
+@media (max-width: 430px) {
+  .nav-actions { gap: 4px; min-width: 0; }
+  .nav-actions .btn-sm { padding-left: 12px; padding-right: 12px; }
+  .theme-toggle { width: 34px; height: 34px; }
+  .menu-toggle { width: 38px; height: 38px; }
+  .bread { left: 11px; }
+}
+
+/* The menu button is the ONLY route to navigation below 834px, and it was being crushed by flex
+   shrink: the rule above asks for 38px, but `.menu-toggle` inherited `flex: 0 1 auto`, so when the
+   row ran out of room the browser shrank the primary control instead of the decoration beside it.
+   Measured before this fix: 10px wide at 320px and 29px at 390px -- a hamburger you cannot reliably
+   hit, and on the two most common phone widths. It never shrinks now; the space is found elsewhere. */
+.menu-toggle { flex: 0 0 auto; }
+
+/* The two sticker toggles are pure decoration -- they show/hide and dock the floating sticker
+   plates. When the nav row cannot hold everything, decoration goes before function: hiding these
+   two buys 76px, which is exactly what the menu button and the "Let's talk" label were losing.
+   The theme toggle stays, because it is an accessibility control, not decoration. */
+@media (max-width: 430px) {
+  .hide-toggle,
+  .roam-toggle { display: none; }
+}
+
+/* At 320px even that is not enough: brand (124px) + theme (34) + CTA + menu (38) still overruns
+   280px of usable width, and the CTA's label was truncating to fit. The CTA goes here, not the menu
+   button: "Let's talk" just points at #contact, and the opened menu carries a full-width "Contact"
+   row at 280x48 -- so the destination is still one tap away, while a 10px hamburger is not
+   tappable at all. Never trade the only route to navigation for a shortcut to one section. */
+@media (max-width: 359px) {
+  .nav-actions .btn-sm { display: none; }
+}
+
 @media (max-width: 734px) {
   :root { --gutter: 20px; --nav-h: 48px; }
   .hero-title { letter-spacing: -.03em; }
@@ -1814,7 +1952,12 @@ html:not(.js) .contact {
   *, *::before, *::after {
     animation-duration: .01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: .01ms !important;
+    /* Zero, not the usual .01ms. A hairline duration still creates a transition on *every*
+       property, including discrete ones like z-index and pointer-events, and it only resolves on
+       the next produced frame. This page stops its frame loop when the chips dock, so under
+       reduced motion the docked layer sat at its old z-index behind the page. Nothing here listens
+       for transitionend, so a duration of zero — which runs no transition at all — is safe. */
+    transition-duration: 0s !important;
   }
   .js .reveal { opacity: 1; transform: none; }
 }

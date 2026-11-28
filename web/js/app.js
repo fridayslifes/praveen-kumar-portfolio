@@ -49,11 +49,68 @@
     const current = document.documentElement.getAttribute?.('data-theme') || getPreferredTheme();
     applyTheme(current, false);
 
+    /* Theme change is a transition, not a swap.
+       ----------------------------------------------------------------
+       Cutting straight from a dark page to a light one is a hard flash: every token flips in the
+       same frame and the eye reads it as a glitch, especially at night. The View Transitions API
+       lets the browser paint the old state, the new state, and an in-between, so the change can be
+       *shown* rather than *suffered*.
+
+       The wipe is a circle that grows from the toggle button itself -- the control the reader
+       pressed is the origin of the change, which is the whole reason this reads as deliberate
+       instead of decorative. Radius is solved from the button's position to the furthest viewport
+       corner, so the circle always covers the screen exactly and never leaves a stale corner.
+
+       Deliberately skipped under reduced motion (a full-screen flash is precisely what that
+       preference exists to stop) and where the API is missing, the theme still changes -- the
+       transition is an enhancement, never a prerequisite. */
+    let themeTransitionRunning = false;
+
+    const applyThemeAnimated = (next, originEl) => {
+      const canView = typeof document.startViewTransition === 'function';
+      if (!canView || reduce || themeTransitionRunning) {
+        applyTheme(next, true);
+        return;
+      }
+
+      const rect = originEl?.getBoundingClientRect?.();
+      const x = rect ? rect.left + rect.width / 2 : window.innerWidth / 2;
+      const y = rect ? rect.top + rect.height / 2 : 0;
+      // furthest corner from the origin: the circle must reach all four
+      const radius = Math.hypot(
+        Math.max(x, window.innerWidth - x),
+        Math.max(y, window.innerHeight - y)
+      );
+
+      themeTransitionRunning = true;
+      const transition = document.startViewTransition(() => applyTheme(next, true));
+
+      transition.ready.then(() => {
+        document.documentElement.animate(
+          {
+            clipPath: [
+              `circle(0px at ${x}px ${y}px)`,
+              `circle(${radius}px at ${x}px ${y}px)`
+            ]
+          },
+          {
+            duration: tokenMs('--duration-slower', 550),
+            easing: easeOut,
+            pseudoElement: '::view-transition-new(root)'
+          }
+        );
+      }).catch(() => {});
+
+      transition.finished
+        .catch(() => {})
+        .finally(() => { themeTransitionRunning = false; });
+    };
+
     if (toggleBtn) {
       toggleBtn.addEventListener?.('click', () => {
         const active = document.documentElement.getAttribute?.('data-theme') || getPreferredTheme();
         const next = active === 'dark' ? 'light' : 'dark';
-        applyTheme(next, true);
+        applyThemeAnimated(next, toggleBtn);
       });
     }
 
@@ -145,6 +202,83 @@
     reveals.forEach((el) => io.observe(el));
   } else {
     reveals.forEach((el) => el.classList.add('is-in'));
+  }
+
+  /* Project loop videos -------------------------------------------------- */
+  /* The tiles carry preload="none" so a three-card work band does not fetch three megabytes of
+     video on first paint. This starts a clip when its tile comes into view and stops it when the
+     tile leaves, which also keeps a scrolled-past video from decoding in the background forever.
+     play() is a promise that rejects if the browser blocks it (low-power mode, data saver); that is
+     not an error worth surfacing, and the poster frame is already there.
+     Reduced motion gets no clips at all -- a slow zoom is still motion. */
+  const loopVideos = $$('.tile-video');
+  if (loopVideos.length && !reduce) {
+    const playSafe = (v) => { const p = v.play(); if (p && p.catch) p.catch(() => {}); };
+    if ('IntersectionObserver' in window) {
+      const vio = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          const v = entry.target;
+          if (entry.isIntersecting) {
+            // Promote the deferred source once, on first visibility.
+            const deferred = v.getAttribute('data-src');
+            if (deferred && !v.src) { v.src = deferred; v.removeAttribute('data-src'); }
+            playSafe(v);
+          } else if (!v.paused) {
+            v.pause();
+          }
+        });
+      }, { threshold: 0.25 });
+      loopVideos.forEach((v) => vio.observe(v));
+    } else {
+      loopVideos.forEach(playSafe);
+    }
+  }
+
+  /* Magnetic buttons ----------------------------------------------------- */
+  /* A button leans toward the cursor when it is near, then springs back. The rule for making this
+     feel good rather than gimmicky is that the pull must be small and it must only apply while the
+     pointer is genuinely close -- a button that lunges from across the page reads as a bug.
+     The same distance is written to --pull as 0..1 so CSS can lift the shadow in step with the
+     lean, which is what makes it read as depth instead of a skew. */
+  const magnets = $$('.btn, .hero-ctas a, .tile-ctas a, .btn-sm');
+  if (magnets.length && !reduce && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    const MAX_PULL = 7;      // px the button travels at full attraction
+    const REACH = 90;        // px from the button edge where the pull begins
+    magnets.forEach((el) => {
+      let raf = 0;
+      let tx = 0, ty = 0;
+      const apply = () => {
+        raf = 0;
+        el.style.setProperty('--pull-x', `${tx.toFixed(2)}px`);
+        el.style.setProperty('--pull-y', `${ty.toFixed(2)}px`);
+        const mag = Math.min(1, Math.sqrt(tx * tx + ty * ty) / MAX_PULL);
+        el.style.setProperty('--pull', mag.toFixed(3));
+      };
+      el.addEventListener('pointermove', (e) => {
+        const r = el.getBoundingClientRect();
+        const cx = r.left + r.width / 2;
+        const cy = r.top + r.height / 2;
+        const dx = e.clientX - cx;
+        const dy = e.clientY - cy;
+        // Distance from the rectangle, not the centre, so wide buttons are not sticky at their ends.
+        const ox = Math.max(0, Math.abs(dx) - r.width / 2);
+        const oy = Math.max(0, Math.abs(dy) - r.height / 2);
+        const out = Math.sqrt(ox * ox + oy * oy);
+        if (out > REACH) { tx = 0; ty = 0; }
+        else {
+          const strength = 1 - out / REACH;
+          tx = (dx / (r.width / 2)) * MAX_PULL * strength;
+          ty = (dy / (r.height / 2)) * MAX_PULL * strength;
+        }
+        if (!raf) raf = requestAnimationFrame(apply);
+      }, { passive: true });
+      const release = () => {
+        tx = 0; ty = 0;
+        if (!raf) raf = requestAnimationFrame(apply);
+      };
+      el.addEventListener('pointerleave', release);
+      el.addEventListener('blur', release);
+    });
   }
 
   /* Cursor spotlight ----------------------------------------------------- */
@@ -268,21 +402,66 @@
   const scene = $('.orbit-scene');
   const skyLayer = $('.stage-sky');
   const stageCanvas = $('#stage-canvas');
-  if (stageCanvas && stage && window.ParticleField) {
-    window.ParticleField(stageCanvas, {
-      count: window.innerWidth <= 734 ? 24 : 52,
-      colors: ['#ffffff', '#e8f3ff', '#c7e0f6'],
-      dotOpacity: .8,
-      minRadius: .6,
-      maxRadius: 1.8,
-      lineColor: 'rgba(255, 255, 255, 1)',
-      lineOpacity: .05,
-      linkDistance: 100,
-      speed: .12,
-      glow: 'rgba(255, 255, 255, .07)',
-      pointerEl: stage,
-      isPaused: () => stage.classList.contains('is-paused'),
-    });
+  /* The stage canvas is owned by stage3d.js when WebGL and motion are both available, and by the
+     original 2D particle field otherwise. Order matters: a canvas can only ever hand out one
+     context type, so the 2D field must never be created first -- doing so would permanently deny
+     WebGL on this canvas. The 3D boot is therefore tried first, and the 2D field is the fallback
+     that runs only once the engine has definitively declined. */
+  let stage3d = null;
+  let stage2d = null;
+  if (stageCanvas && stage) {
+    const start2d = () => {
+      if (stage2d || stage3d || !window.ParticleField) return;
+      stage2d = window.ParticleField(stageCanvas, {
+        count: window.innerWidth <= 734 ? 24 : 52,
+        colors: ['#ffffff', '#e8f3ff', '#c7e0f6'],
+        dotOpacity: .8,
+        minRadius: .6,
+        maxRadius: 1.8,
+        lineColor: 'rgba(255, 255, 255, 1)',
+        lineOpacity: .05,
+        linkDistance: 100,
+        speed: .12,
+        glow: 'rgba(255, 255, 255, .07)',
+        pointerEl: stage,
+        isPaused: () => stage.classList.contains('is-paused'),
+      });
+    };
+    const canWebGL = (() => {
+      try {
+        const probe = document.createElement('canvas');
+        return !!(window.WebGLRenderingContext && (probe.getContext('webgl2') || probe.getContext('webgl')));
+      } catch (_) { return false; }
+    })();
+    if (!canWebGL) {
+      start2d();
+    } else {
+      /* stage3d-boot.js is a module and app.js is classic. Both are deferred, but a module waits on
+         its own dependency graph, so on a cold cache the module can land after this runs. Wait for
+         its ready event, and give up to the 2D field if it never arrives -- a hero that stays empty
+         because of a script-ordering race is worse than one without WebGL. */
+      let settled = false;
+      const use3d = () => {
+        if (settled) return;
+        settled = true;
+        window.Stage3D(stageCanvas, { stage })
+          .then((instance) => {
+            if (!instance) { start2d(); return; }
+            stage3d = instance;
+            stage.classList.add('has-3d');
+          })
+          .catch(() => start2d());
+      };
+      if (window.Stage3D) {
+        use3d();
+      } else {
+        window.addEventListener('stage3d:ready', use3d, { once: true });
+        // If the module never loads (blocked, 404, syntax error), the stage still gets its dots.
+        setTimeout(() => {
+          if (!settled) { settled = true; start2d(); }
+        }, 2000);
+      }
+    }
   }
   if (stage && scene && !reduce && window.innerWidth > 734 && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
     let tiltRaf;
@@ -635,6 +814,55 @@
       if (paddles[0]) paddles[0].disabled = x <= 4;
       if (paddles[1]) paddles[1].disabled = x >= max - 4;
     };
+
+    /* The arc: each card is turned and pushed back by its distance from the centre of the rail, so
+       the deck curves away like a fanned hand of cards.
+
+       Skipped under reduced motion and on touch, where the transform would fight a finger already
+       dragging the rail. Transforms are on the item, not on the scroller, so scroll-snap still
+       resolves against the card's real box.
+
+       While the pointer is over the rail the arc freezes. A card that keeps turning as the cursor
+       travels towards it moves out from under the click just before it lands -- the same failure
+       as a dimmed stat: the effect eating the interaction. Freezing costs nothing visually because
+       the card under the pointer is the one nearest centre, where the arc is already flat. */
+    const arcCards = $$('.rail-item', rail);
+    const arcOk = !reduce && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    let arcRaf = 0;
+    let arcFrozen = false;
+
+    const applyArc = () => {
+      arcRaf = 0;
+      if (!arcOk || arcFrozen || !arcCards.length) return;
+      const mid = rail.scrollLeft + rail.clientWidth / 2;
+      /* Reach is deliberately shorter than half the rail. Measuring d against the full rail width
+         spread the visible cards over only the middle ~74% of the range, so the outermost card
+         topped out at 5 degrees of turn -- measured, and genuinely below the threshold where an
+         eye reads a curve. It looked like a flat row because it was one in everything but intent.
+         0.45 puts the rail's visible edges at roughly +/-1 again, which is where the fan lives. */
+      const reach = rail.clientWidth * 0.45 || 1;
+      arcCards.forEach((card) => {
+        const c = card.offsetLeft + card.offsetWidth / 2;
+        // -1 at the left edge of the reach, 0 at centre, +1 at the right edge
+        const d = Math.max(-1, Math.min(1, (c - mid) / reach));
+        /* Depth is capped at 70px against a 1200px perspective, so the furthest card renders at
+           0.945 scale. That is the ceiling: past it the card's own body text would shrink enough
+           to cost a word of legibility, and no effect is allowed to do that. The turn and the rise
+           carry the shape; the setback only has to suggest it. */
+        card.style.setProperty('--arc-y', (Math.abs(d) * 22).toFixed(2));
+        card.style.setProperty('--arc-z', (-Math.abs(d) * 70).toFixed(2));
+        card.style.setProperty('--arc-ry', (d * 12).toFixed(2));
+      });
+    };
+    const queueArc = () => { if (!arcRaf) arcRaf = requestAnimationFrame(applyArc); };
+
+    if (arcOk) {
+      rail.addEventListener('scroll', queueArc, { passive: true });
+      window.addEventListener('resize', queueArc, { passive: true });
+      rail.addEventListener('pointerenter', () => { arcFrozen = true; }, { passive: true });
+      rail.addEventListener('pointerleave', () => { arcFrozen = false; queueArc(); }, { passive: true });
+      queueArc();
+    }
 
     if (railNav && paddles.length) {
       paddles.forEach((btn) => {

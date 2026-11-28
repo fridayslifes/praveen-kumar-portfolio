@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!-- @head:start -->
+  <title>Your Name — Portfolio</title>
+  <meta name="description" content="Portfolio of Your Name — projects, experience and what I build.">
+  <meta name="theme-color" content="#fbfbfd">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Your Name — Portfolio">
+  <meta property="og:description" content="Portfolio of Your Name — projects, experience and what I build.">
+  <meta property="og:image" content="assets/sky/cloudscape.jpg">
+  <meta property="og:url" content="">
+  <meta property="og:site_name" content="Your Name — Portfolio">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Your Name — Portfolio">
+  <meta name="twitter:description" content="Portfolio of Your Name — projects, experience and what I build.">
+  <meta name="twitter:image" content="assets/sky/cloudscape.jpg">
+    <!-- @head:end -->
+
+  <link id="favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%230057b8'/%3E%3Cstop offset='1' stop-color='%233f6be0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Ctext x='32' y='42' font-family='Helvetica,Arial,sans-serif' font-size='28' font-weight='700' fill='white' text-anchor='middle'%3EYN%3C/text%3E%3C/svg%3E">
+  <link rel="preload" as="image" href="assets/sky/cloudscape.jpg?v=3" fetchpriority="high">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Spectral:ital,wght@0,400;0,500;1,400&display=swap">
+  <link rel="stylesheet" href="css/base.css?v=58">
+  <link rel="stylesheet" href="css/sections.css?v=100">
+  <link rel="stylesheet" href="css/motion.css?v=3">
+  <script>
+    (() => {
+      document.documentElement.classList.add('js');
+      try {
+        const saved = localStorage.getItem('theme');
+        const theme = (saved === 'dark' || saved === 'light')
+          ? saved
+          : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', theme);
+      } catch (_) {}
+    })();
+  </script>
+  <script src="js/data.js?v=29" defer></script>
+  <script src="js/particles.js?v=3" defer></script>
+  <script type="module" src="js/stage3d-boot.js?v=2"></script>
+  <script src="js/render.js?v=23" defer></script>
+  <script src="js/github.js?v=2" defer></script>
+  <script src="js/badges.js?v=4" defer></script>
+  <script src="js/credential-floats.js?v=20" defer></script>
+  <script src="js/tearable.js?v=2" defer></script>
+  <script src="js/app.js?v=27" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <!-- Reading progress. A CSS scroll timeline, so it tracks the scrollbar exactly with no listener
+       and no layout read; the stylesheet hides it entirely where timelines are unsupported, because
+       a permanently full-width bar is worse than no bar. -->
+  <div class="scroll-progress" aria-hidden="true"></div>
+
+  <!-- The tearable paper gate. Hidden by default and only revealed by CSS when the gate's own
+       stylesheet is present, so the page can never be covered by a sheet no script will remove.
+       The canvas is aria-hidden because it is decoration; the skip button is NOT, and it is a real
+       child of the gate rather than a descendant of the hidden node — aria-hidden on an ancestor
+       hides every descendant, and aria-hidden="false" on a child cannot undo that, so nesting the
+       only escape inside it would have left a screen-reader user with no way through. -->
+  <div class="tear-gate" id="tear-gate">
+    <canvas class="tear-canvas" id="tear-canvas" aria-hidden="true"></canvas>
+    <button class="tear-skip" id="tear-skip" type="button">Open the portfolio<span class="tear-skip-key">Enter</span></button>
+  </div>
+  <noscript>
+    <style>.tear-gate { display: none !important; }</style>
+  </noscript>
+
+  <header class="nav" id="nav">
+    <div class="nav-inner">
+      <a class="brand" href="#top" aria-label="Back to top">
+        <span class="brand-mark" data-initials>YN</span>
+        <span class="brand-name" data-name>Your Name</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <ul>
+          <li><a href="#work" data-section="work">Work</a></li>
+          <li><a href="#experience" data-section="experience">Experience</a></li>
+          <li><a href="#skills" data-section="skills">Skills</a></li>
+          <li><a href="#about" data-section="about">About</a></li>
+          <li><a href="#contact" data-section="contact">Contact</a></li>
+        </ul>
+      </nav>
+      <div class="nav-actions">
+        <button class="theme-toggle hide-toggle" id="stickers-toggle" type="button" aria-pressed="true" aria-label="Stickers shown" title="Hide the stickers">
+          <svg class="hide-icon-eye" viewBox="0 0 24 24" aria-hidden="true" width="18" height="18">
+            <path d="M2.4 12S6 5.9 12 5.9 21.6 12 21.6 12 18 18.1 12 18.1 2.4 12 2.4 12Z"/><circle cx="12" cy="12" r="3.1"/>
+          </svg>
+          <svg class="hide-icon-eye-off" viewBox="0 0 24 24" aria-hidden="true" width="18" height="18">
+            <path d="M4 4.6 20 20.2M9.7 9.8A3.2 3.2 0 0 0 12 15.2c.9 0 1.7-.4 2.3-1.1"/><path d="M6.5 6.9C4 8.5 2.4 12 2.4 12s3.6 6.1 9.6 6.1c1.5 0 2.9-.3 4-.9M10.4 6c.5-.1 1-.1 1.6-.1 6 0 9.6 6.1 9.6 6.1s-1 1.8-2.8 3.3"/>
+          </svg>
+          <span class="roam-label">Stickers shown</span>
+        </button>
+        <button class="theme-toggle roam-toggle" id="roam-toggle" type="button" aria-pressed="true" aria-label="Stickers roaming" title="Dock the stickers into a list you can open">
+          <svg class="roam-icon-loop" viewBox="0 0 24 24" aria-hidden="true" width="18" height="18">
+            <path d="M20.5 12a8.5 8.5 0 1 1-2.6-6.1"/><path d="M20.8 4.4v4.2h-4.2"/>
+          </svg>
+          <svg class="roam-icon-list" viewBox="0 0 24 24" aria-hidden="true" width="18" height="18">
+            <path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.4" cy="6.5" r="1.3"/><circle cx="4.4" cy="12" r="1.3"/><circle cx="4.4" cy="17.5" r="1.3"/>
+          </svg>
+          <span class="roam-label">Stickers roaming</span>
+        </button>
+        <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Toggle dark/light mode" aria-pressed="false" title="Toggle theme">
+          <svg class="theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+          </svg>
+          <svg class="theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+          </svg>
+        </button>
+        <a class="btn btn-dark btn-sm" href="#contact">Let’s talk</a>
+        <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="menu" aria-label="Open menu">
+          <span class="bread bread-top"></span>
+          <span class="bread bread-bottom"></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="menu" id="menu" aria-label="Mobile" hidden>
+    <ul class="menu-list">
+      <li><a href="#work">Work</a></li>
+      <li><a href="#projects">Projects</a></li>
+      <li><a href="#experience">Experience</a></li>
+      <li><a href="#skills">Skills</a></li>
+      <li><a href="#about">About</a></li>
+      <li><a href="#contact">Contact</a></li>
+    </ul>
+  </nav>
+
+  <aside class="ribbon" id="ribbon" aria-label="Announcement" hidden></aside>
+
+  <main id="main" tabindex="-1">
+    <!-- @noscript:start -->
+    <noscript>
+      <div class="noscript-banner">
+        <div class="container">
+          <div class="noscript-card">
+            <header class="noscript-header">
+              <span class="noscript-badge">JavaScript Disabled · Static View</span>
+              <h1 class="noscript-name">Your Name</h1>
+              <p class="noscript-role">Your role · Your discipline · Your City, Your Country</p>
+            </header>
+            <div class="noscript-bio">
+              <p>One or two sentences on what you do and where. This is the static card a visitor sees when scripts never run, so it is written from data.js, not pasted into the HTML.</p>
+            </div>
+            <div class="noscript-section">
+              <h2 class="noscript-heading">Selected Work</h2>
+              <ul class="noscript-work-list">
+                <li><a href="case-study.html?id=project-one" class="noscript-work-link"><strong>Project One</strong> — A one-line summary of what it is for.</a></li>
+                <li><a href="case-study.html?id=project-two" class="noscript-work-link"><strong>Project Two</strong> — A one-line summary of what it is for.</a></li>
+                <li><a href="case-study.html?id=project-three" class="noscript-work-link"><strong>Project Three</strong> — A one-line summary of what it is for.</a></li>
+
+              </ul>
+            </div>
+            <div class="noscript-section">
+              <h2 class="noscript-heading">Contact &amp; Profiles</h2>
+              <div class="noscript-actions"><a class="btn btn-dark" href="mailto:you@example.com">Email you@example.com</a></div>
+              <ul class="noscript-socials">
+                <li><a href="https://github.com/your-handle" target="_blank" rel="noopener noreferrer">github.com/your-handle</a></li>
+                <li><a href="https://www.linkedin.com/in/your-handle" target="_blank" rel="noopener noreferrer">linkedin.com/in/your-handle</a></li>
+                <li><a href="https://x.com/your_handle" target="_blank" rel="noopener noreferrer">x.com/your_handle</a></li>
+                <li><a href="mailto:you@example.com">you@example.com</a></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </noscript>
+    <!-- @noscript:end -->
+
+
+    <section class="hero" id="top" aria-labelledby="hero-title">
+      <div class="hero-glow" aria-hidden="true"></div>
+      <div class="container hero-inner">
+        <p class="status-pill" id="hero-status"></p>
+        <h1 class="hero-title" id="hero-title"></h1>
+        <p class="hero-sub" id="hero-sub"></p>
+        <div class="hero-ctas" id="hero-ctas"></div>
+      </div>
+      <div class="container-wide">
+        <div class="hero-stage" id="hero-stage">
+          <div class="stage-sky" aria-hidden="true">
+            <div class="stage-photo"></div>
+            <div class="stage-sun"></div>
+            <div class="stage-haze"></div>
+            <div class="stage-grain"></div>
+          </div>
+          <canvas class="stage-canvas" id="stage-canvas" aria-hidden="true"></canvas>
+          <div class="orbit-scene">
+            <div class="orbit-aura" aria-hidden="true"></div>
+            <ul class="orbit-apps" id="hero-orbit" aria-label="Portfolio sections"></ul>
+            <div class="portrait" id="hero-portrait"></div>
+          </div>
+          <p class="stage-hint" aria-hidden="true"><span class="stage-hint-dot"></span>Hover to explore</p>
+          <div class="orbit-preview" id="orbit-preview" aria-hidden="true" data-accent="blue">
+            <div class="orbit-preview-media"><img id="orbit-preview-img" alt="" width="640" height="400"></div>
+            <div class="orbit-preview-body">
+              <p class="orbit-preview-tag" id="orbit-preview-tag"></p>
+              <p class="orbit-preview-line" id="orbit-preview-line"></p>
+            </div>
+          </div>
+          <button class="stage-toggle" id="orbit-toggle" type="button" aria-label="Pause hero animation" aria-pressed="false" aria-controls="hero-orbit">
+            <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="6" width="3.2" height="12" rx="1"/><rect x="13.8" y="6" width="3.2" height="12" rx="1"/></svg>
+            <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 6.2v11.6a.8.8 0 0 0 1.2.7l9.2-5.8a.8.8 0 0 0 0-1.4L9.7 5.5a.8.8 0 0 0-1.2.7Z"/></svg>
+          </button>
+        </div>
+        <p class="stage-credit">
+          <a href="https://commons.wikimedia.org/wiki/File:2021-10-05_13_32_05_Cumulonimbus_clouds_over_northern_Arizona,_viewed_from_an_airplane_heading_for_Los_Angeles_International_Airport.jpg" target="_blank" rel="noopener" title="Cropped and toned from the original photograph by Famartin">Clouds over Arizona · Famartin / CC BY-SA 4.0 · cropped</a>
+        </p>
+      </div>
+    </section>
+
+    <section class="stats" aria-label="Highlights">
+      <div class="container">
+        <ul class="stats-grid" id="stats"></ul>
+      </div>
+    </section>
+
+    <section class="process" id="process" aria-labelledby="process-title">
+      <div class="process-sticky" id="process-sticky">
+        <div class="container process-inner">
+          <div class="process-copy">
+            <p class="eyebrow process-eyebrow" id="process-eyebrow"></p>
+            <h2 class="sr-only" id="process-title">Process</h2>
+            <div class="process-steps" id="process-steps"></div>
+            <div class="process-foot" id="process-foot"></div>
+          </div>
+          <div class="process-stage">
+            <div class="process-glow" aria-hidden="true"></div>
+            <div class="process-frame" id="process-frame"></div>
+            <div class="process-final" id="process-final"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section work" id="work" aria-labelledby="work-title">
+      <div class="container section-head reveal" id="work-head"></div>
+      <div class="container-wide tiles" id="featured"></div>
+    </section>
+
+    <section class="section more" id="projects" aria-labelledby="projects-title">
+      <div class="container section-head reveal" id="projects-head"></div>
+      <div class="container projects-filters" id="projects-filters" role="group" aria-label="Filter projects by category"></div>
+      <div class="sr-only" role="status" aria-live="polite" id="filter-status"></div>
+      <ul class="rail" id="rail"></ul>
+      <div class="container rail-nav">
+        <button class="paddle" type="button" data-dir="-1" aria-label="Previous projects" aria-controls="rail">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 6-6 6 6 6"/></svg>
+        </button>
+        <button class="paddle" type="button" data-dir="1" aria-label="Next projects" aria-controls="rail">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- Sideways text: the one band on the page that moves perpendicular to the scroll. Decoration
+         that repeats a phrase, so it is aria-hidden and it disappears entirely under reduced motion
+         rather than sitting still as a clipped half-sentence. -->
+    <div class="scroll-marquee" aria-hidden="true">
+      <div class="scroll-marquee-track">
+        <span class="scroll-marquee-line">
+          <span>Data scientist</span><span class="sep">&#9670;</span>
+          <span>AI engineer</span><span class="sep">&#9670;</span>
+          <span>Pipelines that hold</span><span class="sep">&#9670;</span>
+          <span>Models that ship</span><span class="sep">&#9670;</span>
+        </span>
+        <span class="scroll-marquee-line">
+          <span>Data scientist</span><span class="sep">&#9670;</span>
+          <span>AI engineer</span><span class="sep">&#9670;</span>
+          <span>Pipelines that hold</span><span class="sep">&#9670;</span>
+          <span>Models that ship</span><span class="sep">&#9670;</span>
+        </span>
+      </div>
+    </div>
+
+    <section class="section oss" id="open-source" aria-labelledby="open-source-title" hidden>
+      <div class="container section-head reveal" id="open-source-head"></div>
+      <div class="container oss-layout">
+        <div class="oss-panel oss-profile reveal" id="oss-profile"></div>
+        <div class="oss-panel oss-activity reveal" id="oss-activity"></div>
+      </div>
+      <ul class="container oss-repos reveal" id="oss-repos"></ul>
+      <p class="sr-only" role="status" aria-live="polite" id="oss-status"></p>
+    </section>
+
+    <section class="section credentials" id="credentials" aria-labelledby="credentials-title" hidden>
+      <div class="container section-head reveal" id="credentials-head"></div>
+      <ul class="container badge-wall" id="badge-wall"></ul>
+      <div class="container badge-detail" id="badge-detail" role="region" aria-labelledby="badge-detail-title" hidden></div>
+      <p class="container badge-count" id="badge-count"></p>
+    </section>
+
+    <section class="section experience" id="experience" aria-labelledby="experience-title">
+      <div class="container exp-layout">
+        <div class="exp-intro reveal">
+          <div id="experience-head"></div>
+          <div class="segmented" id="exp-tabs" role="tablist" aria-label="Experience type" data-index="0">
+            <span class="segmented-thumb" aria-hidden="true"></span>
+            <button type="button" role="tab" id="tab-work" aria-selected="true" aria-controls="panel-work">Work</button>
+            <button type="button" role="tab" id="tab-edu" aria-selected="false" aria-controls="panel-edu" tabindex="-1">Education</button>
+          </div>
+          <div class="exp-resume" id="exp-resume"></div>
+        </div>
+        <div class="exp-panels">
+          <div role="tabpanel" id="panel-work" aria-labelledby="tab-work"><ul class="acc" id="exp-work"></ul></div>
+          <div role="tabpanel" id="panel-edu" aria-labelledby="tab-edu" hidden><ul class="acc" id="exp-edu"></ul></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section skills theme-dark" id="skills" aria-labelledby="skills-title">
+      <div class="container section-head reveal" id="skills-head"></div>
+      <div class="container bento" id="bento"></div>
+      <div class="container tools-line" id="tools-line"></div>
+    </section>
+
+    <section class="section about" id="about" aria-labelledby="about-title">
+      <div class="container">
+        <div id="about-head"></div>
+        <p class="scrub" id="about-statement"></p>
+        <div class="about-grid">
+          <figure class="portrait-card reveal" id="about-photo"></figure>
+          <div class="about-side reveal">
+            <dl class="facts" id="facts"></dl>
+            <div class="about-ctas" id="about-ctas"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section quotes" id="testimonials" aria-labelledby="testimonials-title">
+      <div class="container">
+        <div class="section-head center reveal" id="testimonials-head"></div>
+        <div class="quotes-stage" id="quotes"></div>
+        <div class="dotnav" id="dotnav">
+          <div class="dots" id="dots"></div>
+          <button class="play-toggle" id="quotes-toggle" type="button" aria-label="Pause testimonials">
+            <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="6" width="3.2" height="12" rx="1"/><rect x="13.8" y="6" width="3.2" height="12" rx="1"/></svg>
+            <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 6.2v11.6a.8.8 0 0 0 1.2.7l9.2-5.8a.8.8 0 0 0 0-1.4L9.7 5.5a.8.8 0 0 0-1.2.7Z"/></svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section class="section contact" id="contact" aria-labelledby="contact-title">
+      <div class="contact-glow" aria-hidden="true"></div>
+      <div class="container contact-inner reveal">
+        <p class="eyebrow" id="contact-eyebrow"></p>
+        <h2 class="contact-title" id="contact-title"></h2>
+        <p class="contact-sub" id="contact-sub"></p>
+        <div class="contact-ctas" id="contact-ctas"></div>
+        <ul class="socials" id="socials"></ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer" id="footer"></footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <!-- Credential chips that wander over the whole page and follow the scroll. Present on
+       every page; rendered from data.js, so an empty list leaves it out. -->
+  <!-- is-arriving holds every plate invisible until its turn, so the page paints with no stickers at all. -->
+  <div class="site-floats is-arriving" id="site-floats"></div>
+</body>
+</html>

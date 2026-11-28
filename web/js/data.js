@@ -15,6 +15,7 @@ window.PORTFOLIO = {
     description: "Portfolio of Praveen Kumar: M.Sc. Data Science at CHRIST University, Pune, with research and engineering internships at the India Meteorological Department and IntersectIQ.",
     image: "assets/sky/cloudscape.jpg",
     url: "",
+    themeColor: { "index": "#fbfbfd", "case-study": "#05070c" },
   },
 
   person: {
@@ -40,11 +41,21 @@ window.PORTFOLIO = {
     href: "#contact",
   },
 
+
+  // Managed by tools/promote-design.mjs: the words only the no-JS card needs. Lifted out of
+  // the HTML so promoting the design can never paste somebody else's name over yours.
+  static: {
+      "bio": "M.Sc. Data Science student at CHRIST University, Pune Lavasa, with research and engineering internships at the India Meteorological Department and IntersectIQ.",
+      "caseStudyNote": "This case study features interactive prototype walkthroughs, motion demos, and dynamic spec tabs that run with JavaScript enabled. You can still explore all project case studies or reach out directly below:"
+  },
+
   hero: {
     greeting: "Hi, I’m Praveen Kumar.",
-    lead: "I build",
-    rotating: ["models.", "analysis.", "answers."],
-    subtitle: "M.Sc. Data Science student in Pune, working research and engineering internships at the India Meteorological Department and IntersectIQ.",
+    // Each rotating entry is the whole line, so it has to stand as a sentence on its own — the
+    // verb belongs inside the entry, not in front of the slot. Keep them short: the box reserves
+    // the widest entry and cannot wrap, and 320px has ~280px to spare.
+    rotating: ["I build models.", "I analyze data.", "I ship answers."],
+    subtitle: "M.Sc. Data Science student in Pune, with research and engineering internships at the India Meteorological Department and IntersectIQ.",
     primary: { label: "View my work", href: "#work" },
     secondary: { label: "Get in touch", href: "#contact" },
     // Section shortcuts orbiting the portrait (like the iCloud sign-in animation).
@@ -375,7 +386,7 @@ window.PORTFOLIO = {
         number: "05",
         eyebrow: "Motion",
         title: "Visualizing data in flux.",
-        body: "Smooth interpolation between streaming tick intervals avoids jarring layout jumps and gives operators immediate intuitive sense of rate changes.",
+        body: "Smooth interpolation between streaming tick intervals avoids jarring layout jumps and gives operators an immediate, intuitive sense of rate changes.",
         time: "0.25s",
         steps: ["01 Ingest", "02 Interpolate", "03 Render"],
       },
@@ -572,7 +583,7 @@ window.PORTFOLIO = {
       period: "Aug 2025 — Aug 2027",
       accent: "blue",
       summary: "Academic focus: machine learning, MLOps, statistical modelling, time-series analysis and large-scale data systems.",
-      points: ["Coursework in machine learning, MLOps, statistical modelling, time-series analysis and large-scale data systems."],
+      points: [],
       tags: ["Expected Aug 2027"],
     },
     {
@@ -591,7 +602,7 @@ window.PORTFOLIO = {
       location: "Online",
       period: "Jan 2026",
       accent: "amber",
-      summary: "The credential also drifts over the site as a chip; see the Credentials band.",
+      summary: "Cloud Foundations coursework through AWS Academy.",
       points: [],
       tags: [],
     },
@@ -620,7 +631,7 @@ window.PORTFOLIO = {
   about: {
     // Factual, not voice. Rewrite this in your own words — it reads as you, and I will not guess
     // at what you care about.
-    statement: "M.Sc. Data Science student at *CHRIST University*, Pune Lavasa, working research and engineering internships at the *India Meteorological Department* and *IntersectIQ*. I like the part where an analysis has to survive being questioned by the people who will act on it.",
+    statement: "M.Sc. Data Science student at *CHRIST University*, Pune Lavasa, with research and engineering internships at the *India Meteorological Department* and *IntersectIQ*. I like the part where an analysis has to survive being questioned by the people who will act on it.",
     caption: "Pune, Maharashtra",
     facts: [
       { label: "Based in", value: "Pune, Maharashtra" },

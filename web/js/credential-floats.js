@@ -1,16 +1,16 @@
-/* Credential chips that wander over the whole site — every page, following the scroll because the
-   layer is fixed. They drift around the text instead of sitting on it, and they play catch-me-if-
-   you-can: reached for, a chip bolts -- a real burst, well above a drifting cursor -- and then it
-   tires into a jog so a hand that keeps going still lands on it; left alone, it comes back for the
-   pointer and circles just out of arm's reach. Once caught it rides along with the pointer, so a
-   click actually lands. Drag one and it stays where you put it; positions are kept for the rest of
-   the visit, so a chip you parked on the home page is still parked in the case study. A click either
-   opens the detail beside the chip (stickers) or hands off to the page that owns the detail (badges
-   with an href). Nothing here invents a credential: chips render from data.js, and an empty list
-   takes the whole layer out of the page. The page paints with no stickers at all and they arrive
-   one at a time; they keep their distance from each other and each owns a corner of the field; and
-   the nav switches let a visitor park them as a list or take the wall away, which stops the frame
-   loop rather than hiding it. */
+/* Credential chips that wander behind the whole site — every page, following the scroll because
+   the layer is fixed. Roaming is the default and it is background: the layer is painted under
+   every section at a fraction of its strength, it takes no pointer events and no tab stops, and
+   it never reacts to the cursor. It just drifts, steering around the text and keeping the six of
+   them spread over the page instead of piled in one gap. Docking them from the nav is the mode
+   where they become controls again: the layer comes forward, the chips are clickable and
+   draggable, and a click either opens the detail beside the chip (stickers) or hands off to the
+   page that owns the detail (badges with an href) — so nothing about a credential is only
+   reachable by chasing it. Dragged positions are kept for the rest of the visit, so a chip you
+   parked on the home page is still parked in the case study. Nothing here invents a credential:
+   chips render from data.js, and an empty list takes the whole layer out of the page. The page
+   paints with no stickers at all and they arrive one at a time; the nav switches let a visitor
+   park them as a list or take the wall away, which stops the frame loop rather than hiding it. */
 (() => {
   const D = window.PORTFOLIO || {};
   const layer = document.getElementById('site-floats');
@@ -71,21 +71,6 @@
   if (!shown) layer.classList.add('is-hidden');
   const STORE = 'credential-floats';
   const PAD = 10;
-  /* Catch-me-if-you-can. A chip has two moods and a gap between them, so it does not stutter on
-     the edge of one radius: reached for, it bolts; left alone, it comes back for the cursor and
-     holds just out of arm's reach. The bolt is a burst that bleeds off into a jog and costs
-     stamina, so the one that got away is still catchable a second later -- and the walk back is
-     what makes it a game rather than an escape. */
-  const FLEE_RADIUS = 160;
-  const FLEE_EXIT = 250;
-  const DASH_SPEED = 470;
-  const FLEE_SPEED = 150;
-  const DASH_TIRE = 2.6;
-  const STAMINA_MAX = 3;
-  const STAMINA_REST = 0.7;
-  const CATCH_SPEED = 175;
-  const TEASE = 118;
-  const FOLLOW_SPEED = 260;
   const DRIFT = 26;
   const DRAG_SLOP = 8;
   const SMOOTH = 5;
@@ -393,12 +378,6 @@
     }
   };
 
-  /* Cursor -------------------------------------------------------------- */
-  const cursor = { x: -9999, y: -9999, seen: 0 };
-  window.addEventListener('pointermove', (ev) => { cursor.x = ev.clientX; cursor.y = ev.clientY; cursor.seen = Date.now(); }, { passive: true });
-  /* Gone is gone: without this the chips keep coming to wherever the pointer last was. */
-  document.addEventListener('pointerleave', () => { cursor.seen = 0; }, { passive: true });
-
   const chips = entries.map((e, i) => {
     const el = document.createElement('button');
     el.type = 'button';
@@ -426,10 +405,10 @@
       vy: reduce ? 0 : Math.sin(angle) * DRIFT,
       rot: rand(-9, 9),
       vr: reduce ? 0 : rand(-4, 4),
-      biasX: 0, biasY: 0, nextBias: now0() + i * 90, slot: i,
-      dragging: false, caught: false, buried: false, clear: 0,
-      /* The game state: which mood it is in, the dash it is spending, and the stamina behind it. */
-      dash: 0, stamina: STAMINA_MAX, mood: 'chase',
+      /* The heading starts on the same random angle as the velocity, so the first frame drifts
+         instead of easing to a standstill while it waits for the first bias pass. */
+      biasX: Math.cos(angle), biasY: Math.sin(angle), nextBias: now0() + i * 90, slot: i,
+      dragging: false,
       homeX: NaN, homeY: NaN,
     };
   });
@@ -449,14 +428,6 @@
 
   const paint = (c) => {
     c.el.style.transform = `translate3d(${c.x.toFixed(2)}px, ${c.y.toFixed(2)}px, 0) rotate(${c.rot.toFixed(2)}deg)`;
-  };
-  /* Flickering at the edge of a text block looked worse than staying faded, so the flag only
-     clears after several clean frames. */
-  const setBuried = (c, on) => {
-    c.clear = on ? 0 : (c.clear || 0) + 1;
-    if (on) c.buried = true;
-    else if (c.buried && c.clear > 6) c.buried = false;
-    c.el.classList.toggle('is-buried', c.buried);
   };
   chips.forEach(paint);
 
@@ -537,18 +508,15 @@
     scheduleMeasure();
   };
 
-  /* Drag --------------------------------------------------------------- */
+  /* Drag ---------------------------------------------------------------
+     Docked only. Roaming, the layer is under the page and pointer-transparent, so none of this
+     can fire — which is the point: a background wall must not swallow a click meant for a link. */
   chips.forEach((c) => {
     let start = null;
     let travelled = 0;
-    /* Under the cursor the chip stops dodging and rides along with it. That is what makes the
-       click land: pointer and chip travel together instead of the chip slipping away. */
-    c.el.addEventListener('pointerenter', () => { if (!c.dragging) c.caught = true; });
-    c.el.addEventListener('pointerleave', () => { if (!c.dragging) c.caught = false; });
     c.el.addEventListener('pointerdown', (ev) => {
       if (ev.button > 0) return;
       c.dragging = true;
-      c.caught = true;
       travelled = 0;
       start = { x: ev.clientX, y: ev.clientY, cx: c.x, cy: c.y };
       c.el.classList.add('is-dragging');
@@ -584,7 +552,7 @@
       start = null;
     };
     c.el.addEventListener('pointerup', end);
-    c.el.addEventListener('pointercancel', () => { c.dragging = false; c.caught = false; c.el.classList.remove('is-dragging'); start = null; });
+    c.el.addEventListener('pointercancel', () => { c.dragging = false; c.el.classList.remove('is-dragging'); start = null; });
     c.el.addEventListener('click', (ev) => {
       /* Keyboard activation reaches click without a pointer sequence. */
       if (ev.detail === 0) openPop(c);
@@ -593,6 +561,14 @@
   });
 
   /* Motion ------------------------------------------------------------- */
+  /* Docked: the left edge, stacked by slot. The gap tightens when the list is taller than the
+     viewport, so a long wall of stickers still fits. */
+  const dockTarget = (c) => {
+    const { h } = bounds();
+    const room = h - navPad() - SIZE() - PAD * 2;
+    const gap = chips.length > 1 ? Math.min(DOCK_GAP, room / (chips.length - 1)) : DOCK_GAP;
+    return { x: PAD + 6, y: navPad() + 8 + c.slot * gap };
+  };
   let raf = 0;
   let last = 0;
   const step = (now) => {
@@ -607,86 +583,26 @@
     dt = Math.min(dt, 0.05);
     const { w, h } = bounds();
     const s = SIZE();
-    /* Held a while, not just moving: a visitor who stops to let a chip come to them is playing the
-       game, and a 900ms window ended it mid-invitation. */
-    const pointerLive = Date.now() - cursor.seen < 2600;
     const ease = Math.min(1, dt * SMOOTH);
     let settled = 0;
     chips.forEach((c) => {
       if (c.dragging) return;
       if (!roaming) {
-        /* Docked: slide to the left edge, stack 1..N, and level out. The gap tightens when the
-           list is taller than the viewport, so a long wall of stickers still fits. */
-        const room = h - navPad() - SIZE() - PAD * 2;
-        const gap = chips.length > 1 ? Math.min(DOCK_GAP, room / (chips.length - 1)) : DOCK_GAP;
-        const tx = PAD + 6;
-        const ty = navPad() + 8 + c.slot * gap;
+        const { x: tx, y: ty } = dockTarget(c);
         c.x += (tx - c.x) * Math.min(1, dt * 7);
         c.y += (ty - c.y) * Math.min(1, dt * 7);
         c.vx += (0 - c.vx) * ease; c.vy += (0 - c.vy) * ease;
         c.rot += (0 - c.rot) * ease;
-        setBuried(c, false);
         paint(c);
         if (Math.abs(c.x - tx) < 0.4 && Math.abs(c.y - ty) < 0.4) settled += 1;
         return;
       }
-      const cx = c.x + s / 2;
-      const cy = c.y + s / 2;
-      /* Unwatched, the heading is whatever opening is widest -- not the last random direction. */
-      if (!c.caught && !pointerLive && now >= c.nextBias) { buildOcc(); biasHeading(c, now); }
-      let tvx = c.vx;
-      let tvy = c.vy;
-      if (!c.caught && !pointerLive) { tvx = c.biasX * DRIFT; tvy = c.biasY * DRIFT; }
-      if (c.caught && pointerLive) {
-        /* Under a finger the game stops: no bolt, no come-on, and it breathes. */
-        c.mood = 'chase';
-        c.stamina = Math.min(STAMINA_MAX, c.stamina + dt * STAMINA_REST);
-        const dx = cursor.x - cx;
-        const dy = cursor.y - cy;
-        const d = Math.hypot(dx, dy);
-        if (d > 2) {
-          const speed = Math.min(FOLLOW_SPEED, d * 4);
-          tvx = (dx / d) * speed;
-          tvy = (dy / d) * speed;
-        } else { tvx = 0; tvy = 0; }
-      } else if (pointerLive) {
-        const dx = cx - cursor.x;
-        const dy = cy - cursor.y;
-        const d = Math.hypot(dx, dy) || 1;
-        /* Reaching in flips it to flee; only pulling back past FLEE_EXIT flips it back. Without
-           that gap a chip sitting on the radius would stutter between bolting and coming. */
-        if (d < FLEE_RADIUS || (d < FLEE_EXIT && c.mood === 'flee')) {
-          if (c.mood !== 'flee') {
-            c.mood = 'flee';
-            /* Fresh, it bolts; gassed, it only breaks into a jog. */
-            c.dash = DASH_SPEED * (0.45 + 0.55 * (c.stamina / STAMINA_MAX));
-            c.stamina = Math.max(0, c.stamina - 1);
-          }
-          /* The burst is the whole speed, not a fraction of it, and it decays toward the steady
-             dodge pace: panic is what you see, a second of chasing is still what catches it. */
-          c.dash = Math.max(FLEE_SPEED, c.dash - DASH_TIRE * 120 * dt);
-          tvx = (dx / d) * c.dash;
-          tvy = (dy / d) * c.dash;
-        } else {
-          c.mood = 'chase';
-          if (d > TEASE) {
-            /* It comes for the cursor, easing up as it closes so it arrives rather than collides. */
-            const speed = Math.min(CATCH_SPEED, Math.max(70, (d - TEASE) * 2.4));
-            tvx = -(dx / d) * speed;
-            tvy = -(dy / d) * speed;
-          } else {
-            /* Inside arm's reach it circles the pointer instead of landing on it -- that is the
-               part that reads as playing, and it keeps the text underneath readable. */
-            const orbit = CATCH_SPEED * 0.45;
-            tvx = (-dy / d) * orbit - (dx / d) * 30;
-            tvy = (dx / d) * orbit - (dy / d) * 30;
-          }
-        }
-        if (c.mood !== 'flee') c.stamina = Math.min(STAMINA_MAX, c.stamina + dt * STAMINA_REST);
-      } else {
-        c.mood = 'chase';
-        c.stamina = Math.min(STAMINA_MAX, c.stamina + dt * STAMINA_REST);
-      }
+      /* The heading is whatever opening is widest, re-picked on a slow clock. Nothing here reads
+         the cursor: the wall is background, and a background that reacts to the pointer is a
+         distraction under the very text the visitor is trying to read. */
+      if (now >= c.nextBias) { buildOcc(); biasHeading(c, now); }
+      let tvx = c.biasX * DRIFT;
+      let tvy = c.biasY * DRIFT;
       const out = scan(c, s);
       if (out.avoid) {
         /* Close in, the text wins outright: adding a push to an inward velocity only slows the
@@ -701,7 +617,7 @@
         else tvy += out.dir * ESCAPE_SPEED;
       }
       /* Then home, and only once it has strayed: inside a couple of cells of its own opening the
-         chip is free to play. The pull is what keeps six stickers spread over the whole page
+         chip is free to wander. The pull is what keeps six stickers spread over the whole page
          instead of settling into the single widest gap. */
       if (Number.isFinite(c.homeX)) {
         const hx = c.homeX - c.x;
@@ -714,12 +630,9 @@
         }
       }
       /* Ease toward the heading instead of assigning it: an instant sign flip is exactly the
-         "jiggy" the wander used to have. A bolt is the exception -- at the wander's easing rate a
-         dash spends half a second getting up to speed, which is the sluggishness this whole change
-         is here to remove. It still eases back out, so it never snaps. */
-      const rate = c.mood === 'flee' ? Math.min(1, dt * 14) : ease;
-      c.vx += (tvx - c.vx) * rate;
-      c.vy += (tvy - c.vy) * rate;
+         "jiggy" the wander used to have. */
+      c.vx += (tvx - c.vx) * ease;
+      c.vy += (tvy - c.vy) * ease;
       c.x += c.vx * dt;
       c.y += c.vy * dt;
       c.rot += c.vr * dt;
@@ -728,7 +641,6 @@
       if (c.y <= navPad()) { c.y = navPad(); c.vy = Math.abs(c.vy); }
       else if (c.y >= h - s - PAD) { c.y = h - s - PAD; c.vy = -Math.abs(c.vy); }
       if (Math.abs(c.rot) > 14) c.rot = 14 * Math.sign(c.rot);
-      setBuried(c, out.on);
       paint(c);
       if (active === c) positionPop(c);
     });
@@ -750,7 +662,14 @@
   const reflow = () => {
     const { w, h } = bounds();
     const s = SIZE();
-    chips.forEach((c) => { c.x = clampX(c.x, w, s); c.y = clampY(c.y, h, s); paint(c); });
+    chips.forEach((c) => {
+      /* Reduced motion never runs the loop, so the dock has to be a snap: without this a
+         motion-reduced visitor who docks gets the scatter left sitting on top of the page. */
+      if (!roaming && reduce) { const t = dockTarget(c); c.x = t.x; c.y = t.y; c.rot = 0; }
+      c.x = clampX(c.x, w, s);
+      c.y = clampY(c.y, h, s);
+      paint(c);
+    });
     if (active) positionPop(active);
   };
 
@@ -769,22 +688,44 @@
   remeasure();
 
   /* Roaming switch ------------------------------------------------------
-     Lives in the nav beside the theme toggle. Off parks every chip as a numbered list down the
-     left edge and releases the frame loop entirely; on scatters them and resumes the wander. */
+     Lives in the nav beside the theme toggle. Roaming is the background wall: under the page,
+     pointer-transparent, out of the tab order and out of the accessibility tree, because a
+     control nobody can reach is worse than no control. Off parks every chip as a list down the
+     left edge, brings the layer forward and makes them controls again — that is where a
+     sticker's detail is read — and releases the frame loop once they have all landed. */
   const roamBtn = document.getElementById('roam-toggle');
   const startLoop = () => {
     if (reduce || raf || !shown) return;
     raf = requestAnimationFrame((t) => { last = t; step(t); });
   };
+  const ROAM_TITLE = 'Send the stickers back behind the page';
+  const DOCK_TITLE = 'Dock the stickers into a list you can open';
   const applyRoam = (remember) => {
     layer.classList.toggle('is-docked', !roaming);
+    /* The three gates move together: paint order in CSS, hit-testing in CSS, and the tab order
+       and accessibility tree here. Leaving any one of them behind gives either a chip that eats
+       a click meant for the page or a control a keyboard cannot reach. */
+    if (roaming) layer.setAttribute('aria-hidden', 'true');
+    else layer.removeAttribute('aria-hidden');
+    chips.forEach((c) => { c.el.tabIndex = roaming ? -1 : 0; });
     if (roamBtn) {
       roamBtn.setAttribute('aria-pressed', String(roaming));
+      const name = roaming ? 'Stickers roaming' : 'Stickers docked';
+      roamBtn.setAttribute('aria-label', name);
       const label = roamBtn.querySelector('.roam-label');
-      if (label) label.textContent = roaming ? 'Stickers roaming' : 'Stickers docked';
-      roamBtn.title = roaming ? 'Dock the stickers into a list' : 'Let the stickers roam again';
+      if (label) label.textContent = name;
+      roamBtn.title = roaming ? DOCK_TITLE : ROAM_TITLE;
     }
-    if (!roaming) { closePop(false); reshuffleSlots(); }
+    closePop(false);
+    if (roaming) {
+      /* Focus may be sitting on a chip that just left the tab order; hand it back to the switch
+         rather than leaving it on an element assistive tech can no longer see. */
+      const held = chips.find((c) => c.el === document.activeElement);
+      if (held) (roamBtn || document.body).focus?.({ preventScroll: true });
+    } else {
+      reshuffleSlots();
+      if (reduce) reflow();
+    }
     if (remember) {
       try { localStorage.setItem(ROAM_STORE, roaming ? 'on' : 'off'); } catch { /* choice just is not remembered */ }
     }
@@ -794,6 +735,8 @@
         const a = rand(0, Math.PI * 2);
         c.vx = reduce ? 0 : Math.cos(a) * DRIFT;
         c.vy = reduce ? 0 : Math.sin(a) * DRIFT;
+        c.biasX = Math.cos(a);
+        c.biasY = Math.sin(a);
         c.rot = rand(-9, 9);
       });
       scheduleMeasure();
@@ -831,7 +774,7 @@
     if (roamBtn) {
       roamBtn.disabled = !shown;
       if (!shown) roamBtn.title = 'Show the stickers to use this';
-      else roamBtn.title = roaming ? 'Dock the stickers into a list' : 'Let the stickers roam again';
+      else roamBtn.title = roaming ? DOCK_TITLE : ROAM_TITLE;
     }
     if (remember) {
       try { localStorage.setItem(VIS_STORE, shown ? 'on' : 'off'); } catch { /* choice just is not remembered */ }

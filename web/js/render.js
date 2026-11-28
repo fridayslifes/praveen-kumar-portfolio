@@ -26,7 +26,7 @@
   const accent = (a) => `var(--accent-${ACCENTS.includes(a) ? a : 'blue'})`;
   const accentChip = (a) => `var(--chip-accent-${ACCENTS.includes(a) ? a : 'blue'})`;
   // First letters of the first two words, skipping any word that opens with punctuation:
-  // "CHRIST (Deemed to be University)" was rendering as the initials "C(".
+  // an organisation whose second word opens with "(" was rendering as the initials "C(".
   const initialsOf = (s) => String(s || '?').split(/\s+/).map((w) => (w.match(/[\p{L}\p{N}]/u) || [])[0]).filter(Boolean).slice(0, 2).map((c) => c.toUpperCase()).join('') || '?';
   const chips = (items) => (items || []).length ? `<ul class="chips">${items.map((t) => `<li class="chip">${esc(t)}</li>`).join('')}</ul>` : '';
 
@@ -146,7 +146,10 @@
     const rot = words.length
       ? `<span class="rotator" aria-hidden="true">${words.map((w, i) => `<span class="rotator-word grad${i === 0 ? ' is-active' : ''}">${esc(w)}</span>`).join('')}</span><span class="sr-only">${esc(words[0])}</span>`
       : '';
-    $('#hero-title').innerHTML = `<span class="line">${rich(h.greeting || p.name)}</span>${h.lead || rot ? `<span class="line">${esc(h.lead || '')} ${rot}</span>` : ''}`;
+    // An empty lead must not leave a stray space before the rotator: the hero line turns into a
+    // grid under 734px, where a text run becomes its own row and a blank row shifts the phrase.
+    const lead = h.lead ? `${esc(h.lead)} ` : '';
+    $('#hero-title').innerHTML = `<span class="line">${rich(h.greeting || p.name)}</span>${lead || rot ? `<span class="line">${lead}${rot}</span>` : ''}`;
     $('#hero-sub').innerHTML = rich(h.subtitle);
     $('#hero-ctas').innerHTML = [
       h.primary && `<a class="btn btn-dark" ${linkAttrs(h.primary.href)}>${esc(h.primary.label)}</a>`,
@@ -241,7 +244,14 @@
       const wide = i === 0 || (i === list.length - 1 && (list.length - 1) % 2 === 1);
       const theme = t.theme === 'dark' ? ' theme-dark' : t.theme === 'cloud' ? ' tile-cloud' : '';
       const tone = ACCENTS.includes(t.accent) ? t.accent : 'blue';
-      const media = t.image
+      /* A video where one exists, the still otherwise. The still is the poster AND the fallback, so
+         the tile is never empty and a browser that refuses to decode the file still shows the work.
+         The source sits in data-src rather than src on purpose: with src present even preload="none"
+         fetches container metadata on some browsers, and a three-tile band should cost zero video
+         bytes until it is on screen. app.js promotes data-src to src inside its observer. */
+      const media = t.video
+        ? `<video class="tile-video" data-src="${esc(safeUrl(t.video))}" poster="${esc(safeUrl(t.image))}" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video><span class="sr-only">${esc(t.imageAlt || `${t.title} preview`)}</span>`
+        : t.image
         ? `<img src="${esc(safeUrl(t.image))}" alt="${esc(t.imageAlt || `${t.title} screenshot`)}" loading="lazy">`
         : `<div class="mock-body" aria-hidden="true"><span></span><span></span><span></span><span></span><small class="mock-label">Screenshot goes here</small></div><span class="sr-only">Placeholder screenshot for ${esc(t.title)}</span>`;
       const isCaseStudy = t.primary && (t.primary.label.toLowerCase().includes('case study') || (t.primary.href && t.primary.href.includes('case-study.html')));
@@ -315,7 +325,7 @@
   const accItems = (list, prefix) => list.map((e, i) => {
     const id = `${prefix}-${i}`;
     const open = i === 0;
-    return `<li class="acc-item${open ? ' is-open' : ''}">
+    return `<li class="acc-item${open ? ' is-open' : ''}" style="--i:${i}">
       <h3><button class="acc-trigger" type="button" id="${id}-btn" aria-expanded="${open}" aria-controls="${id}-panel">
         <span class="acc-logo" aria-hidden="true" style="--accent:${accent(e.accent)};--accent-chip:${accentChip(e.accent)}">${esc(initialsOf(e.company))}</span>
         <span class="acc-main"><span class="acc-title">${esc(e.role)}</span><span class="acc-sub">${esc([e.company, e.location].filter(Boolean).join(' · '))}</span></span>
@@ -441,7 +451,7 @@
     ].filter(([, items]) => items.length);
 
     $('#footer').innerHTML = `<div class="container">
-      <p class="footer-note">${esc((D.footer && D.footer.note) || `Designed and built by ${p.name || 'me'}. Built by ${p.name || 'me'}.`)}</p>
+      <p class="footer-note">${esc((D.footer && D.footer.note) || `Designed and built by ${p.name || 'me'}.`)}</p>
       <div class="footer-crumbs"><a class="brand-mark" href="#top" aria-label="Back to top">${esc(p.initials || initialsOf(p.name))}</a>${ICONS.chevronRight}<span>Portfolio</span></div>
       <div class="footer-cols">${cols.map(([title, items]) => `<div><h3>${title}</h3><ul>${items.join('')}</ul></div>`).join('')}</div>
       <div class="footer-legal"><p>Copyright © ${new Date().getFullYear()} ${esc(p.name)}. All rights reserved.</p><a href="#top">Back to top</a></div>

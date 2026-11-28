@@ -859,20 +859,30 @@ console.log('✅ 5.2 Noscript design system styles, token integrity, and WCAG AA
   win.renderPortfolio();
 
   const ctasHtml = contactCtas.innerHTML;
-  assert(ctasHtml.includes('id="copy-email-btn"'), 'Contact section must have #copy-email-btn');
-  assert(ctasHtml.includes(`data-copy-email="${PORTFOLIO.person.email}"`), 'Button must have data-copy-email attribute with person email');
-  assert(ctasHtml.includes('<span>Copy email</span>'), 'Button must have label <span>Copy email</span>');
-  console.log('✅ 5.3 Dedicated "Copy email" button rendered in Contact section with data-copy-email.');
+  if (PORTFOLIO.person.email) {
+    assert(ctasHtml.includes('id="copy-email-btn"'), 'Contact section must have #copy-email-btn');
+    assert(ctasHtml.includes(`data-copy-email="${PORTFOLIO.person.email}"`), 'Button must have data-copy-email attribute with person email');
+    assert(ctasHtml.includes('<span>Copy email</span>'), 'Button must have label <span>Copy email</span>');
+    console.log('✅ 5.3 Dedicated "Copy email" button rendered in Contact section with data-copy-email.');
+  } else {
+    // Nothing published means nothing to copy: the band must not offer a button for an address it
+    // does not show. Set person.email and the branch above takes over.
+    assert(!ctasHtml.includes('id="copy-email-btn"'), 'with person.email empty the contact band must not render a copy-email button');
+    console.log('✅ 5.3 No email published, so the contact band renders no copy-email button.');
+  }
 }
 
 // 5.4 One-Click Copy Handling, Clipboard Writing, Toast Trigger, and Button Text Toggle in app.js
 {
   const toastEl = createElement('div', { id: 'toast', class: 'toast' });
+  // The button copies its own data-copy-email value, so this suite supplies its own address: the
+  // behaviour under test is the copy, not the site's contact details, and a skeleton publishes none.
+  const COPY_TARGET = 'someone@example.com';
   const copyBtn = createElement('button', {
     id: 'copy-email-btn',
     class: 'btn btn-outline',
     type: 'button',
-    'data-copy-email': PORTFOLIO.person.email
+    'data-copy-email': COPY_TARGET
   });
   const span = createElement('span');
   span.textContent = 'Copy email';
@@ -969,7 +979,7 @@ console.log('✅ 5.2 Noscript design system styles, token integrity, and WCAG AA
   setImmediate(() => {
     assert.strictEqual(
       clipboardWrittenText,
-      PORTFOLIO.person.email,
+      COPY_TARGET,
       'Clipboard writeText must be called with the target email'
     );
     assert.strictEqual(

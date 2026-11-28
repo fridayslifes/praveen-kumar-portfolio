@@ -150,6 +150,10 @@ function createTestEnvironment(customProjects = null) {
       getBoundingClientRect() {
         return { width: 300, height: 200, top: 0, left: 0, right: 300, bottom: 200 };
       },
+      // A browser detaches this; the mock has no tree, so it only records the call. renderHero
+      // removes the status pill when person.availability is empty, which is the skeleton's case.
+      isRemoved: false,
+      remove() { this.isRemoved = true; },
       classList: {
         add(...cls) { cls.forEach((c) => classListSet.add(c)); },
         remove(...cls) { cls.forEach((c) => classListSet.delete(c)); },

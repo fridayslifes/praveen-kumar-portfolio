@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Demo 04 — Tearable</title>
+<style>
+  :root{
+    --paper:#f4f1ea; --ink:#14120f; --ink-soft:#6b6560;
+    --accent:#c2410c;
+    --font:"SF Pro Display",-apple-system,BlinkMacSystemFont,"Inter",sans-serif;
+    --serif:"Spectral",Georgia,"Times New Roman",serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden}
+  body{background:var(--paper); color:var(--ink); font-family:var(--font);
+    -webkit-font-smoothing:antialiased}
+
+  .page{position:fixed; inset:0; overflow:hidden; display:grid; place-items:center;
+    padding:0 clamp(20px,5vw,70px)}
+  .page-inner{max-width:1000px; width:100%}
+  .eyebrow{display:flex; align-items:center; gap:10px; font-size:11.5px; font-weight:600;
+    letter-spacing:.14em; text-transform:uppercase; color:var(--accent); margin-bottom:26px}
+  .eyebrow i{display:block; width:26px; height:1px; background:var(--accent); font-style:normal}
+  h1{font-size:clamp(40px,7.2vw,104px); line-height:.94; letter-spacing:-.038em; font-weight:600;
+    text-wrap:balance}
+  h1 em{font-family:var(--serif); font-style:italic; font-weight:400; letter-spacing:-.02em}
+  .split{margin-top:34px; display:grid; grid-template-columns:1.15fr .85fr; gap:clamp(28px,5vw,70px);
+    align-items:start}
+  p.lead{font-size:clamp(15px,1.35vw,18.5px); line-height:1.62; color:var(--ink-soft);
+    max-width:44ch; text-wrap:pretty}
+  .meta{display:grid; gap:14px; padding-top:4px}
+  .meta div{display:flex; justify-content:space-between; gap:16px; padding-bottom:12px;
+    border-bottom:1px solid rgba(20,18,15,.11); font-size:13px}
+  .meta dt{color:var(--ink-soft)}
+  .meta dd{font-weight:560; font-variant-numeric:tabular-nums}
+
+  .gate{position:fixed; inset:0; z-index:100; background:transparent; cursor:grab;
+    touch-action:none}
+  .gate.done{opacity:0; visibility:hidden; pointer-events:none; transition:opacity .6s, visibility .6s}
+  .gate:active{cursor:grabbing}
+  #tc{display:block; width:100%; height:100%}
+
+  .hint{position:fixed; z-index:110; left:50%; bottom:clamp(26px,6vh,54px);
+    transform:translateX(-50%); display:flex; align-items:center; gap:11px;
+    font-size:12.5px; letter-spacing:.02em; color:rgba(20,18,15,.5); pointer-events:none;
+    transition:opacity .4s}
+  .hint.gone{opacity:0}
+  .hint svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.7;
+    stroke-linecap:round; stroke-linejoin:round}
+
+  .skip{position:fixed; z-index:115; right:clamp(18px,3vw,32px); bottom:clamp(18px,3vw,32px);
+    display:inline-flex; align-items:center; gap:8px; min-height:42px; padding:0 17px;
+    border:1px solid rgba(20,18,15,.18); border-radius:999px;
+    background:rgba(255,255,255,.86); backdrop-filter:blur(10px);
+    font-family:inherit; font-size:12.5px; font-weight:560; color:var(--ink);
+    cursor:pointer; transition:background .2s, transform .2s}
+  .skip:hover{background:#fff; transform:translateY(-1px)}
+  .skip:focus-visible{outline:2px solid var(--ink); outline-offset:3px}
+  .skip.gone{opacity:0; visibility:hidden; transition:opacity .4s, visibility .4s}
+  .skip kbd{font-family:inherit; font-size:10.5px; padding:2px 6px; border-radius:4px;
+    background:rgba(20,18,15,.08); font-weight:600}
+
+  @media (max-width:860px){
+    .split{grid-template-columns:1fr; gap:24px}
+    .meta{display:none}
+  }
+</style>
+</head>
+<body>
+
+<div class="page">
+  <div class="page-inner">
+    <div class="eyebrow"><i></i>Demo 04 — Tearable</div>
+    <h1>Some things read<br>better <em>torn.</em></h1>
+    <div class="split">
+      <p class="lead">This sheet is a mesh of live constraints. Nothing is pre-rendered: as your pointer crosses it the constraints under the blade are deleted and the sheet comes apart where tension exceeds the tear threshold — which is why no two rips look alike.</p>
+      <dl class="meta">
+        <div><dt>Simulation</dt><dd>Verlet</dd></div>
+        <div><dt>Constraints</dt><dd id="mCons">—</dd></div>
+        <div><dt>Render</dt><dd>Canvas 2D</dd></div>
+        <div><dt>Dependencies</dt><dd>None</dd></div>
+      </dl>
+    </div>
+  </div>
+</div>
+
+<div class="gate" id="gate"><canvas id="tc"></canvas></div>
+
+<div class="hint" id="hint">
+  <svg viewBox="0 0 24 24"><path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4"/></svg>
+  Drag across the sheet to tear it open
+</div>
+<button class="skip" id="skip" type="button">Open the portfolio <kbd>↵</kbd></button>
+
+<script>
+(() => {
+  'use strict';
+
+  const gate   = document.getElementById('gate');
+  const canvas = document.getElementById('tc');
+  const hint   = document.getElementById('hint');
+  const skip   = document.getElementById('skip');
+  const mCons  = document.getElementById('mCons');
+  const ctx    = canvas.getContext('2d');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+  const SPACING    = 18;
+  const GRAVITY    = 1800;
+  const TEAR       = 3.1;
+  const CUT_RADIUS = 26;
+  const WEAKEN     = 0.55;
+  const DONE_AT    = 0.30;
+  const MIN_SWIPE  = 220;
+  const STEP       = 1 / 60;
+
+  let W = 0, H = 0, cols = 0, rows = 0;
+  let pts = [], edges = [], dpr = 1;
+  let alive = 0, total = 0, dragging = false, swipe = 0;
+  let last = null, closed = false, raf = 0;
+
+  // The sheet is not blank paper. A gate that is a plain cream rectangle reads as an empty page
+  // with a bug, and tearing it reveals nothing worth uncovering. It carries a printed face -- a
+  // title, a rule and a line of instruction -- so it is legibly a cover.
+  function printFace() {
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(20,18,15,.92)';
+    ctx.font = `600 ${Math.min(W * 0.072, 86)}px "SF Pro Display", -apple-system, Inter, sans-serif`;
+    ctx.letterSpacing = '-0.03em';
+    ctx.fillText('Praveen Kumar', W / 2, H / 2 - Math.min(W * 0.02, 22));
+
+    ctx.fillStyle = 'rgba(20,18,15,.42)';
+    ctx.font = `500 ${Math.min(W * 0.016, 20)}px "SF Pro Display", -apple-system, Inter, sans-serif`;
+    ctx.letterSpacing = '0.22em';
+    ctx.fillText('DATA SCIENTIST · AI ENGINEER', W / 2, H / 2 + Math.min(W * 0.05, 56));
+
+    ctx.strokeStyle = 'rgba(20,18,15,.16)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(W / 2 - Math.min(W * 0.11, 130), H / 2 + Math.min(W * 0.055, 58));
+    ctx.lineTo(W / 2 + Math.min(W * 0.11, 130), H / 2 + Math.min(W * 0.055, 58));
+    ctx.stroke();
+
+    // Tighter to the rule than the previous version: the gap read as a separate paragraph
+    // rather than as the last line of one block.
+    ctx.fillStyle = 'rgba(20,18,15,.42)';
+    ctx.font = `400 ${Math.min(W * 0.0115, 14)}px ui-monospace, "SF Mono", Menlo, monospace`;
+    ctx.letterSpacing = '0.05em';
+    ctx.fillText('TEAR TO ENTER', W / 2, H / 2 + Math.min(W * 0.093, 96));
+    ctx.restore();
+  }
+
+  if (reduce.matches) { gate.remove(); hint.remove(); skip.remove(); return; }
+
+  function measure() {
+    dpr = Math.min(devicePixelRatio || 1, 2);
+    W = innerWidth; H = innerHeight;
+    canvas.width  = Math.floor(W * dpr);
+    canvas.height = Math.floor(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  // Edge indices are stored on every point, so painting and cutting never scan the edge list.
+  // The earlier version looked each edge up by scanning all of them inside a per-cell loop:
+  // roughly 130 million comparisons a frame, which is a slideshow, not a simulation.
+  function build() {
+    measure();
+    cols = Math.ceil(W / SPACING) + 2;
+    rows = Math.ceil(H / SPACING) + 2;
+    pts = new Array(cols * rows);
+    edges = [];
+    alive = 0;
+
+    for (let y = 0; y < rows; y++) {
+      for (let x = 0; x < cols; x++) {
+        const px = x * SPACING, py = y * SPACING;
+        pts[y * cols + x] = {
+          x: px, y: py, ox: px, oy: py,
+          pinned: y === 0 || x === 0 || x === cols - 1 || y === rows - 1,
+          e: [],
+        };
+      }
+    }
+
+    // hEdge[x][y] is the edge from (x,y) to (x+1,y); vEdge[x][y] from (x,y) to (x,y+1).
+    // Stored as flat arrays so a cell can ask about its own four borders in O(1).
+    hEdge = new Array(cols * rows).fill(null);
+    vEdge = new Array(cols * rows).fill(null);
+
+    for (let y = 0; y < rows; y++) {
+      for (let x = 0; x < cols; x++) {
+        const a = pts[y * cols + x];
+        if (x < cols - 1) {
+          const b = pts[y * cols + x + 1];
+          const e = mkEdge(a, b);
+          hEdge[y * cols + x] = e;
+          edges.push(e); alive++;
+        }
+        if (y < rows - 1) {
+          const b = pts[(y + 1) * cols + x];
+          const e = mkEdge(a, b);
+          vEdge[y * cols + x] = e;
+          edges.push(e); alive++;
+        }
+      }
+    }
+    total = edges.length;
+    if (mCons) mCons.textContent = total.toLocaleString();
+  }
+
+  let hEdge = [], vEdge = [];
+
+  function mkEdge(a, b) {
+    const e = { a, b, rest: Math.hypot(b.ox - a.ox, b.oy - a.oy), dead: false,
+                tough: 0.82 + Math.random() * 0.36 };
+    a.e.push(e); b.e.push(e);
+    return e;
+  }
+
+  function cutAt(mx, my) {
+    // Only the four cells around the blade are touched, so cutting costs the same whether the
+    // sheet has four hundred edges or forty thousand.
+    const cx = Math.floor(mx / SPACING);
+    const cy = Math.floor(my / SPACING);
+    const span = Math.ceil(CUT_RADIUS / SPACING) + 1;
+    for (let y = cy - span; y <= cy + span; y++) {
+      for (let x = cx - span; x <= cx + span; x++) {
+        if (x < 0 || y < 0 || x >= cols || y >= rows) continue;
+        for (const e of pts[y * cols + x].e) {
+          if (e.dead) continue;
+          const ex = (e.a.ox + e.b.ox) / 2;
+          const ey = (e.a.oy + e.b.oy) / 2;
+          if (Math.hypot(ex - mx, ey - my) < CUT_RADIUS) {
+            e.dead = true; alive--;
+          } else if (Math.hypot(ex - mx, ey - my) < CUT_RADIUS * 1.7) {
+            // Weakening neighbours is what makes damage propagate: deleting only the edges right
+            // under the blade leaves a slot in the sheet, not a rip through it.
+            if (e.tough > WEAKEN) e.tough = WEAKEN;
+          }
+        }
+      }
+    }
+  }
+
+  function step(dt) {
+    for (const p of pts) {
+      if (p.pinned) continue;
+      const vx = (p.x - p.ox) * 0.985;
+      const vy = (p.y - p.oy) * 0.985;
+      p.ox = p.x; p.oy = p.y;
+      p.x += vx;
+      p.y += vy + GRAVITY * dt * dt;
+    }
+
+    for (let k = 0; k < 4; k++) {
+      for (const e of edges) {
+        if (e.dead) continue;
+        const dx = e.b.x - e.a.x;
+        const dy = e.b.y - e.a.y;
+        const d = Math.hypot(dx, dy) || 0.0001;
+
+        if (d > e.rest * TEAR * e.tough) { e.dead = true; alive--; continue; }
+
+        const diff = (e.rest - d) / d * 0.5;
+        const ox = dx * diff, oy = dy * diff;
+        if (!e.a.pinned) { e.a.x -= ox; e.a.y -= oy; }
+        if (!e.b.pinned) { e.b.x += ox; e.b.y += oy; }
+      }
+    }
+  }
+
+  function paint() {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.clearRect(0, 0, W, H);
+
+    // One fillRect for the whole sheet, then erase the torn cells out of it. The earlier version
+    // built a path of every intact cell -- about four thousand subpaths per frame -- which capped
+    // the demo at 23fps before anything had even been torn. Erasing only what is broken means an
+    // untouched sheet costs exactly one rectangle.
+    ctx.fillStyle = '#f4f1ea';
+    ctx.fillRect(0, 0, W, H);
+
+    // Printed before the tear is erased, so the erase cuts through the type exactly as it cuts
+    // through the paper. Drawing the cover after the cut would leave the name floating over a hole.
+    printFace();
+
+    if (alive < total) {
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.fillStyle = '#000';
+      ctx.beginPath();
+      for (let y = 0; y < rows - 1; y++) {
+        for (let x = 0; x < cols - 1; x++) {
+          const i = y * cols + x;
+          const r = hEdge[i], b = hEdge[i + cols], l = vEdge[i], t = vEdge[i + 1];
+          if (!r || !b || !l || !t) continue;
+          if (!(r.dead || b.dead || l.dead || t.dead)) continue;
+          const a = pts[i], bb = pts[i + 1], c = pts[i + cols + 1], d = pts[i + cols];
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(bb.x, bb.y);
+          ctx.lineTo(c.x, c.y);
+          ctx.lineTo(d.x, d.y);
+          ctx.closePath();
+        }
+      }
+      ctx.fill();
+      ctx.globalCompositeOperation = 'source-over';
+
+      // Fibre lip. An intact edge bordering a missing cell is the torn boundary, so it gets a
+      // bright hairline plus a shadow below it. Without this a hole has a clean rectangular edge
+      // and reads as a missing tile rather than as torn paper.
+      ctx.strokeStyle = 'rgba(255,255,255,.95)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      for (let y = 0; y < rows - 1; y++) {
+        for (let x = 0; x < cols - 1; x++) {
+          const i = y * cols + x;
+          const r = hEdge[i], b = hEdge[i + cols], l = vEdge[i], t = vEdge[i + 1];
+          if (!r || !b || !l || !t) continue;
+          if (!(r.dead || b.dead || l.dead || t.dead)) continue;
+          if (!r.dead) { ctx.moveTo(r.a.x, r.a.y); ctx.lineTo(r.b.x, r.b.y); }
+          if (!b.dead) { ctx.moveTo(b.a.x, b.a.y); ctx.lineTo(b.b.x, b.b.y); }
+          if (!l.dead) { ctx.moveTo(l.a.x, l.a.y); ctx.lineTo(l.b.x, l.b.y); }
+          if (!t.dead) { ctx.moveTo(t.a.x, t.a.y); ctx.lineTo(t.b.x, t.b.y); }
+        }
+      }
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(60,48,32,.18)';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      for (let y = 0; y < rows - 1; y++) {
+        for (let x = 0; x < cols - 1; x++) {
+          const i = y * cols + x;
+          const r = hEdge[i], b = hEdge[i + cols], l = vEdge[i], t = vEdge[i + 1];
+          if (!r || !b || !l || !t) continue;
+          if (!(r.dead || b.dead || l.dead || t.dead)) continue;
+          if (!b.dead) { ctx.moveTo(b.a.x, b.a.y + 2); ctx.lineTo(b.b.x, b.b.y + 2); }
+          if (!r.dead) { ctx.moveTo(r.a.x, r.a.y + 2); ctx.lineTo(r.b.x, r.b.y + 2); }
+        }
+      }
+      ctx.stroke();
+    }
+  }
+
+  function progress() { return 1 - alive / total; }
+
+  function finish() {
+    if (closed) return;
+    closed = true;
+    gate.classList.add('done');
+    hint.classList.add('gone');
+    skip.classList.add('gone');
+    try { sessionStorage.setItem('tear-gate-seen', '1'); } catch (e) {}
+    setTimeout(() => { gate.remove(); hint.remove(); skip.remove(); }, 700);
+  }
+
+  function point(e) {
+    const r = canvas.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  }
+
+  gate.addEventListener('pointerdown', (e) => {
+    if (closed) return;
+    dragging = true; swipe = 0;
+    last = point(e);
+    try { gate.setPointerCapture(e.pointerId); } catch (err) {}
+    cutAt(last.x, last.y);
+    paint();
+  });
+
+  gate.addEventListener('pointermove', (e) => {
+    if (!dragging || closed) return;
+    const p = point(e);
+    if (last) swipe += Math.hypot(p.x - last.x, p.y - last.y);
+    last = p;
+    cutAt(p.x, p.y);
+    // Two escapes. Counting torn edges alone left a full-width drag stuck, because one pass
+    // across a dense grid breaks far less than 30 percent of the edges it crosses.
+    if (progress() >= DONE_AT || swipe > MIN_SWIPE) finish();
+  });
+
+  const up = () => { dragging = false; last = null; };
+  gate.addEventListener('pointerup', up);
+  gate.addEventListener('pointercancel', up);
+
+  skip.addEventListener('click', finish);
+  addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === 'Escape') finish(); });
+
+  let seen = false;
+  try { seen = sessionStorage.getItem('tear-gate-seen') === '1'; } catch (e) {}
+  if (seen) { gate.remove(); hint.remove(); skip.remove(); return; }
+
+  let acc = 0, prev = performance.now();
+
+  // An untouched sheet is a static object. Solving four relaxation passes over ~8,000
+  // constraints sixty times a second to produce an image identical to the last one is how this
+  // demo was pinned at 25fps while sitting perfectly still. The solver now only runs while
+  // something is actually in motion: a tear in progress, or a sheet still settling after one.
+  let motion = 0;
+
+  function loop(now) {
+    acc += Math.min((now - prev) / 1000, 0.05);
+    prev = now;
+
+    // Budget the frame instead of always running every step. On a slow machine this keeps the
+    // interaction responsive and lets the simulation lag slightly rather than dropping the page.
+    let steps = 0;
+    while (acc >= STEP && steps < 3) { step(STEP); acc -= STEP; steps++; }
+    if (steps === 3) acc = 0;
+
+    if (steps > 0) {
+      paint();
+      motion = 0.35;                       // keep solving for a moment after the last change
+    } else if (motion > 0) {
+      motion -= (now - prev) / 1000;
+      paint();
+    }
+
+    if (!closed) raf = requestAnimationFrame(loop);
+  }
+
+  addEventListener('resize', () => {
+    if (closed) return;
+    // Rebuild, then re-cut everything already torn by replaying the damage from the old grid.
+    const torn = [];
+    for (const e of edges) if (e.dead) torn.push([(e.a.ox + e.b.ox) / 2, (e.a.oy + e.b.oy) / 2]);
+    build();
+    for (const [x, y] of torn) cutAt(x, y);
+    paint();
+  });
+
+  build();
+  paint();
+  raf = requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

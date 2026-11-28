@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!-- @head:start -->
+  <title>Case Study — Your Name</title>
+  <meta name="description" content="Case study from the portfolio of Your Name.">
+  <meta name="theme-color" content="#05070c">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Case Study — Your Name">
+  <meta property="og:description" content="Case study from the portfolio of Your Name.">
+  <meta property="og:image" content="assets/work/project-one.jpg">
+  <meta property="og:url" content="">
+  <meta property="og:site_name" content="Your Name — Portfolio">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Case Study — Your Name">
+  <meta name="twitter:description" content="Case study from the portfolio of Your Name.">
+  <meta name="twitter:image" content="assets/work/project-one.jpg">
+    <!-- @head:end -->
+
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%230057b8'/%3E%3Cstop offset='1' stop-color='%233f6be0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Ctext x='32' y='42' font-family='Helvetica,Arial,sans-serif' font-size='28' font-weight='700' fill='white' text-anchor='middle'%3EYN%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Spectral:ital,wght@0,400;0,500;1,400&display=swap">
+  <link rel="stylesheet" href="css/base.css?v=55">
+  <link rel="stylesheet" href="css/sections.css?v=36">
+  <link rel="stylesheet" href="css/case-study.css?v=24">
+  <script>
+    (() => {
+      document.documentElement.classList.add('js');
+      try {
+        const saved = localStorage.getItem('theme');
+        const theme = (saved === 'dark' || saved === 'light')
+          ? saved
+          : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', theme);
+      } catch (_) {}
+    })();
+  </script>
+  <script src="js/data.js?v=29" defer></script>
+  <script src="js/particles.js?v=3" defer></script>
+  <script src="js/case-study.js?v=9" defer></script>
+  <script src="js/credential-floats.js?v=20" defer></script>
+</head>
+<body class="cs-page">
+  <a class="skip-link" href="#cs-main">Skip to content</a>
+
+  <header class="nav" id="nav">
+    <div class="nav-inner">
+      <a class="brand" href="index.html" aria-label="Back to portfolio">
+        <span class="brand-mark" data-initials>YN</span>
+        <span class="brand-name" data-name>Your Name</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <ul>
+          <li><a href="index.html#work">Work</a></li>
+          <li><a href="index.html#about">About</a></li>
+          <li><a href="index.html#contact">Contact</a></li>
+        </ul>
+      </nav>
+      <div class="nav-actions">
+        <button class="theme-toggle hide-toggle" id="stickers-toggle" type="button" aria-pressed="true" aria-label="Stickers shown" title="Hide the stickers">
+          <svg class="hide-icon-eye" viewBox="0 0 24 24" aria-hidden="true" width="18" height="18">
+            <path d="M2.4 12S6 5.9 12 5.9 21.6 12 21.6 12 18 18.1 12 18.1 2.4 12 2.4 12Z"/><circle cx="12" cy="12" r="3.1"/>
+          </svg>
+          <svg class="hide-icon-eye-off" viewBox="0 0 24 24" aria-hidden="true" width="18" height="18">
+            <path d="M4 4.6 20 20.2M9.7 9.8A3.2 3.2 0 0 0 12 15.2c.9 0 1.7-.4 2.3-1.1"/><path d="M6.5 6.9C4 8.5 2.4 12 2.4 12s3.6 6.1 9.6 6.1c1.5 0 2.9-.3 4-.9M10.4 6c.5-.1 1-.1 1.6-.1 6 0 9.6 6.1 9.6 6.1s-1 1.8-2.8 3.3"/>
+          </svg>
+          <span class="roam-label">Stickers shown</span>
+        </button>
+        <button class="theme-toggle roam-toggle" id="roam-toggle" type="button" aria-pressed="true" aria-label="Stickers roaming" title="Dock the stickers into a list you can open">
+          <svg class="roam-icon-loop" viewBox="0 0 24 24" aria-hidden="true" width="18" height="18">
+            <path d="M20.5 12a8.5 8.5 0 1 1-2.6-6.1"/><path d="M20.8 4.4v4.2h-4.2"/>
+          </svg>
+          <svg class="roam-icon-list" viewBox="0 0 24 24" aria-hidden="true" width="18" height="18">
+            <path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.4" cy="6.5" r="1.3"/><circle cx="4.4" cy="12" r="1.3"/><circle cx="4.4" cy="17.5" r="1.3"/>
+          </svg>
+          <span class="roam-label">Stickers roaming</span>
+        </button>
+        <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Toggle dark/light mode" aria-pressed="false" title="Toggle theme">
+          <svg class="theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+          </svg>
+          <svg class="theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+          </svg>
+        </button>
+        <a class="btn btn-dark btn-sm" href="index.html#contact">Let’s talk</a>
+      </div>
+    </div>
+  </header>
+
+  <nav class="cs-localnav" id="localnav" aria-label="Case study">
+    <div class="cs-local-inner">
+      <a class="cs-local-title" href="#overview">Project One <span>Case study</span></a>
+      <ul class="cs-local-links" id="cs-local-links">
+        <li><a href="#overview" data-nav="overview" aria-current="true">Overview</a></li>
+        <li><a href="#design" data-nav="design">Design</a></li>
+        <li><a href="#interface" data-nav="interface">Interface</a></li>
+        <li><a href="#impact" data-nav="impact">Impact</a></li>
+        <li><a href="#specs" data-nav="specs">Specs</a></li>
+      </ul>
+      <a class="btn btn-blue btn-sm cs-local-cta" href="#" data-placeholder>View live</a>
+      <span class="cs-nav-progress" aria-hidden="true"></span>
+    </div>
+  </nav>
+
+  <main id="cs-main" tabindex="-1">
+    <!-- @noscript:start -->
+    <noscript>
+      <div class="noscript-banner">
+        <div class="container">
+          <div class="noscript-card">
+            <header class="noscript-header">
+              <span class="noscript-badge">JavaScript Disabled · Static View</span>
+              <h1 class="noscript-name">Your Name — Case Study</h1>
+              <p class="noscript-role">Your role · Your discipline · Your City, Your Country</p>
+            </header>
+            <div class="noscript-bio">
+              <p>This case study animates with JavaScript enabled — walkthroughs, motion demos and the spec tabs. The list below is the same work, readable without any of it.</p>
+            </div>
+            <div class="noscript-section">
+              <h2 class="noscript-heading">Selected Case Studies</h2>
+              <ul class="noscript-work-list">
+                <li><a href="case-study.html?id=project-one" class="noscript-work-link"><strong>Project One</strong> — A one-line summary of what it is for.</a></li>
+                <li><a href="case-study.html?id=project-two" class="noscript-work-link"><strong>Project Two</strong> — A one-line summary of what it is for.</a></li>
+                <li><a href="case-study.html?id=project-three" class="noscript-work-link"><strong>Project Three</strong> — A one-line summary of what it is for.</a></li>
+                <li><a href="index.html" class="noscript-work-link">← Back to Portfolio Overview</a></li>
+              </ul>
+            </div>
+            <div class="noscript-section">
+              <h2 class="noscript-heading">Contact &amp; Profiles</h2>
+              <div class="noscript-actions"><a class="btn btn-dark" href="mailto:you@example.com">Email you@example.com</a></div>
+              <ul class="noscript-socials">
+                <li><a href="https://github.com/your-handle" target="_blank" rel="noopener noreferrer">github.com/your-handle</a></li>
+                <li><a href="https://www.linkedin.com/in/your-handle" target="_blank" rel="noopener noreferrer">linkedin.com/in/your-handle</a></li>
+                <li><a href="https://x.com/your_handle" target="_blank" rel="noopener noreferrer">x.com/your_handle</a></li>
+                <li><a href="mailto:you@example.com">you@example.com</a></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </noscript>
+    <!-- @noscript:end -->
+
+
+    <section class="cs-hero" id="overview" aria-labelledby="cs-title">
+      <canvas class="cs-hero-canvas" id="cs-hero-canvas" aria-hidden="true"></canvas>
+      <div class="cs-container">
+        <p class="eyebrow cs-hero-eyebrow"><span class="eyebrow-num" aria-hidden="true">01</span>Case study · 2026</p>
+        <h1 class="cs-hero-title" id="cs-title">Project <span class="grad">One</span>.</h1>
+        <p class="cs-hero-tag">A calmer surface for the work that matters.</p>
+        <p class="cs-hero-meta">Product design · 2026 · Lead designer · Team of 6</p>
+        <div class="cs-hero-ctas">
+          <a class="btn btn-blue" href="#" data-placeholder>View live</a>
+          <button class="btn btn-outline" type="button" data-film>
+            <svg class="cs-play" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.6v8.8L10 6z"/></svg>
+            Watch the film
+          </button>
+        </div>
+      </div>
+
+      <div class="cs-wide">
+        <div class="cs-hero-media reveal">
+          <div class="cs-frame cs-frame-hero">
+            <div class="cs-frame-bar"><i></i><i></i><i></i><span class="cs-frame-url">project-one.app</span><span class="cs-frame-pill">Preview</span></div>
+            <div class="cs-frame-body">
+              <aside class="cs-skel-side" aria-hidden="true">
+                <span class="cs-skel-logo"></span>
+                <span style="width:76%"></span>
+                <span style="width:58%"></span>
+                <span style="width:66%"></span>
+                <span style="width:48%"></span>
+              </aside>
+              <div class="cs-skel-main" aria-hidden="true">
+                <div class="cs-skel-bar"><span class="cs-skel-chip"></span><span class="cs-skel-dots"><i></i><i></i><i></i></span></div>
+                <div class="cs-skel-lead">
+                  <span class="cs-skel-line w64"></span>
+                  <span class="cs-skel-line w44 big"></span>
+                  <span class="cs-skel-line w36"></span>
+                </div>
+                <div class="cs-skel-cards"><span></span><span></span><span></span></div>
+                <div class="cs-skel-chart">
+                  <i style="--h:38%"></i><i style="--h:56%"></i><i style="--h:47%"></i><i style="--h:72%"></i><i style="--h:60%"></i><i style="--h:84%"></i><i style="--h:68%"></i><i style="--h:92%"></i>
+                </div>
+              </div>
+            </div>
+            <span class="cs-frame-tag">Hero visual · replace with your project</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="cs-container cs-highlights-head reveal">
+        <p class="cs-kicker">Get the highlights.</p>
+        <button class="cs-film-link" type="button" data-film>Watch the film
+          <svg class="cs-play" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.6v8.8L10 6z"/></svg>
+        </button>
+      </div>
+    </section>
+
+    <nav class="cs-pills-bar" id="cs-pills" aria-label="Highlights">
+      <div class="cs-container cs-pills">
+        <span class="cs-pills-label">Highlights</span>
+        <a class="cs-pill" href="#design" data-pill="design">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 13.9 9l5.6 2-5.6 2L12 18.5 10.1 13 4.5 11l5.6-2L12 3.5Z"/><path d="M19 3v3M17.5 4.5h3"/></svg>
+          The idea
+        </a>
+        <a class="cs-pill" href="#craft" data-pill="craft">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.5 8 12 13l9.5-5L12 3Z"/><path d="m2.5 16 9.5 5 9.5-5"/><path d="m2.5 12 9.5 5 9.5-5"/></svg>
+          The craft
+        </a>
+        <a class="cs-pill" href="#motion" data-pill="motion">
+          <svg class="fill" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6.4v11.2L18 12 9 6.4Z"/></svg>
+          In motion
+        </a>
+        <a class="cs-pill" href="#impact" data-pill="impact">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V11"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M21.5 20h-19"/></svg>
+          The result
+        </a>
+        <a class="cs-pill" href="#specs" data-pill="specs">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>
+          Specs
+        </a>
+        <span class="cs-pills-spacer"></span>
+        <button class="cs-pills-film" type="button" data-film>Watch the film</button>
+      </div>
+    </nav>
+
+    <section class="cs-chapter" id="design" aria-labelledby="design-title">
+      <div class="cs-container">
+        <header class="cs-chapter-head reveal">
+          <p class="eyebrow"><span class="eyebrow-num" aria-hidden="true">02</span>Design</p>
+          <h2 class="cs-chapter-title" id="design-title">Every detail, considered.</h2>
+          <p class="cs-lead">Placeholder copy: the brief, the constraints, and the one idea that shaped the product. Replace this paragraph with the story behind Project One.</p>
+        </header>
+
+        <figure class="cs-figure-wide reveal">
+          <div class="cs-frame cs-frame-single">
+            <div class="cs-frame-bar"><i></i><i></i><i></i><span class="cs-frame-url">project-one.app/explore</span></div>
+            <div class="cs-skel-wide" aria-hidden="true">
+              <div class="cs-skel-wide-hero"></div>
+              <div class="cs-skel-wide-row"><span></span><span></span><span></span></div>
+            </div>
+            <span class="cs-frame-tag">Exploration · replace</span>
+          </div>
+          <figcaption class="cs-caption">Early exploration — swap this frame for a real project image.</figcaption>
+        </figure>
+
+        <div class="cs-craft" id="craft">
+          <div class="cs-craft-copy reveal">
+            <p class="eyebrow"><span class="eyebrow-num" aria-hidden="true">03</span>Craft</p>
+            <h3 class="cs-subtitle">Built with care.</h3>
+            <p class="cs-body">A short paragraph about systems, typography and the small decisions that make the whole feel inevitable.</p>
+            <ul class="cs-points">
+              <li>A token-driven design system</li>
+              <li>Component-level accessibility</li>
+              <li>Motion with a single source of truth</li>
+            </ul>
+          </div>
+          <div class="cs-craft-media reveal">
+            <div class="cs-components" aria-hidden="true">
+              <div class="cs-comp"><span class="cs-comp-btn">Continue</span><small>Action</small></div>
+              <div class="cs-comp"><span class="cs-comp-card"></span><small>Card</small></div>
+              <div class="cs-comp"><span class="cs-comp-swatches"><i></i><i></i><i></i><i></i></span><small>Palette</small></div>
+            </div>
+            <p class="cs-caption">Component study — replace with your own.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cs-chapter" id="interface" aria-labelledby="interface-title">
+      <div class="cs-container">
+        <header class="cs-chapter-head reveal">
+          <p class="eyebrow"><span class="eyebrow-num" aria-hidden="true">04</span>Interface</p>
+          <h2 class="cs-chapter-title" id="interface-title">A surface that gets out of the way.</h2>
+        </header>
+
+        <div class="cs-split">
+          <div class="cs-split-copy reveal">
+            <p class="cs-body">The interface is a quiet frame for the work: one surface, one hierarchy, no noise. Placeholder copy — describe the structure, the decisions and the constraints.</p>
+            <a class="link-more cs-link" href="#" data-placeholder>Explore the system
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+            </a>
+            <div class="cs-stats">
+              <div class="cs-stat"><span class="cs-stat-value">42%</span><span class="cs-stat-label">Less time per task</span></div>
+              <div class="cs-stat"><span class="cs-stat-value">3×</span><span class="cs-stat-label">Faster handoff</span></div>
+              <div class="cs-stat"><span class="cs-stat-value">98</span><span class="cs-stat-label">Usability score</span></div>
+            </div>
+          </div>
+          <div class="cs-split-media reveal">
+            <div class="cs-frame cs-frame-phone">
+              <div class="cs-frame-bar"><i></i><i></i><i></i><span class="cs-frame-url">project-one.app</span></div>
+              <div class="cs-skel-phone" aria-hidden="true">
+                <span class="cs-skel-line w54"></span>
+                <span class="cs-skel-big"></span>
+                <span class="cs-skel-line w70"></span>
+                <span class="cs-skel-line w48"></span>
+                <span class="cs-skel-minirow"><i></i><i></i></span>
+              </div>
+              <span class="cs-frame-tag">Product screen · replace</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="cs-motion" id="motion">
+          <div class="cs-motion-copy reveal">
+            <p class="eyebrow"><span class="eyebrow-num" aria-hidden="true">05</span>Motion</p>
+            <h3 class="cs-subtitle">Transitions that explain themselves.</h3>
+            <p class="cs-body">One motion language, used everywhere. A placeholder paragraph about timing, easing and the moments where the interface should get out of the way.</p>
+          </div>
+          <div class="cs-motion-demo reveal">
+            <div class="cs-motion-top">
+              <span>Transition study</span>
+              <span class="cs-motion-controls">
+                <span class="cs-motion-time">0.42s</span>
+                <button class="cs-motion-toggle" type="button" aria-label="Pause motion study" aria-pressed="false">
+                  <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="6" width="3.2" height="12" rx="1"/><rect x="13.8" y="6" width="3.2" height="12" rx="1"/></svg>
+                  <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 6.2v11.6a.8.8 0 0 0 1.2.7l9.2-5.8a.8.8 0 0 0 0-1.4L9.7 5.5a.8.8 0 0 0-1.2.7Z"/></svg>
+                </button>
+              </span>
+            </div>
+            <div class="cs-motion-stage" aria-hidden="true">
+              <span class="cs-motion-rail"></span>
+              <span class="cs-motion-dot"></span>
+            </div>
+            <div class="cs-motion-steps"><span>01 Idle</span><span>02 Respond</span><span>03 Settle</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cs-impact" id="impact" aria-labelledby="impact-title">
+      <div class="cs-container">
+        <h2 id="impact-title" class="cs-visually-hidden">The result</h2>
+        <p class="eyebrow cs-center"><span class="eyebrow-num" aria-hidden="true">06</span>Impact</p>
+        <blockquote class="cs-quote">“The first tool our team opens in the morning.”</blockquote>
+        <p class="cs-attribution">Person Name · Title, Company</p>
+        <div class="cs-impact-stats">
+          <div class="cs-stat"><span class="cs-stat-value">42%</span><span class="cs-stat-label">Faster onboarding</span></div>
+          <div class="cs-stat"><span class="cs-stat-value">3×</span><span class="cs-stat-label">More daily active use</span></div>
+          <div class="cs-stat"><span class="cs-stat-value">98</span><span class="cs-stat-label">Usability score</span></div>
+        </div>
+        <a class="cs-impact-link" href="#specs">See the specs
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+        </a>
+      </div>
+    </section>
+
+    <section class="cs-chapter cs-specs" id="specs" aria-labelledby="specs-title">
+      <div class="cs-container">
+        <header class="cs-chapter-head reveal">
+          <p class="eyebrow"><span class="eyebrow-num" aria-hidden="true">07</span>Specs</p>
+          <h2 class="cs-chapter-title" id="specs-title">The details.</h2>
+        </header>
+
+        <dl class="cs-spec-grid reveal">
+          <div class="cs-spec"><dt>Role</dt><dd>Lead product designer</dd></div>
+          <div class="cs-spec"><dt>Timeline</dt><dd>2025 — 2026</dd></div>
+          <div class="cs-spec"><dt>Team</dt><dd>6 people</dd></div>
+          <div class="cs-spec"><dt>Platform</dt><dd>Web · iOS</dd></div>
+          <div class="cs-spec"><dt>Stack</dt><dd>React · TypeScript · Figma</dd></div>
+          <div class="cs-spec"><dt>Year</dt><dd>2026</dd></div>
+        </dl>
+
+        <div class="cs-next reveal">
+          <p class="eyebrow">Next project</p>
+          <a class="cs-next-card" href="index.html#projects">
+            <span class="cs-next-text"><strong>Project Two</strong><span>Web app · 2025</span></span>
+            <span class="cs-next-arrow" aria-hidden="true">↗</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section class="cs-end">
+      <div class="cs-container cs-end-inner reveal">
+        <p class="eyebrow cs-center">Fin</p>
+        <h2 class="cs-end-title">See it <span class="grad">live</span>.</h2>
+        <p class="cs-lead cs-center-text">The story ends at the product. Swap this skeleton for your real case study.</p>
+        <div class="cs-hero-ctas">
+          <a class="btn btn-blue" href="#" data-placeholder>View live</a>
+          <a class="btn btn-outline" href="index.html#work">Back to all work</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <p class="footer-note">Placeholder case study — replace the copy and visuals with Project One. <a href="index.html#contact">Get in touch</a>.</p>
+      <div class="footer-crumbs">
+        <a class="brand-mark" href="index.html" aria-label="Back to portfolio" data-initials>YN</a>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+        <span>Project One · Case study</span>
+      </div>
+      <div class="footer-legal">
+        <p>Copyright © 2026 Your Name. All rights reserved.</p>
+        <a href="index.html#work">Back to work</a>
+      </div>
+    </div>
+  </footer>
+
+  <dialog class="cs-dialog" id="film" aria-labelledby="film-title">
+    <div class="cs-dialog-stage">
+      <span class="cs-dialog-play" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M8.5 6.2v11.6a.8.8 0 0 0 1.2.7l9.2-5.8a.8.8 0 0 0 0-1.4L9.7 5.5a.8.8 0 0 0-1.2.7Z"/></svg>
+      </span>
+      <p class="cs-dialog-eyebrow">Project film</p>
+      <h2 id="film-title">A placeholder for your film.</h2>
+      <p>Replace this with a video of the product in motion.</p>
+      <div class="cs-dialog-timeline" aria-hidden="true"><span></span></div>
+      <form method="dialog"><button class="cs-dialog-close" type="submit" aria-label="Close film">Close ×</button></form>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <!-- Credential chips that wander over the whole page and follow the scroll. Present on
+       every page; rendered from data.js, so an empty list leaves it out. -->
+  <!-- is-arriving holds every plate invisible until its turn, so the page paints with no stickers at all. -->
+  <div class="site-floats is-arriving" id="site-floats"></div>
+</body>
+</html>
