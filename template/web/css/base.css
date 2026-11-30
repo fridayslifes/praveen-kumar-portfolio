@@ -1794,6 +1794,14 @@ html:not(.js) .theme-toggle { display: none; }
 .noscript-actions {
   margin: 0.75rem 0 1.25rem;
 }
+/* The fallback email button carries the whole address and .btn is nowrap, so on a 390px phone it was
+   a 413px button on a 390px screen. Let the address break rather than run off the edge. */
+.noscript-actions .btn {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+  text-align: center;
+}
 .noscript-socials {
   list-style: none;
   padding: 0;
@@ -1803,6 +1811,7 @@ html:not(.js) .theme-toggle { display: none; }
   gap: 1.25rem;
 }
 .noscript-socials a {
+  overflow-wrap: anywhere;   /* a long address must wrap inside the card on a 320px phone */
   color: var(--link);
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -1883,7 +1892,10 @@ html:not(.js) .contact {
       radial-gradient(126% 108% at 50% 44%, rgba(8, 38, 68, 0) 52%, rgba(8, 38, 68, .16) 100%);
   }
   .orbit-bubble { --bubble-ring: 0 0 0 3px rgba(10, 36, 64, .32); }
-  .orbit-scene { position: static; inset: auto; display: grid; justify-items: center; gap: 28px; transform: none; }
+  /* Relative, not static: z-index does nothing on a static box, and without it the scene (z 2) fell
+     under the WebGL canvas (z 1) on phones, so the metal object painted over the portrait and the
+     Projects and Skills chips. No offsets, so the layout is identical to the static one. */
+  .orbit-scene { position: relative; inset: auto; display: grid; justify-items: center; gap: 28px; transform: none; }
   .orbit-aura, .stage-hint { display: none; }
   .portrait { position: relative; left: auto; top: auto; transform: none; width: 156px; order: -1; animation: none; }
   .portrait::before { bottom: -20%; height: 58%; }

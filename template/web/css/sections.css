@@ -779,6 +779,10 @@
    tokens, so the dark blocks need no twin; grid-column lets the note span the tile grid. */
 .quotes-note,
 .band-note {
+  /* The comment above promised this and the rule never had it: without it the note is placed in the
+     first column of the tile grid (#featured), so it sat against the left edge of the screen under
+     a centred heading. */
+  grid-column: 1 / -1;
   max-width: 62ch;
   margin: 0 auto;
   padding: 24px 0;

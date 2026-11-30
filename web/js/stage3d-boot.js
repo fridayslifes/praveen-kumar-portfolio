@@ -10,7 +10,10 @@
    actually asks for it.
 */
 
-import { bootStage3D } from './stage3d.js';
+/* The version on this import is the cache-buster for stage3d.js, which no <script> tag references
+   directly. Keep it equal to the stamp on this file's own tag in index.html and raise both
+   together; without it a returning visitor keeps whatever stage3d.js their browser cached. */
+import { bootStage3D } from './stage3d.js?v=3';
 
 window.Stage3D = bootStage3D;
 

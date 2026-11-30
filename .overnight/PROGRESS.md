@@ -348,11 +348,36 @@ like in the CSS comment either.
   seam pixels 49,392 -> 0; cleared pixels 738,998 (57%) -> 14,024 (1.1%); hole 244x69 px, same settled.
   Checked at 320/360/390/430/1440, light and dark: no overflow, text contrast 5.77-5.82:1 (pixels),
   touch swipe closes it, Escape/skip close it, Tab does not, no gate under reduced motion, hidden without JS.
-- NOT DONE - hero particle field (F2). Measured at 1440x900: the stage top is at 790px, so 17% of it
-  shows on first paint; the field only arrives at scrollY ~1000-1190 and dissolves at ~1160-1360, when
-  27-53% of the stage is still on screen and the nav covers its top 52px. The field is a few barely
-  visible dots, it has no cursor response, and it uses additive blending on a bright sky.
-  Plan: remap scroll progress to start when the stage is fully visible, world-space cursor push (demo 03),
-  two-tone mote that reads on both deep-blue sky and white cloud. No code for it has been written.
-- Gate at this point: `bash tests/run.sh` 9 passed / 0 failed; `node tools/make-template.mjs --check` clean.
+- DONE - hero particle field (F2), `template/web/js/stage3d.js`, promoted. Supersedes the "NOT DONE" entry
+  that stood here, including its "27-53% of the stage still on screen" figure, which was a rough reading.
+  Measured before, 1440x900, nav 52px, share of the stage visible below the nav when each phase finishes:
+  reveal 30% / dissolve 4% / scatter 0%. The breakup happened almost entirely off-screen.
+  After: scroll mapping is HOLD_AT 0.20, TRAVEL 0.45; across the 10-case matrix (320-1440, light and dark)
+  71-77% / 53-56% / 44-47%. `web-verify` asserts reveal >= 0.5, dissolve >= 0.5, scatter >= 0.4: 10/10 pass.
+  What it is now: a faint halo of glints hugging the sphere at rest; on scroll the metal turns into a
+  translucent iridescent film and breaks into glints that drift away; the pointer (only where
+  `(hover:hover) and (pointer:fine)`) opens a hole around the cursor, wider on press. Glints use NORMAL
+  blending in the object's own colours (additive vanished on pale cloud) and belong to the object.
+  A full-window dust layer was built, then removed: it read as dusting the card, not as part of the object.
+  Do not bring it back. `?v=` raised: stage3d.js now imported as `./stage3d.js?v=3` from `stage3d-boot.js`
+  (it had no stamp at all before, so a returning visitor could run a stale module against new CSS).
+- DONE - defects found by reviewing `web/` as a visitor, not by a test:
+  - phone: `.orbit-scene` was `position: static`, which disables z-index, so chips sat under the portrait;
+    now `position: relative; display: grid`, portrait and chips above the sphere.
+  - no-JS at 320-430: noscript buttons and social links overflowed; now wrap (`overflow-wrap: anywhere`).
+  - hero title: the surname could drop onto a line alone; `bindTail()` in `render.js` joins the last two
+    words (string-based: the test harness DOM has no `createTreeWalker`/`NodeFilter`, my first version used
+    them and 4 suites failed with `NodeFilter is not defined`; the code was wrong, not the tests).
+  - `.band-note` / `.quotes-note` empty-state note was stuck at the left edge of its grid (x=12-714); it now
+    spans the row and centres (x=348-1092 at 1440; 12-378 at 390).
+  - gate: while it is up the page behind is `inert` (so Tab cannot walk onto hidden links) and is released on
+    every exit: skip, Escape, finished tear, a frame that throws, init failure. `inert-check`: 10/10 paths.
+  - gate chip said "Enter" but only Escape closes the gate from anywhere (Enter only works once the button is
+    focused). Chip now says "Esc".
+- Not touched on purpose: the roaming credential stickers (a site-wide feature the owner built; one can sit
+  behind body text for a moment), the 27.5px name on the 320px gate, the full-page fixed WebGL scene and the
+  pinned stage.
+- Gate: `bash tests/run.sh` 9 passed / 0 failed; `node tools/make-template.mjs --check` clean.
 - No git in this sandbox: `?v=` stamps were raised by hand in `template/web/*.html` (promote's auto-bump needs git).
+  Current stamps: base.css v59, sections.css v101 (case-study: base v56, sections v37), tearable.js v3,
+  stage3d-boot.js v3, render.js v24.

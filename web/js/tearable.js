@@ -39,6 +39,8 @@
      - no-JS is handled in CSS with <noscript>, because a gate that cannot be dismissed without
        JavaScript is a blank website
      - the skip button lives outside the aria-hidden canvas so it stays focusable
+     - while the gate is up the rest of the page is inert (holdPage / releasePage), so focus and
+       screen readers cannot wander into a page the sheet is covering
      - if anything in here throws -- in init or in any frame -- the gate removes itself: decoration
        must never cost the page
 
@@ -748,6 +750,7 @@
     // The gate is applied by CSS before JS runs, so there is no flash of the page. JS removes it
     // only when it has decided to show; here it has, and the first frame is already painted, so
     // the sheet appears whole rather than being drawn onto a transparent canvas for a frame.
+    holdPage(gate);
     gate.classList.add('is-live');
     raf = requestAnimationFrame(frame);
 
@@ -770,7 +773,29 @@
     };
   }
 
+  /* While the gate is up, the page behind it is out of reach. Without this a keyboard user tabs
+     through links they cannot see (focus vanishes behind the sheet) and a screen reader reads a page
+     the sighted visitor has not been let into. `inert` removes both from the tab order and the
+     accessibility tree in one attribute, and nothing else about the gate changes.
+
+     It is only ever set at the moment the gate goes live, and released by dismiss(), which every
+     way out passes through: the skip button, Escape, a completed tear, a frame that throws, and
+     boot()'s catch. A gate that cannot be removed would be the one failure worse than no gate. */
+  var held = [];
+  function holdPage(gate) {
+    for (var el = document.body.firstElementChild; el; el = el.nextElementSibling) {
+      var tag = el.tagName;
+      if (el === gate || tag === 'SCRIPT' || tag === 'NOSCRIPT' || tag === 'STYLE' || el.hasAttribute('inert')) continue;
+      el.setAttribute('inert', '');
+      held.push(el);
+    }
+  }
+  function releasePage() {
+    while (held.length) held.pop().removeAttribute('inert');
+  }
+
   function dismiss(gate, seen) {
+    releasePage();
     if (seen) {
       try { sessionStorage.setItem(SEEN_KEY, '1'); } catch (_) { /* private mode, no matter */ }
       gate.classList.add('is-going');
@@ -787,6 +812,7 @@
       init();
     } catch (err) {
       // A broken gate must never mean a broken site.
+      releasePage();
       var gate = document.getElementById('tear-gate');
       if (gate && gate.parentNode) gate.parentNode.removeChild(gate);
       if (window.console && console.warn) console.warn('[tearable] disabled:', err);

@@ -24,8 +24,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Spectral:ital,wght@0,400;0,500;1,400&display=swap">
-  <link rel="stylesheet" href="css/base.css?v=58">
-  <link rel="stylesheet" href="css/sections.css?v=100">
+  <link rel="stylesheet" href="css/base.css?v=59">
+  <link rel="stylesheet" href="css/sections.css?v=101">
   <link rel="stylesheet" href="css/motion.css?v=3">
   <script>
     (() => {
@@ -41,12 +41,12 @@
   </script>
   <script src="js/data.js?v=29" defer></script>
   <script src="js/particles.js?v=3" defer></script>
-  <script type="module" src="js/stage3d-boot.js?v=2"></script>
-  <script src="js/render.js?v=23" defer></script>
+  <script type="module" src="js/stage3d-boot.js?v=3"></script>
+  <script src="js/render.js?v=24" defer></script>
   <script src="js/github.js?v=2" defer></script>
   <script src="js/badges.js?v=4" defer></script>
   <script src="js/credential-floats.js?v=20" defer></script>
-  <script src="js/tearable.js?v=2" defer></script>
+  <script src="js/tearable.js?v=3" defer></script>
   <script src="js/app.js?v=27" defer></script>
 </head>
 <body>
@@ -65,7 +65,7 @@
        only escape inside it would have left a screen-reader user with no way through. -->
   <div class="tear-gate" id="tear-gate">
     <canvas class="tear-canvas" id="tear-canvas" aria-hidden="true"></canvas>
-    <button class="tear-skip" id="tear-skip" type="button">Open the portfolio<span class="tear-skip-key">Enter</span></button>
+    <button class="tear-skip" id="tear-skip" type="button" aria-keyshortcuts="Escape">Open the portfolio<span class="tear-skip-key" aria-hidden="true">Esc</span></button>
   </div>
   <noscript>
     <style>.tear-gate { display: none !important; }</style>

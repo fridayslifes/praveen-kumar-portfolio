@@ -32,6 +32,13 @@
      - a missing/failed WebGL context leaves the existing 2D field in place rather than a blank box
      - the pause button that already exists pauses this too, through the same is-paused class
      - a hero that keeps a WebGL loop alive off-screen is a battery complaint, so it stops
+     - the pointer only exists where there is a real hovering pointer; a touch screen gets the scroll
+       choreography and nothing else, so a finger scrolling the page never stirs the hero
+     - the particles are glints in the object's own colours, composited normally rather than added,
+       because the stage is a photograph of pale cloud and light added to a pale ground cannot be
+       seen (the first field was additive, and at 1440 x 900 it was a few barely visible dots)
+     - the particles belong to the object: a halo hugging it, its skin when it breaks up, and
+       whatever the pointer lights nearby. Nothing is scattered across the card for its own sake.
 */
 
 // stage3d.js lives in web/js/, so the engine is one level up in web/vendor/three/. Written as a
@@ -314,21 +321,35 @@ export function createStage3D(canvas, options = {}) {
     uReveal:  { value: 0 },   // 0 = not yet there, 1 = fully arrived
     uBreak:   { value: 0 },   // how far the shell has flown apart
     uOpacity: { value: 0 },
-    uCool:    { value: new THREE.Color('#8ec5ff') },
-    uWarm:    { value: new THREE.Color('#c9a6ff') },
-    uHot:     { value: new THREE.Color('#ffe6c2') },
+    uAmbient: { value: 0 },   // how visible the halo is before the field has arrived
+    uMouse:   { value: new THREE.Vector3() },  // the pointer, in world space, on the object's own plane
+    uPointer: { value: 0 },   // 0 = pointer away (or none), 1 = over the stage
+    uPress:   { value: 0 },   // a click, decaying
+    uReach:   { value: 1 },   // world-space radius of the pointer's influence; set from the fit
+    uPush:    { value: 0 },   // world-space distance the nearest motes are moved; set from the fit
+    // The glints are made of the same stuff as the object, so they borrow its studio: the cool pane
+    // stage-left, the magenta strip stage-right, the warm softbox overhead.
+    uTintCool: { value: new THREE.Color('#86c8ff') },
+    uTintWarm: { value: new THREE.Color('#d9a2ff') },
+    uTintHot:  { value: new THREE.Color('#ffd9a0') },
   };
 
   const fieldMat = new THREE.ShaderMaterial({
     uniforms: pU,
     transparent: true,
     depthWrite: false,
-    blending: THREE.AdditiveBlending,
+    // Normal blending, not additive. Light added to a pale cloud saturates to white and the mote is
+    // gone; a glint that is composited over the picture keeps a visible edge on the cloud and still
+    // glows on the blue.
+    blending: THREE.NormalBlending,
     vertexShader: /* glsl */`
-      uniform float uTime, uPixel, uBreak;
+      uniform float uTime, uPixel, uBreak, uPointer, uPress, uReach, uPush;
+      uniform vec3 uMouse;
       attribute float aSeed, aSize, aShell;
       varying float vSeed;
       varying float vShine;
+      varying float vGlow;
+      varying float vReach;   // how far from the object's skin, in object radii
 
       void main(){
         vec3 p = position;
@@ -343,40 +364,73 @@ export function createStage3D(canvas, options = {}) {
            object's own shape stays readable while the room fills in behind it. */
         p *= 1.0 + uBreak * mix(0.35, 1.15, aShell);
 
-        vec4 mv = modelViewMatrix * vec4(p, 1.0);
+        /* The pointer parts the field. Done in world space, after the object's own rotation, so the
+           push stays under the cursor however the object is turned. The falloff is squared and
+           written as 1 - smoothstep(0, reach, d): smoothstep with its edges reversed is undefined
+           in GLSL, and a hard-edged sphere of influence reads as a bug rather than as a touch.
+
+           The push runs across the screen, not away from the cursor in 3D. Pushed radially, a mote
+           in front of the pointer's plane just moves toward the camera and stays under the cursor,
+           so the field looked untouched: the hole has to open sideways. Distance still counts in
+           3D, so motes far in front of or behind the plane feel less of it. */
+        vec4 wp = modelMatrix * vec4(p, 1.0);
+        vec3 d = wp.xyz - uMouse;
+        float dist = length(d);
+        float near = 1.0 - smoothstep(0.0, uReach, dist);
+        float force = near * near * uPush * (1.0 + uPress * 2.2) * uPointer;
+        vGlow = (1.0 - smoothstep(0.0, uReach * 1.4, dist)) * uPointer;
+        // The floor on the divisor keeps a mote exactly behind the cursor from flipping sides.
+        vec2 side = d.xy / max(length(d.xy), uReach * 0.25);
+        wp.xy += side * force;
+        wp.z  += sign(d.z) * force * 0.25;
+
+        vec4 mv = viewMatrix * wp;
         gl_Position = projectionMatrix * mv;
-        gl_PointSize = aSize * uPixel * (34.0 / -mv.z);
+        // Motes near the pointer swell a little, so a drag leaves a visible wake.
+        gl_PointSize = aSize * uPixel * (27.0 / -mv.z) * (1.0 + vGlow * 0.55);
 
         // Depth cue: points further back run dimmer, which is the only reason a flat scatter of
         // dots reads as a volume rather than as glitter.
         vShine = clamp(1.25 - (-mv.z - 5.0) * 0.055, 0.28, 1.0);
         vSeed  = aSeed;
+        vReach = length(position);
       }
     `,
     fragmentShader: /* glsl */`
-      uniform vec3 uCool, uWarm, uHot;
-      uniform float uOpacity, uReveal;
+      uniform vec3 uTintCool, uTintWarm, uTintHot;
+      uniform float uOpacity, uReveal, uAmbient;
       varying float vSeed;
       varying float vShine;
+      varying float vGlow;
+      varying float vReach;
 
       void main(){
-        vec2 d = gl_PointCoord - vec2(0.5);
-        float r = length(d);
-        if (r > 0.5) discard;
-        // A soft disc with a hot centre: a hard edge reads as a sprite, a feathered one as light.
-        float alpha = smoothstep(0.5, 0.06, r);
-        alpha *= 1.0 + smoothstep(0.34, 0.0, r) * 0.55;
+        float r = length(gl_PointCoord - vec2(0.5)) * 2.0;   // 0 at the centre, 1 at the sprite's edge
+        if (r > 1.0) discard;
 
-        vec3 col = mix(uCool, uWarm, smoothstep(0.0, 0.62, vSeed));
-        col = mix(col, uHot, smoothstep(0.74, 1.0, vSeed) * 0.8);
-        col = mix(col, vec3(1.0), vShine * 0.28);
+        /* A glint: a white-hot centre, a soft tinted body, and a faint cool edge. The tint is what
+           ties it to the object; the edge is what keeps it from vanishing on white cloud, where a
+           pale mote has nothing to be seen against. */
+        float body = 1.0 - smoothstep(0.34, 1.0, r);
+        float core = 1.0 - smoothstep(0.0, 0.46, r);
+        float edge = smoothstep(0.50, 0.86, r) * (1.0 - smoothstep(0.86, 1.0, r));
+        vec3 tint = mix(uTintCool, uTintWarm, smoothstep(0.0, 0.62, vSeed));
+        tint = mix(tint, uTintHot, smoothstep(0.74, 1.0, vSeed) * 0.9);
+        vec3 col = mix(tint, vec3(1.0), core);
+        col = mix(col, vec3(0.36, 0.43, 0.62), edge * 0.55);
 
-        /* The skin arrives first and the room answers a beat later, both gated by uReveal so
-           nothing is visible before the choreography asks for it. The per-point threshold is what
-           makes the arrival read as a tide rather than a fade. */
-        float gate = smoothstep(vSeed * 0.45, 1.0, uReveal);
+        /* Three things make a glint visible, and the strongest wins:
+             - the field arriving: the skin first, the room a beat later, so it reads as a tide
+             - the halo, the glints nearest the object, which are there before anything is scrolled
+               and thin out with distance, so the object looks like it is shedding light and not
+               like the card has been dusted
+             - the pointer, which lights whatever it is near */
+        float arrive = smoothstep(vSeed * 0.45, 1.0, uReveal);
+        float halo   = uAmbient * (1.0 - smoothstep(1.15, 2.0, vReach)) * step(1.1, vReach);
+        float gate = max(arrive, max(halo, vGlow));
 
-        gl_FragColor = vec4(col, alpha * gate * uOpacity * (0.30 + vShine * 0.55));
+        float a = body * gate * uOpacity * (0.45 + vShine * 0.55) * (1.0 + vGlow * 0.5);
+        gl_FragColor = vec4(col, clamp(a, 0.0, 1.0));
       }
     `,
   });
@@ -407,6 +461,11 @@ export function createStage3D(canvas, options = {}) {
     // The field geometry is written in RADIUS units (1.0 = the object's skin), so its world scale
     // is the radius times the same fit factor -- not the fit factor alone.
     field.scale.setScalar(RADIUS * s);
+    // The pointer's reach and push are fractions of the field's own radius, for the same reason the
+    // object is sized from the stage: a fixed world distance would be a fingertip on one screen and
+    // a fist on another.
+    pU.uReach.value = RADIUS * s * 0.75;
+    pU.uPush.value  = RADIUS * s * 0.30;
 
     /* Offset up and right, deliberately. A sphere sitting exactly behind a circular portrait is a
        donut: the portrait's own rim cuts the metal into an even ring and the eye reads a lens, not
@@ -439,10 +498,21 @@ export function createStage3D(canvas, options = {}) {
   if (ro) ro.observe(stage);
   else window.addEventListener('resize', resize, { passive: true });
 
-  /* ---- pointer --------------------------------------------------------- */
-  // Target values the render loop eases toward, so the camera never snaps.
+  /* ---- pointer ---------------------------------------------------------
+     Two things come from the pointer. The camera and object ease toward it (target/current), and
+     the field is parted by it (aim/pU.uMouse). Both exist only where there is a real hovering
+     pointer: on a touch screen there is nothing to hover with, and a finger that is scrolling the
+     page must not also be stirring the hero. */
   const target = { x: 0, y: 0 };
   const current = { x: 0, y: 0 };
+  const pointer = { x: 0, y: 0, active: false };   // client coordinates; re-projected every frame
+  const ndc = new THREE.Vector2();
+  const ray = new THREE.Raycaster();
+  const objectPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+  const hit = new THREE.Vector3();
+  const aim = new THREE.Vector3();
+  let presence = 0;   // eased 0 -> 1 while the pointer is over the stage
+  let press = 0;      // a click, decaying
   let stir = 0;
 
   if (hoverQuery.matches && stage) {
@@ -450,31 +520,23 @@ export function createStage3D(canvas, options = {}) {
       const r = stage.getBoundingClientRect();
       target.x = ((e.clientX - r.left) / r.width - 0.5) * 2;
       target.y = ((e.clientY - r.top) / r.height - 0.5) * 2;
+      pointer.x = e.clientX;
+      pointer.y = e.clientY;
+      pointer.active = true;
     }, { passive: true });
     stage.addEventListener('pointerleave', () => {
       target.x = 0;
       target.y = 0;
+      pointer.active = false;
     }, { passive: true });
-    // A press stirs the surface. The canvas cannot receive the event itself, but the stage around
-    // it can, and the object visibly answers a click.
-    stage.addEventListener('pointerdown', () => { stir = 1; }, { passive: true });
+    // A press stirs the surface and shoves the field. The canvas cannot receive the event itself,
+    // but the stage around it can, and the object visibly answers a click.
+    stage.addEventListener('pointerdown', () => { stir = 1; press = 1; }, { passive: true });
   }
 
-  /* ---- theme ----------------------------------------------------------- */
-  // The stage sits on the same pale cloud gradient in both themes, so the palette does not invert.
-  // What changes is strength: additive light on a bright ground needs more of it to register.
-  let isDark = false;
-  function readTheme() {
-    isDark = document.documentElement.getAttribute('data-theme') === 'dark'
-      || (!document.documentElement.getAttribute('data-theme')
-        && window.matchMedia('(prefers-color-scheme: dark)').matches);
-  }
-  readTheme();
-  const themeObserver = new MutationObserver(readTheme);
-  themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-  const themeQuery = window.matchMedia('(prefers-color-scheme: dark)');
-  const onThemeChange = () => readTheme();
-  if (themeQuery.addEventListener) themeQuery.addEventListener('change', onThemeChange);
+  /* The stage is a photograph and is the same in both themes, so nothing in here varies by theme.
+     (The additive field it replaced did, because light added to a pale ground has to be pushed
+     harder in one theme than the other. An ink mote reads the same on the same picture.) */
 
   /* ---- scroll ----------------------------------------------------------
      Read from the stage's own rect rather than window.scrollY so a pinned or transformed ancestor
@@ -483,12 +545,25 @@ export function createStage3D(canvas, options = {}) {
   let scrollTarget = 0;
   let scrollProgress = 0;
   let scrollRaf = 0;
+  /* Where the choreography sits on the page. This used to be -top / height: zero until the stage's
+     top edge reached the viewport top, and one when the whole stage had left. Measured at
+     1440 x 900, counting only the part of the stage below the 52 px nav, the field had finished
+     arriving with 30 % of the stage in view, the dissolve with 4 % and the scatter with none --
+     the breakup was real and nobody could see it.
+
+     Now the object holds while the stage scrolls into place (a top edge below HOLD_AT of the
+     viewport height means progress 0), and the whole breakup is spread over the next TRAVEL of the
+     stage's own height. Measured in a browser from 320 to 1440 wide, below the nav: the arrival is
+     done with 71-77 % of the stage in view, the dissolve with 53-56 %, the scatter with 44-47 %. */
+  const HOLD_AT = 0.20;
+  const TRAVEL = 0.45;
   function readScroll() {
     scrollRaf = 0;
     const r = stage.getBoundingClientRect();
-    // Progress over roughly one stage-height of travel: 0 while fully visible, 1 by the time the
-    // top edge reaches the viewport top.
-    scrollTarget = Math.min(1, Math.max(0, -r.top / Math.max(1, r.height)));
+    const vh = window.innerHeight || document.documentElement.clientHeight || 1;
+    const start = vh * HOLD_AT;
+    const span = start + Math.max(1, r.height) * TRAVEL;
+    scrollTarget = Math.min(1, Math.max(0, (start - r.top) / span));
   }
   function onScroll() {
     if (scrollRaf) return;
@@ -506,6 +581,7 @@ export function createStage3D(canvas, options = {}) {
   let last = 0;
   let intro = 0;     // 0 -> 1 once, on first paint
   let breakup = 0;   // eased scroll progress
+  let phase = { reveal: 0, dissolve: 0, scatter: 0 };   // the three stages of it, for state
 
   function frame(now) {
     if (!running) return;
@@ -526,6 +602,7 @@ export function createStage3D(canvas, options = {}) {
     scrollProgress += (scrollTarget - scrollProgress) * Math.min(1, dt * 4.2);
     breakup += (scrollProgress - breakup) * Math.min(1, dt * 3.4);
     stir *= 0.965;
+    press *= Math.exp(-dt * 3.2);
 
     U.uTime.value = elapsed;
     pU.uTime.value = elapsed;
@@ -539,9 +616,11 @@ export function createStage3D(canvas, options = {}) {
     const reveal   = smoothstep(0.32, 0.62, breakup);
     const dissolve = smoothstep(0.58, 0.88, breakup);
     const scatter  = smoothstep(0.82, 1.00, breakup);
+    phase = { reveal, dissolve, scatter };
 
     pU.uReveal.value  = reveal * intro;
-    pU.uOpacity.value = (isDark ? 0.95 : 0.72) * intro;
+    pU.uOpacity.value = 0.9 * intro;
+    pU.uAmbient.value = 0.6 * intro;    // the halo is there before anything is scrolled
     pU.uBreak.value   = scatter;
     U.uOpacity.value  = (1 - dissolve * 0.92) * intro;
     U.uFade.value     = dissolve;
@@ -564,6 +643,29 @@ export function createStage3D(canvas, options = {}) {
     camera.position.y = -current.y * 0.30 + Math.cos(drift * 0.8) * 0.12;
     camera.position.z = baseZ + breakup * (compact ? 1.1 : 1.9);
     camera.lookAt(0, 0, 0);
+    camera.updateMatrixWorld();
+
+    /* The pointer, projected through the camera as it is *this* frame onto the plane the object
+       sits on. It is re-projected every frame from the last client position, not only when the
+       pointer moves, so a page that scrolls under a still cursor still moves the push with it. The
+       canvas's own rect is used because the stage's layers are transformed by the scroll-linked
+       parallax, and the rect already includes that. */
+    if (pointer.active) {
+      const cr = canvas.getBoundingClientRect();
+      if (cr.width > 0 && cr.height > 0) {
+        ndc.set(((pointer.x - cr.left) / cr.width) * 2 - 1, -(((pointer.y - cr.top) / cr.height) * 2 - 1));
+        ray.setFromCamera(ndc, camera);
+        if (ray.ray.intersectPlane(objectPlane, hit)) {
+          // First contact snaps; after that the push follows with a little weight.
+          if (presence < 0.02) pU.uMouse.value.copy(hit);
+          aim.copy(hit);
+        }
+      }
+    }
+    presence += ((pointer.active ? 1 : 0) - presence) * Math.min(1, dt * 6);
+    pU.uMouse.value.lerp(aim, 1 - Math.exp(-dt * 8));
+    pU.uPointer.value = presence;
+    pU.uPress.value = press;
 
     renderer.render(scene, camera);
   }
@@ -607,12 +709,19 @@ export function createStage3D(canvas, options = {}) {
     stop,
     resize,
     get paused() { return isPaused(); },
+    // A read-only snapshot, so a test can check the choreography against the page without reaching
+    // into the loop. Plain numbers; nothing here can be written back.
+    get state() {
+      return {
+        scroll: scrollTarget, breakup, ...phase, presence, press,
+        mouse: { x: pU.uMouse.value.x, y: pU.uMouse.value.y, z: pU.uMouse.value.z },
+        running,
+      };
+    },
     destroy() {
       stop();
       if (ro) ro.disconnect();
       if (io) io.disconnect();
-      themeObserver.disconnect();
-      if (themeQuery.removeEventListener) themeQuery.removeEventListener('change', onThemeChange);
       window.removeEventListener('resize', onResize);
       geometry.dispose();
       fieldGeo.dispose();
