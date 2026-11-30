@@ -175,15 +175,23 @@
   pointer-events: none;
 }
 .mock img { position: absolute; inset: 30px 0 0; width: 100%; height: calc(100% - 30px); object-fit: cover; object-position: top; }
-
+/* A loop video sits exactly where the still did, so a tile with footage and a tile without are
+   geometrically identical -- the grid does not reflow depending on which projects have video. */
 .mock .tile-video {
   position: absolute; inset: 30px 0 0; width: 100%; height: calc(100% - 30px);
   object-fit: cover; object-position: top; display: block;
+  /* The poster is painted by the element itself, so an undecoded or blocked video still shows the
+     still rather than a black rectangle. */
   background: var(--mock-bg);
 }
 
 /* Project rail */
-.more { background: var(--bg-soft); }
+/* The tinted bands are veils, not walls. The credential chips roam behind the page (z-index -1),
+   so an opaque band would swallow them for a whole screen at a time; at 82% the band keeps its
+   colour — the canvas underneath is the same hue — and the wall reads through it as depth. The
+   plain declaration first is the fallback for a browser without color-mix: an opaque band is a
+   smaller loss than a band with no background at all. */
+.more { background: var(--bg-soft); background: color-mix(in srgb, var(--bg-soft) 82%, transparent); }
 .more .section-head { margin-bottom: 8px; }
 
 /* Project filters */
@@ -363,7 +371,7 @@
 .paddle svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 
 /* Open source */
-.oss { background: var(--bg-cloud); }
+.oss { background: var(--bg-cloud); background: color-mix(in srgb, var(--bg-cloud) 82%, transparent); }
 .oss-layout { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 12px; align-items: stretch; }
 .oss-panel {
   display: flex;
@@ -504,7 +512,7 @@
 .oss [data-lang="Vue"] { background: #2f9e72; }
 
 /* Credentials */
-.credentials { background: var(--bg); }
+.credentials { background: var(--bg); background: color-mix(in srgb, var(--bg) 82%, transparent); }
 .badge-wall { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 12px; }
 .badge-cell { display: flex; }
 .badge-card {
@@ -763,7 +771,7 @@
 .about-ctas { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 32px; }
 
 /* Testimonials */
-.quotes { background: var(--bg-soft); }
+.quotes { background: var(--bg-soft); background: color-mix(in srgb, var(--bg-soft) 82%, transparent); }
 .quotes-stage { display: grid; margin-top: 8px; }
 /* Paddles that scroll an empty rail are dead controls. */
 .more.is-no-work .rail-nav { display: none; }
@@ -771,6 +779,10 @@
    tokens, so the dark blocks need no twin; grid-column lets the note span the tile grid. */
 .quotes-note,
 .band-note {
+  /* The comment above promised this and the rule never had it: without it the note is placed in the
+     first column of the tile grid (#featured), so it sat against the left edge of the screen under
+     a centred heading. */
+  grid-column: 1 / -1;
   max-width: 62ch;
   margin: 0 auto;
   padding: 24px 0;
@@ -901,7 +913,7 @@
 .social svg.stroke { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
 /* Footer */
-.footer { background: var(--bg-soft); color: var(--muted); font-size: var(--fs-caption); line-height: 1.5; letter-spacing: -.01em; padding: 18px 0 max(22px, env(safe-area-inset-bottom)); }
+.footer { background: var(--bg-soft); background: color-mix(in srgb, var(--bg-soft) 82%, transparent); color: var(--muted); font-size: var(--fs-caption); line-height: 1.5; letter-spacing: -.01em; padding: 18px 0 max(22px, env(safe-area-inset-bottom)); }
 .footer-note { padding-bottom: 16px; border-bottom: 1px solid var(--line); }
 .footer-note a { text-decoration: underline; text-underline-offset: 3px; }
 .footer-crumbs { display: flex; align-items: center; gap: 8px; padding: 14px 0; color: var(--ink-soft); }
@@ -1028,10 +1040,13 @@
   position: relative;
   height: 340vh;
   overflow: clip;
-  background:
+  /* Colour and images are separate properties so the veil can have a plain fallback without
+     writing the two gradients twice. */
+  background-color: var(--bg-cloud);
+  background-color: color-mix(in srgb, var(--bg-cloud) 82%, transparent);
+  background-image:
     radial-gradient(60% 50% at 82% 18%, rgba(49, 134, 255, .12), transparent 68%),
-    radial-gradient(46% 50% at 10% 82%, rgba(0, 169, 187, .09), transparent 70%),
-    var(--bg-cloud);
+    radial-gradient(46% 50% at 10% 82%, rgba(0, 169, 187, .09), transparent 70%);
   box-shadow: inset 0 1px 0 var(--line-soft);
 }
 .process-sticky {
@@ -1229,6 +1244,13 @@
 }
 
 /* Dark theme section and component adjustments -------------------------- */
+/* A tile's background and its eyebrow are one decision, so they change together. Flipping the
+   card to a dark surface while leaving the light-mode eyebrow ramp in place is what produced
+   dark-blue and dark-teal 11px labels on near-black cards: 2.50:1 and 3.34:1, both under the
+   4.5:1 floor for text this size. The on-dark ramps already exist -- they were simply only
+   wired to `.theme-dark`, which is the opt-in variant, not the theme. The eyebrow half of that
+   decision lives in base.css with the other dark tokens; only the surface swap is a section
+   rule. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .tile:not(.tile-cloud):not(.theme-dark) { --tile-bg: var(--surface); }
 }
@@ -1249,6 +1271,11 @@ html[data-theme="dark"] .tile:not(.tile-cloud):not(.theme-dark) { --tile-bg: var
   overflow-wrap: anywhere;
 }
 
+/* ============ Tearable paper gate ===================================== */
+/* The gate is display:none until JS adds .is-live. That ordering is the safety net: if the script
+   is blocked, throws, or the browser has no canvas, the sheet never appears at all and the
+   portfolio is simply there. A gate that covers a page it cannot uncover is far worse than no gate.
+   <noscript> repeats the same rule for the JS-disabled case. */
 .tear-gate { display: none; }
 
 .tear-gate.is-live {
@@ -1258,18 +1285,23 @@ html[data-theme="dark"] .tile:not(.tile-cloud):not(.theme-dark) { --tile-bg: var
   z-index: 9000;
   cursor: grab;
   touch-action: none;            /* let a drag tear instead of scrolling the page behind it */
-  /* Deliberately NO background colour. The canvas paints every intact cell, so anywhere the canvas
-     is transparent is a hole the real page must show through. Painting the gate itself would leave
-     the visitor tearing at a sheet with a second opaque sheet behind it. */
+  /* Deliberately NO background colour. The canvas paints the whole sheet and erases the tears out of
+     it, so anywhere the canvas is transparent is a hole the real page must show through. Painting
+     the gate itself would leave the visitor tearing at a sheet with a second opaque sheet behind
+     it. */
   background: transparent;
-  transition: opacity .5s ease, visibility .5s ease;
+  transition: opacity .5s ease, transform .5s cubic-bezier(.5, 0, 1, .6), visibility .5s ease;
 }
 .tear-gate.is-live:active { cursor: grabbing; }
 
+/* What is left of the sheet slips away downward as it fades, rather than just dissolving in place:
+   a sheet that has been torn open falls, it does not evaporate. The distance is small on purpose,
+   because this is the only moment the page is not yet readable. */
 .tear-gate.is-going {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
+  transform: translateY(2.5vh);
 }
 
 .tear-canvas { display: block; width: 100%; height: 100%; }
@@ -1285,42 +1317,39 @@ html[data-theme="dark"] .tile:not(.tile-cloud):not(.theme-dark) { --tile-bg: var
   align-items: center;
   gap: 10px;
   padding: 12px 20px;
-  border: 1px solid var(--gate-edge);
+  border: 1px solid var(--tear-line);
   border-radius: 999px;
-  background: var(--gate-plate);
-  color: var(--gate-ink);
+  background: var(--tear-plate);
+  color: var(--tear-ink);
   font: inherit;
   font-size: .875rem;
   font-weight: 600;
+  white-space: nowrap;           /* it is absolutely positioned, so on a phone it shrink-wrapped and broke "Open the / portfolio" */
   cursor: pointer;
   backdrop-filter: blur(10px);
-  box-shadow: 0 6px 20px var(--gate-shadow);
+  box-shadow: var(--tear-shadow);
   transition: transform .18s ease, background .18s ease;
 }
-.tear-skip:hover { background: var(--gate-plate-hover); transform: translateX(-50%) translateY(-2px); }
-.tear-skip:focus-visible { outline: 2px solid var(--gate-focus); outline-offset: 3px; }
+.tear-skip:hover { background: var(--tear-plate-hover); transform: translateX(-50%) translateY(-2px); }
+.tear-skip:focus-visible { outline: 2px solid var(--tear-ink); outline-offset: 3px; }
 
 .tear-skip-key {
   padding: 2px 7px;
   border-radius: 5px;
-  background: var(--gate-key);
+  background: var(--tear-key-bg);
   font-size: .75rem;
   font-weight: 600;
   letter-spacing: .02em;
 }
 
-.tear-hint {
-  position: absolute;
-  top: clamp(20px, 6vh, 56px);
-  left: 50%;
-  transform: translateX(-50%);
-  margin: 0;
-  color: var(--gate-ink-soft);
-  font-size: .8125rem;
-  letter-spacing: .1em;
-  text-transform: uppercase;
-  pointer-events: none;
+/* A key hint on a device with no keyboard to press it is noise, and on a 320px phone it is the
+   difference between a one-line pill and a two-line one. */
+@media (hover: none) {
+  .tear-skip-key { display: none; }
 }
+
+/* There is deliberately no hint element. "Drag to tear" is printed on the sheet by tearable.js, so
+   it is torn away with the paper instead of floating over the hole it was describing. */
 
 @media (prefers-reduced-motion: reduce) {
   /* The script already refuses to run here; this is belt and braces for a stylesheet-only world. */

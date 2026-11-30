@@ -1,6 +1,6 @@
-// Verification suite for the credentials band: real data only, no invented badges.
-// On the skeleton branch the lists ship empty on purpose, so these are template contracts: a
-// shape a real entry has to satisfy, and a standing check that nothing is published for free.
+// Verification suite for the credentials band.
+// On the skeleton branch the lists ship generated demo rows, so these are template contracts:
+// every row must read as an example, and nothing may pass for a credential somebody earned.
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
@@ -38,6 +38,7 @@ P.stickers.forEach((st, i) => {
   assert(st.alt && st.alt.length > 20, `stickers[${i}] artwork needs descriptive alt text`);
   assert(st.earned === true && st.date, `stickers[${i}] is published as earned, so it needs the date the card prints`);
 });
+assert(P.stickers.length >= 3, `the chip layer needs a few rows to prove it drifts, found ${P.stickers.length}`);
 assert(P.stickers.every((st) => !/Achievement number|QD-|No\.\d/.test(st.detail || '')),
   'achievement numbers differ between accounts, so they stay off the site');
 const ids = P.stickers.map((st) => st.id);
@@ -118,13 +119,9 @@ const artFills = [];
   assert(fill >= 0.84 && fill <= 1.0, `${e.img} artwork fills only ${(fill * 100).toFixed(0)}% of its canvas; between 84% and 100% keeps every plate the same size`);
   artFills.push(fill);
 });
-if (!artFills.length) {
-  console.log('✅ 1. No credential artwork shipped — the geometry guards run once badges[] or stickers[] carry a row.');
-} else {
-  const spread = Math.max(...artFills) - Math.min(...artFills);
-  assert(spread <= 0.06, `artwork fills vary by ${(spread * 100).toFixed(0)}% (${artFills.map((f) => `${(f * 100).toFixed(0)}%`).join(', ')}); the stickers would render at visibly different sizes`);
-  console.log(`✅ 1. ${P.badges.length} credential(s) + ${P.stickers.length} stickers verified; artwork square, fills ${(Math.min(...artFills) * 100).toFixed(0)}-${(Math.max(...artFills) * 100).toFixed(0)}%.`);
-}
+const spread = Math.max(...artFills) - Math.min(...artFills);
+assert(spread <= 0.06, `artwork fills vary by ${(spread * 100).toFixed(0)}% (${artFills.map((f) => `${(f * 100).toFixed(0)}%`).join(', ')}); the stickers would render at visibly different sizes`);
+console.log(`✅ 1. ${P.badges.length} credential(s) + ${P.stickers.length} stickers verified; artwork square, fills ${(Math.min(...artFills) * 100).toFixed(0)}-${(Math.max(...artFills) * 100).toFixed(0)}%.`);
 
 /* 2. Markup: the band exists, the floating layer does not ----------------- */
 const bandTag = /<section class="section credentials" id="credentials"[^>]*>/.exec(indexHtml);
@@ -155,8 +152,8 @@ const caseHtml = read('web/case-study.html');
   assert(at > -1 && at > html.indexOf('<main') && at < end,
     `${name} must mount the layer as page-level chrome, not inside a section`);
 });
-assert(!/<div class="site-floats"[^>]*aria-hidden/.test(indexHtml),
-  'the chips are focusable controls, so the layer must not be aria-hidden');
+assert(!/<div class="site-floats[^"]*"[^>]*aria-hidden/.test(indexHtml),
+  'the markup must not hard-code aria-hidden — docking has to hand the chips back to the accessibility tree');
 ['site-floats', 'site-float', 'float-pop', 'site-float-plate'].forEach((cls) => {
   assert(new RegExp(`\\.${cls}\\s*\\{`).test(baseCss), `base.css must style .${cls}`);
 });
@@ -164,12 +161,33 @@ assert(/\.site-floats \{[^}]*position: fixed/.test(baseCss), 'the layer must be 
 assert(/\.site-floats \{[^}]*pointer-events: none/.test(baseCss), 'the layer must not eat clicks meant for the page');
 assert(/\.site-float \{[^}]*touch-action: none/.test(baseCss), 'a drag must win over page scroll on touch');
 const chipBlock = /\.site-float \{([^}]*)\}/.exec(baseCss);
-assert(chipBlock && /pointer-events: auto/.test(chipBlock[1]),
-  'the layer is pointer-events: none, so .site-float must opt back in or no chip can be clicked');
+assert(chipBlock && /pointer-events: none/.test(chipBlock[1]),
+  'roaming is background: a chip that takes clicks would swallow one meant for the text painted over it');
+assert(chipBlock && /opacity: var\(--chip-wall-opacity\)/.test(chipBlock[1]),
+  'the wall is a veil, not full-strength artwork competing with the copy above it');
+assert(/--chip-wall-opacity: \.\d+/.test(baseCss), 'the veil strength is a token so each theme can set its own');
+const dockChip = /\.site-floats\.is-docked \.site-float \{([^}]*)\}/.exec(baseCss);
+assert(dockChip && /pointer-events: auto/.test(dockChip[1]) && /opacity: 1/.test(dockChip[1]),
+  'docked is where a sticker is read, so those chips take clicks again at full strength');
 assert(/\.float-pop \{[^}]*pointer-events: auto/.test(baseCss), 'the popover must take its own clicks');
-const layerZ = +( /\.site-floats \{[^}]*z-index: (\d+)/.exec(baseCss) || [])[1];
-assert(layerZ === 70, `chips must sit under the nav (90) and highlights rail (80), saw z-index ${layerZ}`);
-console.log('✅ 2b. Site-wide chip layer mounted on every page and styled.');
+const layerZ = +( /\.site-floats \{[^}]*z-index: (-?\d+)/.exec(baseCss) || [])[1];
+assert(layerZ === -1, `roaming chips must paint under every section, saw z-index ${layerZ}`);
+const dockZ = +(/\.site-floats\.is-docked \{ z-index: (\d+)/.exec(baseCss) || [])[1];
+assert(dockZ === 70, `docked chips must sit under the nav (100) and the highlights rail (80), saw z-index ${dockZ}`);
+/* Under an opaque band the wall would disappear for a whole screen at a time — .process alone is
+   three viewports tall. The bands are veils instead, and each keeps a plain declaration first so a
+   browser without color-mix still gets a band rather than a hole. */
+[['.more', '--bg-soft'], ['.oss', '--bg-cloud'], ['.credentials', '--bg'], ['.quotes', '--bg-soft'], ['.footer', '--bg-soft']]
+  .forEach(([sel, token]) => {
+    const rule = new RegExp(`^\\${sel} \\{([^}]*)\\}`, 'm').exec(sectionsCss);
+    assert(rule && rule[1].includes(`background: var(${token});`)
+      && rule[1].includes(`color-mix(in srgb, var(${token}) 82%, transparent)`),
+      `${sel} must be an 82% veil with an opaque fallback, or the chip wall vanishes behind it`);
+  });
+assert(/color-mix\(in srgb, var\(--bg-cloud\) 82%, transparent\)/.test(sectionsCss)
+  && /\.process \{[^}]*background-image:/s.test(sectionsCss),
+  'the process band is the tallest on the page; its colour has to let the wall through, under its own gradients');
+console.log('✅ 2b. Chip layer is background by default, docked and clickable on demand.');
 
 /* 3. Numbering must not drift -------------------------------------------- */
 const used = {};
@@ -217,8 +235,8 @@ const mkNode = (tag = 'div') => {
 };
 
 const FIXTURE = [
-  { id: 'full', name: 'AWS Academy Graduate — Cloud Foundations', issuer: 'Amazon Web Services · AWS Academy', img: 'assets/badges/aws-academy-cloud-foundations.png', alt: 'AWS Academy Cloud Foundations badge with a Trained band.', date: 'January 2026', status: 'Trained', summary: 'Core cloud concepts course.', detail: 'Covered economics, architecture and security basics.', credentialId: 'BADGE-2026-0130', verifyUrl: 'https://credly.com/bades/abc', earned: true },
-  { id: 'second', name: 'Second Credential', issuer: 'Another Academy', img: 'assets/badges/second.png', alt: 'Second credential artwork.', date: 'March 2026', earned: true, summary: 'Another course badge.', detail: '', credentialId: '', verifyUrl: '' },
+  { id: 'full', name: 'Example Credential One', issuer: 'Issuer Name · Programme Name', img: 'assets/badges/example-badge-one.png', alt: 'Example credential artwork with a Trained band.', date: 'January 20XX', status: 'Trained', summary: 'Core concepts course.', detail: 'Covered the fundamentals of the subject.', credentialId: 'EXAMPLE-0000', verifyUrl: 'https://example.com/verify/abc', earned: true },
+  { id: 'second', name: 'Second Credential', issuer: 'Another Academy', img: 'assets/badges/second.png', alt: 'Second credential artwork.', date: 'March 20XX', earned: true, summary: 'Another course badge.', detail: '', credentialId: '', verifyUrl: '' },
   { id: 'bare', name: 'Badge Without Artwork', issuer: 'Some School', earned: false },
   { id: 'hostile', name: 'Injection Attempt', img: 'https://evil.example/x.png', verifyUrl: 'javascript:alert(1)', issuer: 'Nobody', earned: true },
 ];
@@ -270,14 +288,14 @@ assert(/aria-expanded="false" aria-controls="badge-detail"/.test(wall.innerHTML)
 assert(/<img class="badge-art" src="assets\/badges\//.test(wall.innerHTML), 'the crop must render as an img with alt');
 assert(/badge-art-missing/.test(wall.innerHTML), 'an entry with no artwork still gets a named placeholder');
 assert(!/evil\.example/.test(wall.innerHTML), 'a remote asset URL must never reach the DOM');
-assert(/January 2026/.test(wall.innerHTML) && /Not earned yet|Earned/.test(wall.innerHTML), 'the card must show the date or an honest earned state');
+assert(/January 20XX/.test(wall.innerHTML) && /Not earned yet|Earned/.test(wall.innerHTML), 'the card must show the date or an honest earned state');
 
 const first = openWith(on, 0);
 assert(panel.hidden === false && first.attrs['aria-expanded'] === 'true', 'clicking must open the panel and mark the card expanded');
-assert(/Cloud Foundations/.test(panel.innerHTML) && /Amazon Web Services/.test(panel.innerHTML), 'the panel must name the credential and its issuer');
-assert(/BADGE-2026-0130/.test(panel.innerHTML) && /Credential ID/.test(panel.innerHTML), 'a supplied credential ID must be shown');
-assert(/Trained/.test(panel.innerHTML) && /January 2026/.test(panel.innerHTML), 'status and date belong in the detail rows');
-assert(/Verify this credential/.test(panel.innerHTML) && /href="https:\/\/credly\.com/.test(panel.innerHTML), 'a real verify URL must become a link');
+assert(/Example Credential One/.test(panel.innerHTML) && /Issuer Name/.test(panel.innerHTML), 'the panel must name the credential and its issuer');
+assert(/EXAMPLE-0000/.test(panel.innerHTML) && /Credential ID/.test(panel.innerHTML), 'a supplied credential ID must be shown');
+assert(/Trained/.test(panel.innerHTML) && /January 20XX/.test(panel.innerHTML), 'status and date belong in the detail rows');
+assert(/Verify this credential/.test(panel.innerHTML) && /href="https:\/\/example\.com/.test(panel.innerHTML), 'a real verify URL must become a link');
 assert(panel.scrolled > 0, 'the panel should scroll into view so the click feels connected');
 
 openWith(on, 0);
@@ -332,17 +350,22 @@ assert(!/Date\.now\(\) - start\.t < /.test(chip),
   'a tap must be judged on distance, not on a clock — a slow deliberate click still has to land');
 assert(/travelled < DRAG_SLOP/.test(chip) && /travelled = Math\.max/.test(chip),
   'the whole drag must be measured, not just the last position');
-assert(/if \(c\.caught && pointerLive\)/.test(chip),
-  'a caught chip follows the cursor and must stop dodging, or it can never be clicked');
-const fleeSpeed = +(/const FLEE_SPEED = (\d+)/.exec(chip) || [])[1];
-const followSpeed = +(/const FOLLOW_SPEED = (\d+)/.exec(chip) || [])[1];
-assert(fleeSpeed < followSpeed, `flee (${fleeSpeed}) must be slower than follow (${followSpeed}) so the pointer always wins`);
+/* The owner removed the pointer game. The wall is background now: it drifts, and it never learns
+   where the cursor is. These identifiers are the whole of that behaviour — leaving any of them
+   behind would be state nothing reads, or worse, a listener that still moves the wall. */
+assert(!/cursor\.(x|y|seen|live)|pointerLive|c\.caught|c\.mood|c\.stamina|c\.dash\b|FLEE_|CATCH_SPEED|DASH_|STAMINA_|FOLLOW_SPEED|\bTEASE\b/.test(chip),
+  'the chase/flee game was removed; its state and constants must not survive in the module');
+assert(!/window\.addEventListener\('pointermove'|document\.addEventListener\('pointerleave'/.test(chip),
+  'nothing may track the pointer globally — the only pointer listeners are the drag on a docked chip');
+assert(/if \(now >= c\.nextBias\) \{ buildOcc\(\); biasHeading\(c, now\); \}/.test(chip)
+  && /let tvx = c\.biasX \* DRIFT;/.test(chip),
+  'the heading comes from the widest opening on a slow clock, which is what makes the drift random');
 assert(/const scan = /.test(chip) && /remeasure/.test(chip) && /addEventListener\('scroll', scheduleMeasure/.test(chip),
   'chips must steer around on-screen content and re-measure it as the page moves');
 assert(!/escapeVector|overlaps\(c, s\)/.test(chip),
   'one block pass per frame, not two — walking the list twice was half of the frame cost');
-assert(/is-buried/.test(chip) && /\.site-float\.is-buried \{/.test(baseCss),
-  'a chip over content has to sink visually — a fixed layer cannot go under opaque backgrounds');
+assert(!/is-buried|setBuried/.test(chip + baseCss),
+  'the sinking hack is gone: at z-index -1 the chip is genuinely behind the content, not dimmed over it');
 assert(/howToEarn/.test(chip) && /float-pop-flag/.test(chip), 'an unearned sticker must say so and say how');
 assert(/const AV = Number\(D\.assetsVersion\)/.test(chip) && /const AV = Number\(D\.assetsVersion\)/.test(badgesJs),
   'artwork URLs must be versioned from data.assetsVersion, the single source');
@@ -395,8 +418,16 @@ for (const sel of ['.portrait', '.orbit-bubble', '.orbit-label', '.stage-hint', 
   assert(new RegExp(sel.replace('.', '\\\\.') + ',').test(chip) || new RegExp(',' + sel + '\\s*$').test(chip) || chip.includes(sel + ',') || chip.includes(sel + "'"),
     `chips must steer around ${sel} — a sticker parked on the hero face or a section icon is the zoom-time defect`);
 }
-assert(/\.site-float\.is-buried \{ opacity: \.08; \}/.test(baseCss),
-  'over content the chip has to read as behind it');
+/* Paint order, hit-testing and the tab order are three separate gates. Moving any two of them
+   leaves either a chip that eats a click meant for the page or a control a keyboard cannot reach. */
+assert(/layer\.classList\.toggle\('is-docked', !roaming\)/.test(chip),
+  'the dock class is what moves the layer between background and foreground');
+assert(/c\.el\.tabIndex = roaming \? -1 : 0/.test(chip),
+  'a chip painted under the page cannot be clicked, so it must leave the tab order while roaming');
+assert(/if \(roaming\) layer\.setAttribute\('aria-hidden', 'true'\);\n\s*else layer\.removeAttribute\('aria-hidden'\);/.test(chip),
+  'the accessibility tree has to follow the same switch, in both directions');
+assert(/const held = chips\.find\(\(c\) => c\.el === document\.activeElement\)/.test(chip),
+  'focus sitting on a chip that just left the tab order must be handed back to the switch');
 /* 3D banking was built, demoed and then removed by the owner. These guards keep it out: a
    leftover yaw, a vanishing point or an orphaned sheen token is debt with no behaviour behind it. */
 /* Chip-scoped: the hero orbit and the project cards tilt in 3D on purpose, so the guard looks at
@@ -464,6 +495,12 @@ assert(/visibility: hidden/.test(hiddenRule[1]) && /opacity: 0/.test(hiddenRule[
   'hidden has to leave the paint and the tab order outright, not merely fade');
 assert(!/transition/.test(hiddenRule[1]),
   'hiding may not wait on a transition: a tab that never runs one would keep invisible chips focusable');
+/* The same trap one level up: the motion reset applies to every element, and a hairline duration
+   still transitions discrete properties. z-index would then change only on the next frame — and a
+   docked, motion-reduced page has no frame loop left to produce one. */
+const reduceReset = /@media \(prefers-reduced-motion: reduce\) \{[^]*?\*, \*::before, \*::after \{([^}]*)\}/.exec(baseCss);
+assert(reduceReset && /transition-duration: 0s !important/.test(reduceReset[1]),
+  'the reduced-motion reset must set transition-duration to 0s, not .01ms: a hairline transition on z-index leaves the docked layer behind the page');
 
 assert(/el\.style\.setProperty\('--chip-i', String\(i\)\)/.test(chip),
   'each plate needs its own index or every chip arrives on the same frame');
@@ -490,7 +527,7 @@ assert(/const overlap = s - d;/.test(chip) && /if \(overlap <= 0\) continue;/.te
   'the hard de-overlap fires only on a real touch, so free space stays free');
 assert(/if \(roaming\) \{\n      separate\(s, dt\);/.test(chip),
   'separation belongs to roaming; a docked list is already spaced by slot');
-assert(!/new Map\(\)|new Uint8Array|new Float/.test(chip.slice(chip.indexOf('const separate'), chip.indexOf('/* Cursor'))),
+assert(!/new Map\(\)|new Uint8Array|new Float/.test(chip.slice(chip.indexOf('const separate'), chip.indexOf('const chips = entries.map'))),
   'separation must allocate nothing per frame — no grid, no scratch arrays');
 const stepBody = chip.slice(chip.indexOf('const step = (now) => {'), chip.indexOf('const reflow = ()'));
 assert(!/getComputedStyle|querySelectorAll|getBoundingClientRect/.test(stepBody),
@@ -499,39 +536,22 @@ assert((chip.match(/getComputedStyle/g) || []).length <= 4,
   'style reads stay at init and on explicit switches, never per frame');
 console.log('✅ 8. Arrival, separation and the visibility switch verified.');
 
-/* 9. Catch-me-if-you-can and the balanced scatter -------------------------
-   Two moods with a gap between them: reached for, a chip bolts and then tires into something a
-   hand can still land on; left alone, it comes back for the pointer. Six of them also have to use
-   the whole page instead of the one widest gap. */
-assert(/const DASH_SPEED = (\d+)/.test(chip) && /const FLEE_SPEED = (\d+)/.test(chip),
-  'the dash and its tired floor are both explicit');
-const dash = Number(/const DASH_SPEED = (\d+)/.exec(chip)[1]);
-const jog = Number(/const FLEE_SPEED = (\d+)/.exec(chip)[1]);
-const back = Number(/const CATCH_SPEED = (\d+)/.exec(chip)[1]);
-const fleeR = Number(/const FLEE_RADIUS = (\d+)/.exec(chip)[1]);
-const exitR = Number(/const FLEE_EXIT = (\d+)/.exec(chip)[1]);
-assert(dash > jog * 2, `a dash of ${dash}px/s against a ${jog}px/s jog is not visibly faster`);
-assert(/c\.dash = Math\.max\(FLEE_SPEED, c\.dash - DASH_TIRE \* 120 \* dt\)/.test(chip),
-  'the burst must decay to the floor, or a chip outruns every pointer forever and cannot be clicked');
-assert(/c\.stamina = Math\.max\(0, c\.stamina - 1\)/.test(chip) && /Math\.min\(STAMINA_MAX, c\.stamina \+ dt \* STAMINA_REST\)/.test(chip),
-  'bolting costs stamina and calm buys it back — that is what keeps the game winnable');
-assert(/DASH_SPEED \* \(0\.45 \+ 0\.55 \* \(c\.stamina \/ STAMINA_MAX\)\)/.test(chip),
-  'a fresh chip bolts harder than a gassed one');
-assert(/if \(d < FLEE_RADIUS \|\| \(d < FLEE_EXIT && c\.mood === 'flee'\)\)/.test(chip) && exitR > fleeR,
-  'flee has to latch until the pointer has actually withdrawn, or a chip on the radius stutters');
-assert(back < dash, `the walk back (${back}px/s) must be slower than the bolt (${dash}px/s) or it is a missile, not a game`);
-assert(/const speed = Math\.min\(CATCH_SPEED, Math\.max\(70, \(d - TEASE\) \* 2\.4\)\)/.test(chip),
-  'it comes for the pointer and eases up as it closes, so it arrives rather than collides');
-assert(/const orbit = CATCH_SPEED \* 0\.45;\n\s*tvx = \(-dy \/ d\) \* orbit/.test(chip),
-  'inside arm\'s reach it circles the pointer on the perpendicular instead of landing on it');
-assert(/if \(c\.caught && pointerLive\) \{[\s\S]{0,200}c\.mood = 'chase';/.test(chip),
-  'under a finger the game stops, or the follow and the bolt would fight over the same chip');
-assert(/const rate = c\.mood === 'flee' \? Math\.min\(1, dt \* 14\) : ease;/.test(chip),
-  'a bolt accelerates fast; at the wander easing rate half a second goes by before it looks like panic');
-assert(/Date\.now\(\) - cursor\.seen < 2600/.test(chip),
-  'a visitor who holds still to let a chip come is still playing, so the pointer must stay live');
-assert(/document\.addEventListener\('pointerleave', \(\) => \{ cursor\.seen = 0; \}/.test(chip),
-  'when the pointer leaves the page the chips must stop coming to where it last was');
+/* 9. Background drift and the balanced scatter ----------------------------
+   The wall is scenery: it wanders on its own heading, steers around the copy and keeps out of the
+   pointer's way by being under it rather than by reacting to it. Six of them also have to use the
+   whole page instead of the one widest gap. */
+const drift = Number(/const DRIFT = (\d+)/.exec(chip)[1]);
+assert(drift > 0 && drift <= 40, `a background drift of ${drift}px/s must stay slow enough to read text over`);
+assert(/c\.vx \+= \(tvx - c\.vx\) \* ease;/.test(chip) && !/const rate = c\.mood/.test(chip),
+  'one easing rate for the whole wander — the fast bolt rate belonged to the removed game');
+assert(/biasX: Math\.cos\(angle\), biasY: Math\.sin\(angle\)/.test(chip),
+  'the heading starts on the same random angle as the velocity, or the first frames stall');
+assert(/const biasHeading = \(c, now\) =>/.test(chip) && /c\.nextBias = now \+ BIAS_EVERY/.test(chip),
+  'the heading is re-picked from the openness map on a slow clock, which is where the randomness lives');
+assert(/const a = rand\(0, Math\.PI \* 2\);/.test(chip) && /c\.biasX = Math\.cos\(a\);/.test(chip),
+  'resuming the roam scatters from wherever the chips were parked, so it reads as a release');
+assert(/if \(!roaming && reduce\) \{ const t = dockTarget\(c\); c\.x = t\.x; c\.y = t\.y; c\.rot = 0; \}/.test(chip),
+  'reduced motion never runs the loop, so docking has to snap — otherwise the scatter is left on top of the page');
 assert(!/TAG_RADIUS|TAG_SPEED|TAG_BREAK|TAG_COOLDOWN|c\.tagging|c\.nextTag|c\.fleeing/.test(chip),
   'the one-shot tag dart is gone; leaving its identifiers behind is dead state with no behaviour');
 
@@ -544,13 +564,15 @@ assert(/chips\.forEach\(\(c, i\) => \{\s*const home = open\[chosen\[i % chosen\.
 assert(/t - homesAt > HOME_EVERY/.test(chip),
   'homes re-pick on a clock, not every scroll frame, or the whole wall drifts as you read');
 assert(/if \(hd > s \* HOME_STRAY\)/.test(chip),
-  'the pull home only applies once a chip has strayed, so play is not cancelled by it');
+  'the pull home only applies once a chip has strayed, so the wander is not cancelled by it');
 const stepBody9 = chip.slice(chip.indexOf('const step = (now) => {'), chip.indexOf('const reflow = ()'));
 assert(!/assignHomes|maybeAssignHomes|new Set\(|new Map\(\)/.test(stepBody9),
   'the frame loop must not re-pick homes or allocate — that work belongs to the debounced measure');
+assert(!/clientX|clientY|cursor\.(x|y|seen)|pointerId|addEventListener\('pointer/.test(stepBody9),
+  'the frame loop may not read the pointer at all: a background that reacts to it distracts from the text above');
 assert(chip.indexOf('maybeAssignHomes();') < chip.indexOf('let measureTimer'),
   'homes are assigned inside remeasure, alongside the grid it depends on');
-console.log('✅ 9. Catch-me-if-you-can bolt, walk-back and the balanced scatter verified.');
+console.log('✅ 9. Pointer-free background drift and the balanced scatter verified.');
 
 /* 10. What must stay off the page ----------------------------------------
    The owner asked for identity and education, not project detail. These guards make that a

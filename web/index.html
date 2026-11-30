@@ -24,8 +24,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Spectral:ital,wght@0,400;0,500;1,400&display=swap">
-  <link rel="stylesheet" href="css/base.css?v=53">
-  <link rel="stylesheet" href="css/sections.css?v=34">
+  <link rel="stylesheet" href="css/base.css?v=59">
+  <link rel="stylesheet" href="css/sections.css?v=101">
+  <link rel="stylesheet" href="css/motion.css?v=3">
   <script>
     (() => {
       document.documentElement.classList.add('js');
@@ -38,26 +39,33 @@
       } catch (_) {}
     })();
   </script>
-  <script src="js/data.js?v=28" defer></script>
+  <script src="js/data.js?v=29" defer></script>
   <script src="js/particles.js?v=3" defer></script>
-  <script type="module" src="js/stage3d-boot.js?v=1"></script>
-  <script src="js/render.js?v=22" defer></script>
+  <script type="module" src="js/stage3d-boot.js?v=3"></script>
+  <script src="js/render.js?v=24" defer></script>
   <script src="js/github.js?v=2" defer></script>
   <script src="js/badges.js?v=4" defer></script>
-  <script src="js/credential-floats.js?v=19" defer></script>
-  <script src="js/tearable.js?v=1" defer></script>
-  <script src="js/app.js?v=24" defer></script>
+  <script src="js/credential-floats.js?v=20" defer></script>
+  <script src="js/tearable.js?v=3" defer></script>
+  <script src="js/app.js?v=27" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
 
+  <!-- Reading progress. A CSS scroll timeline, so it tracks the scrollbar exactly with no listener
+       and no layout read; the stylesheet hides it entirely where timelines are unsupported, because
+       a permanently full-width bar is worse than no bar. -->
+  <div class="scroll-progress" aria-hidden="true"></div>
+
   <!-- The tearable paper gate. Hidden by default and only revealed by CSS when the gate's own
        stylesheet is present, so the page can never be covered by a sheet no script will remove.
-       The skip button sits outside the aria-hidden canvas so it stays in the tab order. -->
-  <div class="tear-gate" id="tear-gate" aria-hidden="true">
-    <canvas class="tear-canvas" id="tear-canvas"></canvas>
-    <button class="tear-skip" id="tear-skip" type="button" aria-hidden="false">Open the portfolio<span class="tear-skip-key">Enter</span></button>
-    <p class="tear-hint" aria-hidden="true">Drag to tear</p>
+       The canvas is aria-hidden because it is decoration; the skip button is NOT, and it is a real
+       child of the gate rather than a descendant of the hidden node — aria-hidden on an ancestor
+       hides every descendant, and aria-hidden="false" on a child cannot undo that, so nesting the
+       only escape inside it would have left a screen-reader user with no way through. -->
+  <div class="tear-gate" id="tear-gate">
+    <canvas class="tear-canvas" id="tear-canvas" aria-hidden="true"></canvas>
+    <button class="tear-skip" id="tear-skip" type="button" aria-keyshortcuts="Escape">Open the portfolio<span class="tear-skip-key" aria-hidden="true">Esc</span></button>
   </div>
   <noscript>
     <style>.tear-gate { display: none !important; }</style>
@@ -252,6 +260,26 @@
         </button>
       </div>
     </section>
+
+    <!-- Sideways text: the one band on the page that moves perpendicular to the scroll. Decoration
+         that repeats a phrase, so it is aria-hidden and it disappears entirely under reduced motion
+         rather than sitting still as a clipped half-sentence. -->
+    <div class="scroll-marquee" aria-hidden="true">
+      <div class="scroll-marquee-track">
+        <span class="scroll-marquee-line">
+          <span>Data scientist</span><span class="sep">&#9670;</span>
+          <span>AI engineer</span><span class="sep">&#9670;</span>
+          <span>Pipelines that hold</span><span class="sep">&#9670;</span>
+          <span>Models that ship</span><span class="sep">&#9670;</span>
+        </span>
+        <span class="scroll-marquee-line">
+          <span>Data scientist</span><span class="sep">&#9670;</span>
+          <span>AI engineer</span><span class="sep">&#9670;</span>
+          <span>Pipelines that hold</span><span class="sep">&#9670;</span>
+          <span>Models that ship</span><span class="sep">&#9670;</span>
+        </span>
+      </div>
+    </div>
 
     <section class="section oss" id="open-source" aria-labelledby="open-source-title" hidden>
       <div class="container section-head reveal" id="open-source-head"></div>

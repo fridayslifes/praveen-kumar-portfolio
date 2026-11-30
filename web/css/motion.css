@@ -1,0 +1,464 @@
+/* Scroll-driven motion.
+
+   Ten effects, one technique. Every animation in this file is bound to a scroll timeline --
+   `animation-timeline: view()` for an element's own passage through the viewport, `scroll()` for
+   progress through the document -- so the browser runs them on the compositor instead of on a
+   scroll listener. That is the difference between motion that keeps up with a trackpad flick and
+   motion that lags one frame behind it forever.
+
+   Scroll-driven animations reached Baseline on 27 October 2026 (Chrome 115, Safari 26, Firefox
+   159). Older browsers ignore `animation-timeline` entirely and run each animation on its normal
+   duration instead, which for a `linear both` keyframe pair means it plays once, immediately, and
+   lands on the end state. That is the correct failure: the page is fully readable, just still.
+
+   THE RULE THIS FILE IS BUILT AROUND: motion may never cost a word of legibility or a single
+   click. So, deliberately --
+     - nothing animates opacity down. Entrances fade in and stay in; a scrub never dims content
+       the reader is looking at.
+     - nothing goes sticky over something clickable. A pinned heading holds a section's title
+       only, never a control.
+     - every animation ends on the element's normal authored state, so the still frame after the
+       motion is exactly the page as designed.
+     - geometry is authored outside the @supports guard wherever a missing timeline would leave a
+       wrong resting state.
+
+   What each block is for:
+
+     1  layered parallax      the hero stage's own layers separate as it leaves
+     2  pinned heading        a section title holds while its own body passes
+     3  3D card zoom          each work tile approaches the camera as it enters
+     4  line-by-line reveal   titles and leads wipe open instead of fading
+     5  sideways text         the marquee band travels perpendicular to the scroll
+     6  card arc carousel     the archive rail fans its cards along a curve
+     7  fixed 3D model        the hero object holds place; only its material changes
+     8  cards in depth        passed bento cards settle back instead of piling up
+     9  focus-frame slider    the stats band settles each figure into a centre aperture
+    10  scroll-triggered demo  the process story is scrubbed by scroll, not played by a timer
+*/
+
+/* ---- 1 · layered parallax --------------------------------------------- */
+/* The hero stage already has four layers in the DOM (sky, sun, haze, canvas). They leave at
+   different rates, which is parallax done honestly: nothing is faked with a background-position
+   offset, each layer is its own element moving its own distance. Transform only, so it cannot
+   reflow the stage or disturb the type sitting above it.
+
+   THE TIMELINE HAS TO BE NAMED HERE, and this is not optional.
+
+   `view()` on an element resolves against its *nearest scroll container*. `.hero-stage` is
+   `overflow: hidden` -- it clips the 3D canvas -- which makes the stage itself a scroll
+   container. So for its own children the scrollport is the stage, the stage never scrolls, and
+   every `view()` timeline resolved for .stage-sky / .stage-sun / .stage-canvas is frozen at
+   progress 0. That is exactly what was happening: the animations existed, reported `running`,
+   and never moved a pixel.
+
+   Declaring the timeline on the stage and referencing it by name from the children resolves it
+   against the stage's *own* position in the real scroller instead. Measured: progress 0.41 at
+   scrollY 1000, where before the fix it was 0.0 at every depth. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .hero-stage { view-timeline: --stage-exit block; }
+    .stage-sky {
+      animation: layer-recede linear both;
+      animation-timeline: --stage-exit;
+      animation-range: exit 0% exit 100%;
+    }
+    .stage-sun {
+      animation: layer-recede-slow linear both;
+      animation-timeline: --stage-exit;
+      animation-range: exit 0% exit 100%;
+    }
+    .stage-canvas {
+      animation: layer-recede-far linear both;
+      animation-timeline: --stage-exit;
+      animation-range: exit 0% exit 100%;
+    }
+  }
+}
+@keyframes layer-recede      { to { transform: translate3d(0, -40px, 0) scale(1.06); } }
+@keyframes layer-recede-slow { to { transform: translate3d(0, -18px, 0) scale(1.03); } }
+@keyframes layer-recede-far  { to { transform: translate3d(0, -70px, 0) scale(1.1); } }
+
+/* ---- 2 · pinned heading ----------------------------------------------- */
+/* The title holds while its own section's body scrolls past it. That is the signature move from
+   the reference, and the reason it works there is that only the *heading* pins -- the body keeps
+   scrolling normally underneath, so nothing the reader wants to click is ever parked on top of
+   something else.
+
+   Scoped to the two card bands on purpose. A sticky head in front of the accordion or the skill
+   grid would either cover a control or need so much compensating padding that the section doubles
+   in height. Both of those are worse than not having the effect.
+
+   The plate has to be opaque or the cards scroll visibly through the title. But an opaque plate on
+   a translucent section shows as a rectangle ending at the container's edge -- so the fill is the
+   *composited* colour of the section behind it: `bg-soft` at 82 % over the page background. That is
+   exactly what the eye sees when it looks at `.more`, and painting it solid means the plate is
+   invisible while still doing its job. `.work` has no background of its own, so it takes `--bg`. */
+.work .section-head { z-index: 3; background: var(--bg); }
+.more .section-head { z-index: 3; background: color-mix(in srgb, var(--bg-soft) 82%, var(--bg)); }
+
+@media (min-width: 834px) {
+  .work .section-head,
+  .more .section-head {
+    position: sticky;
+    top: var(--nav-h, 52px);
+    padding-block: 14px 16px;
+  }
+  /* A pinned head must not outlive its section. The parent *is* the section, so the pin ends when
+     the section does -- no un-pin class, no measurement, no script. */
+  .work,
+  .more { position: relative; }
+}
+/* On a phone a pinned head would eat a third of the viewport, and the technique is a desktop idiom
+   anyway: the mobile layout is a single column where the title scrolls away naturally. */
+
+/* ---- 3 · 3D card zoom -------------------------------------------------- */
+/* The tile does not fade in, it arrives: perspective on the parent is what makes the Z translation
+   read as depth rather than as scale, and the off-axis rotation gives the approach a direction
+   instead of coming straight at the viewer.
+
+   Opacity is deliberately NOT animated here. `.reveal` already owns opacity (base.css + app.js),
+   and two systems writing the same property is how a card ends up invisible when a slow observer
+   callback loses the race. This block only moves the tile; the reveal decides whether it is shown.
+
+   The range starts once the card is genuinely entering and completes well before it is centred,
+   so a card is never still arriving while the reader is looking at it. */
+.tiles { perspective: 1400px; perspective-origin: 50% 42%; }
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .tile {
+      animation: tile-approach linear both;
+      animation-timeline: view();
+      animation-range: entry 10% cover 34%;
+    }
+  }
+}
+@keyframes tile-approach {
+  from { transform: translate3d(0, 48px, -180px) rotateX(5deg); }
+  to   { transform: none; }
+}
+
+/* ---- 4 · line-by-line reveal ------------------------------------------ */
+/* A real line reveal masks the type and slides it out from under the mask. Animating opacity alone
+   is a fade, which is a cheaper-looking and much more common thing; clip-path plus a translate is
+   what actually produces the effect.
+
+   The end state opens the clip slightly past the text box (`-14%`), so antialiasing on a descender
+   is never shaved off when the animation comes to rest. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .section-title {
+      animation: title-wipe linear both;
+      animation-timeline: view();
+      animation-range: entry 12% entry 58%;
+    }
+    .section-lead {
+      animation: title-wipe linear both;
+      animation-timeline: view();
+      animation-range: entry 22% entry 72%;
+    }
+  }
+}
+@keyframes title-wipe {
+  from { clip-path: inset(0 0 100% 0); transform: translateY(16px); }
+  to   { clip-path: inset(0 0 -14% 0); transform: none; }
+}
+
+/* ---- 5 · sideways text ------------------------------------------------- */
+/* The marquee travels horizontally while the page scrolls vertically. It is the one effect here
+   that is unmistakably "designed" rather than subtle, so it is used exactly once, between two
+   content bands where nothing is competing with it for attention. */
+.scroll-marquee {
+  position: relative;
+  overflow: hidden;
+  padding-block: clamp(26px, 3.6vw, 46px);
+  border-block: 1px solid var(--line-soft);
+  /* Without this, the line is guillotined by the viewport edge: a hard vertical cut through the
+     middle of a glyph, which in a still frame reads as accidental overflow rather than as a loop.
+     The fade dissolves the type into the page at both edges, so the band reads as continuous even
+     when the animation is paused or reduced. */
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 7%, #000 93%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 7%, #000 93%, transparent 100%);
+}
+.scroll-marquee-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+}
+.scroll-marquee-line {
+  display: inline-flex;
+  align-items: center;
+  gap: clamp(18px, 2.6vw, 36px);
+  padding-right: clamp(18px, 2.6vw, 36px);
+  font-family: var(--font-display);
+  font-size: clamp(26px, 4.6vw, 62px);
+  font-weight: 600;
+  letter-spacing: -.035em;
+  line-height: 1.1;
+  white-space: nowrap;
+  color: var(--ink);
+}
+.scroll-marquee-line .sep {
+  font-size: .5em;
+  color: var(--blue);
+  transform: translateY(-.1em);
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    /* Same scroll-container trap as the hero layers: `.scroll-marquee` is `overflow: hidden` to
+       keep the loop from widening the page, which makes it the nearest scroll container for the
+       track inside it. A bare `view()` therefore resolved against a box that never scrolls and
+       the band sat frozen at its midpoint (progress 0.5 at every scroll depth). Declaring the
+       timeline on the band and referencing it by name makes the track follow the band's real
+       passage through the viewport instead. */
+    .scroll-marquee { view-timeline: --marquee-pass block; }
+    .scroll-marquee-track {
+      animation: marquee-slide linear both;
+      animation-timeline: --marquee-pass;
+      animation-range: cover 0% cover 100%;
+    }
+  }
+}
+@keyframes marquee-slide {
+  from { transform: translate3d(0, 0, 0); }
+  to   { transform: translate3d(-50%, 0, 0); }
+}
+/* The track holds two identical copies, so at rest it reads as a complete line rather than a
+   clipped fragment -- the band is legible with or without a timeline. Under reduced motion it is
+   removed entirely, because a band whose only purpose is to move should not sit there frozen. */
+@media (prefers-reduced-motion: reduce) {
+  .scroll-marquee { display: none; }
+}
+
+/* ---- 6 · card arc carousel -------------------------------------------- */
+/* Cards distributed along an arc: each one gets a rotateY and a Z offset derived from its distance
+   from the centre of the rail, so the deck curves away like a fanned hand of cards.
+
+   The transform lands on `.card` (the inner article), not on `.rail-item`. `.rail-item` is also a
+   `.reveal`, and `.js .reveal.is-in { transform: none }` owns that property on it -- the arc wrote
+   its variables and then lost the cascade, so the cards computed to a flat `translateY(32px)`.
+   Putting the arc on the inner element gives it a property nothing else is claiming, and the
+   reveal keeps its own job. This is the whole reason to keep one system per property.
+
+   The existing hover rule (`.card-item:hover .card { transform: scale(1.015) }`) is replaced here
+   rather than supplemented: a later `transform` on the same element replaces the earlier one
+   outright, so two rules would mean the card snapping between them depending on source order. The
+   arc and the hover scale are composed into one value instead. */
+.rail { perspective: 1200px; }
+.card-item .card {
+  transform:
+    translate3d(0, calc(var(--arc-y, 0) * 1px), calc(var(--arc-z, 0) * 1px))
+    rotateY(calc(var(--arc-ry, 0) * 1deg));
+  transform-origin: 50% 60%;
+  transition: transform 340ms var(--ease-out), box-shadow 340ms var(--ease-out);
+}
+.card-item:hover .card {
+  transform:
+    translate3d(0, calc(var(--arc-y, 0) * 1px), calc(var(--arc-z, 0) * 1px))
+    rotateY(calc(var(--arc-ry, 0) * 1deg))
+    scale(1.015);
+  box-shadow: var(--shadow-card-hover);
+}
+@media (prefers-reduced-motion: reduce) {
+  .card-item .card,
+  .card-item:hover .card { transform: none; }
+}
+
+/* ---- 7 · fixed 3D model ------------------------------------------------ */
+/* The hero object does not travel with the page. stage3d.js keeps it at a fixed address and
+   changes only its material -- it turns, it comes apart, it never flies past. That is the whole
+   reason the JS choreography exists: an object that flew by would be showing off, while an object
+   that holds still and dissolves is showing *itself*. Nothing to declare here; the stage already
+   holds a fixed child. */
+
+/* ---- 8 · cards in depth ------------------------------------------------ */
+/* Passed cards settle back instead of piling up.
+
+   The reference effect is sticky stacking, and that was the first thing built here -- then
+   removed. Sticky cards park themselves over the content below, and in any list with a control in
+   it that means the reader can see a row and not click it. One lost click is not a fair trade for
+   an effect.
+
+   What is kept is the depth cue that made the stack read: a card that has been passed sits
+   slightly back and slightly down, so the grid has spatial order without anything covering itself.
+   Scale and translate only, and it starts at identity -- a card is never smaller than designed at
+   rest. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) and (min-width: 834px) {
+    .bento-card {
+      animation: card-settle linear both;
+      animation-timeline: view();
+      animation-range: exit 0% exit 90%;
+    }
+  }
+}
+@keyframes card-settle {
+  from { transform: none; }
+  to   { transform: translate3d(0, -6px, 0) scale(.985); }
+}
+
+/* ---- 9 · focus-frame slider ------------------------------------------- */
+/* The stats band settles each figure into an aperture: it eases up as it reaches the middle of the
+   passage and eases back out. Scale only.
+
+   An earlier version dimmed the figures to 45 % on either side of centre. That looked like a
+   contrast bug rather than an effect, and it made four numbers half-unreadable for most of the
+   time they were on screen. The values are now never clipped, never blurred and never below full
+   opacity -- the whole animation is a 3.5 % scale. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .stats-grid > li {
+      animation: stat-focus linear both;
+      animation-timeline: view();
+      animation-range: entry 10% exit 25%;
+    }
+  }
+}
+@keyframes stat-focus {
+  0%   { transform: scale(.965) translateY(6px); }
+  40%  { transform: none; }
+  100% { transform: scale(.985) translateY(-4px); }
+}
+
+/* ---- 10 · scroll-triggered demo --------------------------------------- */
+/* The process story already does this properly: app.js maps the section's own scroll progress onto
+   the active step, so the walkthrough is scrubbed rather than played. The addition here is the
+   progress hairline under it, which is a scroll-timeline animation and therefore free -- it needs
+   no measurement and it cannot drift out of sync with the thing it is describing. */
+.process-meter { position: relative; }
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .process-meter::after {
+      content: "";
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 100%;
+      background: var(--blue);
+      transform-origin: left center;
+      opacity: .8;
+      animation: meter-fill linear both;
+      animation-timeline: scroll(root block);
+    }
+  }
+}
+@keyframes meter-fill {
+  from { transform: scaleX(0); }
+  to   { transform: scaleX(1); }
+}
+
+/* ---- the reading-progress rule ---------------------------------------- */
+/* One line at the top of the page, driven by document scroll. It is the most honest demonstration
+   that a scroll timeline is running, because it tracks the thumb exactly and no transition can
+   imitate it.
+
+   It is 2 px, it sits above the nav, and it is aria-hidden: it reports a position the scrollbar
+   already reports, so it is decoration with a job rather than content. */
+.scroll-progress {
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 2px;
+  z-index: 200;
+  transform-origin: left center;
+  background: linear-gradient(90deg, var(--blue-600), var(--blue-300));
+  pointer-events: none;
+}
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .scroll-progress {
+      animation: meter-fill linear both;
+      animation-timeline: scroll(root block);
+    }
+  }
+}
+/* No timeline, no bar: a permanently full-width blue line pinned to the top of every page reads as
+   a rendering bug, and a progress indicator that lies about progress is worse than none. */
+@supports not (animation-timeline: scroll()) {
+  .scroll-progress { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scroll-progress { display: none; }
+}
+
+/* ---- the global off switch -------------------------------------------- */
+/* Reduced motion means no animation at all, not a slower one. Setting the duration to nothing on
+   everything is the bluntest possible version of that, and the only one that cannot miss a rule
+   added later. The explicit resets underneath are belt and braces for the properties that would
+   otherwise leave an element stranded mid-wipe. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: .001ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+  .tile,
+  .section-title,
+  .section-lead,
+  .bento-card,
+  .stats-grid > li,
+  .rail-item {
+    transform: none !important;
+    clip-path: none !important;
+  }
+}
+
+/* ---- no-JS ------------------------------------------------------------- */
+/* Every effect above either uses CSS alone or falls back to a custom-property default of 0. The
+   one thing that has to be stated is that nothing hides itself waiting for script: a page that
+   conceals its own content behind a timer or an observer is broken by definition, and this is the
+   rule that guarantees the static page is complete. */
+html:not(.js) .tile,
+html:not(.js) .section-title,
+html:not(.js) .section-lead,
+html:not(.js) .bento-card {
+  transform: none;
+  clip-path: none;
+}
+
+/* ---- 11 · theme wipe -------------------------------------------------- */
+/* Changing theme is the one transition the whole page participates in, so it is the one place a
+   full-screen effect is justified. The mechanics live in app.js (View Transitions + a circle
+   solved from the toggle to the furthest corner); this is only the CSS that has to agree with it.
+
+   Two things must be true for the wipe to read as one movement instead of a cross-fade with a
+   circle somewhere on top of it:
+
+   1. The default cross-fade has to go. View Transitions fades old into new by default, which
+      double-exposes the two themes mid-wipe and shows grey where black should be. The new
+      snapshot is held fully opaque and the clip alone reveals it.
+   2. Only the root snapshot is live -- the page does not deform during a theme change, it changes
+      colour, so no element needs its own snapshot.
+
+   `color-scheme` is declared on the root so the browser paints its own chrome (scrollbars, form
+   controls, the canvas behind an overscrolling rubber-band) in the incoming theme during the
+   transition, rather than finishing the wipe with a white gutter on a black page. */
+:root { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { color-scheme: dark; }
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  /* Stays put underneath, fully painted, until the circle uncovers the new theme over it. */
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 2;
+}
+
+/* A theme change is not a page navigation; keep it off the compositor's navigation budget and
+   out of the printed page. */
+@media print {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) { animation: none !important; }
+}

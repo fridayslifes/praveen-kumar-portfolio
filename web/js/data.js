@@ -658,7 +658,7 @@ window.PORTFOLIO = {
         "number": "05",
         "eyebrow": "Motion",
         "title": "Visualizing data in flux.",
-        "body": "Smooth interpolation between streaming tick intervals avoids jarring layout jumps and gives operators immediate intuitive sense of rate changes.",
+        "body": "Smooth interpolation between streaming tick intervals avoids jarring layout jumps and gives operators an immediate, intuitive sense of rate changes.",
         "time": "0.25s",
         "steps": [
           "01 Ingest",

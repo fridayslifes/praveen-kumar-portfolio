@@ -149,7 +149,12 @@
     // An empty lead must not leave a stray space before the rotator: the hero line turns into a
     // grid under 734px, where a text run becomes its own row and a blank row shifts the phrase.
     const lead = h.lead ? `${esc(h.lead)} ` : '';
-    $('#hero-title').innerHTML = `<span class="line">${rich(h.greeting || p.name)}</span>${lead || rot ? `<span class="line">${lead}${rot}</span>` : ''}`;
+    // A name is never split across two lines. The greeting is longer than the column at display size,
+    // and the browser's own balancing left the surname alone on a line ("Hi, I'm First / Last").
+    // Binding the last two words with a no-break space makes the break fall before the name instead.
+    // It works on the markup string, not the DOM, so it cannot touch an attribute or a tag.
+    const bindTail = (html) => html.replace(/\s+(?=[^\s<>]+(?:<[^>]*>|\s)*$)/, '\u00A0');
+    $('#hero-title').innerHTML = `<span class="line">${bindTail(rich(h.greeting || p.name))}</span>${lead || rot ? `<span class="line">${lead}${rot}</span>` : ''}`;
     $('#hero-sub').innerHTML = rich(h.subtitle);
     $('#hero-ctas').innerHTML = [
       h.primary && `<a class="btn btn-dark" ${linkAttrs(h.primary.href)}>${esc(h.primary.label)}</a>`,
@@ -325,7 +330,7 @@
   const accItems = (list, prefix) => list.map((e, i) => {
     const id = `${prefix}-${i}`;
     const open = i === 0;
-    return `<li class="acc-item${open ? ' is-open' : ''}">
+    return `<li class="acc-item${open ? ' is-open' : ''}" style="--i:${i}">
       <h3><button class="acc-trigger" type="button" id="${id}-btn" aria-expanded="${open}" aria-controls="${id}-panel">
         <span class="acc-logo" aria-hidden="true" style="--accent:${accent(e.accent)};--accent-chip:${accentChip(e.accent)}">${esc(initialsOf(e.company))}</span>
         <span class="acc-main"><span class="acc-title">${esc(e.role)}</span><span class="acc-sub">${esc([e.company, e.location].filter(Boolean).join(' · '))}</span></span>
