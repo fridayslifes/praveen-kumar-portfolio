@@ -127,6 +127,78 @@
   };
   initThemeEngine();
 
+  /* Hidden dev switch: lets the owner compare real vs demo without exposing it to visitors.
+     Reveal with ?dev, Shift+D, or 5 quick clicks on the footer copyright. Persists in localStorage. */
+  const initDevSwitch = () => {
+    const KEY = 'portfolio:dev';
+    const sw = $('#dev-view-switch');
+    if (!sw) return;
+    const inDemo = /(^|\/)demo(\/|$)/.test((window.location && window.location.pathname) || '');
+    const params = (typeof URLSearchParams !== 'undefined') ? new URLSearchParams((window.location && window.location.search) || '') : { get: () => null };
+    if (params.get('dev') === '0') { try { localStorage.removeItem(KEY); } catch (_) {} }
+    const wantsDev = params.get('dev') === '1';
+    let stored = false;
+    try { stored = localStorage.getItem(KEY) === '1'; } catch (_) {}
+    if (wantsDev) { try { localStorage.setItem(KEY, '1'); } catch (_) {} }
+
+    const reveal = () => {
+      document.documentElement.setAttribute('data-dev', '1');
+      sw.hidden = false;
+    };
+    if (wantsDev || stored) reveal();
+
+    // Shift+D toggles reveal (outside editable fields).
+    document.addEventListener('keydown', (e) => {
+      if (!e.shiftKey || e.key !== 'D') return;
+      const tag = (e.target && e.target.tagName) || '';
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test(tag) || e.target.isContentEditable) return;
+      e.preventDefault();
+      const on = document.documentElement.hasAttribute('data-dev');
+      if (on) {
+        document.documentElement.removeAttribute('data-dev');
+        sw.hidden = true;
+        try { localStorage.removeItem(KEY); } catch (_) {}
+      } else {
+        try { localStorage.setItem(KEY, '1'); } catch (_) {}
+        reveal();
+      }
+    });
+
+    // 5 quick clicks on footer copy reveals it (owner gesture, no visible hint).
+    const footerCopy = $('.footer-copy');
+    if (footerCopy) {
+      let taps = 0, timer = 0;
+      footerCopy.addEventListener('click', () => {
+        taps += 1;
+        clearTimeout(timer);
+        timer = setTimeout(() => { taps = 0; }, 1200);
+        if (taps >= 5) {
+          taps = 0;
+          try { localStorage.setItem(KEY, '1'); } catch (_) {}
+          reveal();
+        }
+      });
+    }
+
+    // Configure target based on where we are.
+    document.documentElement.setAttribute('data-view-mode', inDemo ? 'demo' : 'real');
+    const pathName = (window.location && window.location.pathname) || '';
+    const page = pathName.split('/').pop() || 'index.html';
+    const suffix = page.includes('case-study') ? 'case-study.html' + ((window.location && window.location.search) || '') : '';
+    if (inDemo) {
+      sw.href = '../' + suffix;
+      sw.textContent = 'View real';
+      sw.setAttribute('aria-label', 'View real site');
+      sw.title = 'View real site';
+    } else {
+      sw.href = 'demo/' + suffix;
+      sw.textContent = 'View demo';
+      sw.setAttribute('aria-label', 'View demo site');
+      sw.title = 'View demo site';
+    }
+  };
+  initDevSwitch();
+
   if (!window.PORTFOLIO || !window.renderPortfolio) return;
   window.renderPortfolio();
 

@@ -10,31 +10,50 @@ no package.json. If you find yourself reaching for a build tool, you have misrea
 
 ## 1. What this project is
 
-Two trees that must not be confused:
+Two git branches, **same folder structure, different content**. They are mirrors in shape, not in data.
 
-| Path | What it is | Who it belongs to |
+| Branch | Purpose | Content |
 |---|---|---|
-| `template/web/` | The **design source of truth**. Placeholder content only. | Nobody — it is a reusable skeleton |
-| `web/` | The **deployed site**. Real personal content. | The site owner |
+| `main` | Your real portfolio (deployed) | Real personal data in `web/js/data.js`, real badge art in `web/assets/badges/` |
+| `skeleton` | Public demo/template (deployed under `/demo/`) | Placeholder data only. No real names, emails, employers, credential IDs. |
 
-`template/web/` is where design work happens, because breaking it costs nothing. `web/` receives
-design from it through exactly one path:
+Both branches have the same shape:
 
-```sh
-node tools/promote-design.mjs --dry-run   # show what would move
-node tools/promote-design.mjs             # do it
+```text
+template/web/   <- design source of truth (placeholder content only)
+web/            <- published site (real on main, placeholder on skeleton)
+tools/ tests/ .github/
 ```
 
-**Never hand-copy design files from `template/` into `web/`.** The promote tool is deliberately
-narrow and enforces the contract:
+### The one rule that prevents all confusion
 
-- `css/*`, `js/*` (except `data.js`), `*.html`, `assets/work`, `assets/sky` → copied
-- `js/data.js` → **NEVER copied** (that is the owner's content, not the template's)
-- `assets/badges/*` → **NEVER copied** (that artwork is evidence about a real person)
+> **Design moves by tool. Content never crosses. Never merge main <-> skeleton.**
 
-**The critical rule:** `template/` must never contain personal data. It carries placeholders only.
-If you add design to `template/` and it leaks a real name, email or employer into the template,
-`tests/test-template-parity.js` will fail — and it is right to.
+Merging `skeleton -> main` would overwrite your real `web/js/data.js` and replace real badges with placeholders. Merging `main -> skeleton` would leak personal data into the public demo. A read-only merge simulation already proved this — do not do it.
+
+### Workflow
+
+**Improve design (always start in `main:template/web/`):**
+
+```sh
+# 1) Edit design in template/web/ on main
+node tools/promote-design.mjs --dry-run   # see what moves
+node tools/promote-design.mjs             # template/web -> web (real data.js/badges untouched)
+bash tests/run.sh                         # 9/9 green
+git commit && git push origin main
+
+# 2) Sync the same design to skeleton (never merge)
+node tools/sync-design.mjs --to /path/to/skeleton-worktree --promote --dry-run
+node tools/sync-design.mjs --to /path/to/skeleton-worktree --promote
+cd /path/to/skeleton-worktree && bash tests/run.sh && git commit && git push origin skeleton
+```
+
+**What the tools protect:**
+
+- `promote-design.mjs` copies design files only: `css/*`, `js/*` (except `data.js`), `*.html`, `assets/work`, `assets/sky`, `vendor/*`. It **NEVER** copies `js/data.js` or `assets/badges/*`. It refills generated HTML regions from the target branch's own `data.js`.
+- `sync-design.mjs` copies the same design allowlist from `main:template/web/` to `skeleton:template/web/`. It **NEVER** copies `js/data.js` or `assets/badges/*`. With `--promote` it also runs promote inside the skeleton so `skeleton:web/` gets the new design.
+
+**The critical rule:** `template/web/` must never contain personal data. It carries placeholders only. `tests/test-template-parity.js` enforces it.
 
 ---
 
@@ -180,7 +199,20 @@ the reduced-motion skip all work.
 
 ---
 
-## 8. Two things that are NOT bugs
+## 8. Hidden real/demo switch
+
+The live site has a **hidden owner switch** to compare the real site (`main`) and the demo (`skeleton`).
+Normal visitors never see it.
+
+- **Reveal:** add `?dev` to the URL, press `Shift+D`, or click the footer copyright 5 times quickly. The choice persists in `localStorage` (`portfolio:dev`).
+- **Hide:** press `Shift+D` again, or visit with `?dev=0`.
+- **What it does:** shows a small "View demo" / "View real" button in the nav. On the real site it goes to `/demo/...`; on the demo it goes back to `/...`.
+- **How demo is deployed:** `.github/workflows/deploy-pages.yml` checks out both `main` and `skeleton`, copies `main/web/` to the Pages root and `skeleton/web/` to `demo/`. A push to either branch rebuilds the Pages site.
+- **Visual cue:** when dev mode is revealed and you are on demo, a small "DEMO" badge appears in the bottom-left corner.
+
+Do not remove or expose this switch to normal visitors. It is an owner tool.
+
+## 9. Two things that are NOT bugs
 
 Save yourself the time:
 
@@ -192,7 +224,7 @@ Save yourself the time:
 
 ---
 
-## 9. Environment notes
+## 10. Environment notes
 
 - Node is required only to run the suites. The site itself needs nothing but a static server.
 - Suites are plain `node` scripts with **no dependencies** — a fresh clone verifies itself with
@@ -203,7 +235,7 @@ Save yourself the time:
 
 ---
 
-## 10. How to work here
+## 11. How to work here
 
 - **Measure, do not assume.** Several "bugs" in this project turned out to be misread screenshots,
   and several real bugs passed every source-text assertion. Render the page and measure the DOM.

@@ -24,7 +24,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Spectral:ital,wght@0,400;0,500;1,400&display=swap">
-  <link rel="stylesheet" href="css/base.css?v=59">
+  <link rel="stylesheet" href="css/base.css?v=60">
   <link rel="stylesheet" href="css/sections.css?v=101">
   <link rel="stylesheet" href="css/motion.css?v=3">
   <script>
@@ -47,7 +47,7 @@
   <script src="js/badges.js?v=4" defer></script>
   <script src="js/credential-floats.js?v=20" defer></script>
   <script src="js/tearable.js?v=3" defer></script>
-  <script src="js/app.js?v=27" defer></script>
+  <script src="js/app.js?v=28" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -114,6 +114,7 @@
             <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
           </svg>
         </button>
+        <a class="dev-view-switch" id="dev-view-switch" href="demo/" hidden aria-label="View demo site" title="View demo site">Demo</a>
         <a class="btn btn-dark btn-sm" href="#contact">Let’s talk</a>
         <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="menu" aria-label="Open menu">
           <span class="bread bread-top"></span>
@@ -369,5 +370,6 @@
        every page; rendered from data.js, so an empty list leaves it out. -->
   <!-- is-arriving holds every plate invisible until its turn, so the page paints with no stickers at all. -->
   <div class="site-floats is-arriving" id="site-floats"></div>
+  <div class="dev-mode-badge" aria-hidden="true">Demo</div>
 </body>
 </html>

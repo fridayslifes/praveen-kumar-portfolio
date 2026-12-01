@@ -23,7 +23,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Spectral:ital,wght@0,400;0,500;1,400&display=swap">
-  <link rel="stylesheet" href="css/base.css?v=56">
+  <link rel="stylesheet" href="css/base.css?v=57">
   <link rel="stylesheet" href="css/sections.css?v=37">
   <link rel="stylesheet" href="css/case-study.css?v=24">
   <script>
@@ -87,6 +87,7 @@
             <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
           </svg>
         </button>
+        <a class="dev-view-switch" id="dev-view-switch" href="demo/" hidden aria-label="View demo site" title="View demo site">Demo</a>
         <a class="btn btn-dark btn-sm" href="index.html#contact">Let’s talk</a>
       </div>
     </div>
@@ -422,5 +423,6 @@
        every page; rendered from data.js, so an empty list leaves it out. -->
   <!-- is-arriving holds every plate invisible until its turn, so the page paints with no stickers at all. -->
   <div class="site-floats is-arriving" id="site-floats"></div>
+  <div class="dev-mode-badge" aria-hidden="true">Demo</div>
 </body>
 </html>

@@ -202,6 +202,7 @@ window.PORTFOLIO = {
       "status": "Earned",
       "summary": "The line the card prints. Two kinds of credential drift over the site: badges have a band row, stickers live only in the chip.",
       "detail": "",
+      "credentialId": "",
       "verifyUrl": "",
       "earned": true
     },
@@ -215,6 +216,7 @@ window.PORTFOLIO = {
       "status": "Earned",
       "summary": "The line the card prints. Two kinds of credential drift over the site: badges have a band row, stickers live only in the chip.",
       "detail": "",
+      "credentialId": "",
       "verifyUrl": "",
       "earned": true
     },
@@ -228,6 +230,7 @@ window.PORTFOLIO = {
       "status": "Earned",
       "summary": "The line the card prints. Two kinds of credential drift over the site: badges have a band row, stickers live only in the chip.",
       "detail": "",
+      "credentialId": "",
       "verifyUrl": "",
       "earned": true
     },
@@ -241,6 +244,7 @@ window.PORTFOLIO = {
       "status": "Earned",
       "summary": "The line the card prints. Two kinds of credential drift over the site: badges have a band row, stickers live only in the chip.",
       "detail": "",
+      "credentialId": "",
       "verifyUrl": "",
       "earned": true
     }
