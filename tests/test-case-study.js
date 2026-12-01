@@ -229,7 +229,7 @@ function runCaseStudyTest(searchQuery) {
   assert(doc.title.includes('Project Two'), `doc.title should contain Project Two, got: "${doc.title}"`);
   assert(doc.getElementById('cs-title').innerHTML.includes('Project Two'), 'cs-title should contain Project Two');
   assert(doc.querySelector('.cs-hero-tag').innerHTML.includes('Real-time telemetry'), 'hero tag should match project two');
-  assert(doc.querySelector('#interface .cs-split-copy').innerHTML.includes('60fps'), 'interface should display 60fps stat');
+  assert(doc.querySelector('#interface .cs-split-copy').innerHTML.includes('42%'), 'interface should display 42% stat');
   assert(doc.querySelector('#specs .cs-next').innerHTML.includes('Project Three'), 'specs next should link to project three');
   console.log('✅ Test Case B (?id=project-two) passed.');
 }
@@ -239,8 +239,8 @@ function runCaseStudyTest(searchQuery) {
   const { doc } = runCaseStudyTest('?id=project-three');
   assert(doc.title.includes('Project Three'), `doc.title should contain Project Three, got: "${doc.title}"`);
   assert(doc.getElementById('cs-title').innerHTML.includes('Project Three'), 'cs-title should contain Project Three');
-  assert(doc.querySelector('.cs-hero-tag').innerHTML.includes('mobile companion'), 'hero tag should match project three');
-  assert(doc.querySelector('#interface .cs-split-copy').innerHTML.includes('4.9★'), 'interface should display 4.9★ stat');
+  assert(doc.querySelector('.cs-hero-tag').innerHTML.includes('companion'), 'hero tag should match project three');
+  assert(doc.querySelector('#interface .cs-split-copy').innerHTML.includes('42%'), 'interface should display 42% stat');
   assert(doc.querySelector('#specs .cs-next').innerHTML.includes('Project One'), 'specs next should link to project one');
   console.log('✅ Test Case C (?id=project-three) passed.');
 }

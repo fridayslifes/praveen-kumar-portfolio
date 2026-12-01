@@ -1,15 +1,15 @@
-/* GENERATED — do not edit. window.PORTFOLIO for the skeleton branch.
+/* GENERATED — do not edit by hand. The demo content of the template.
 
-   Made from main by tools/make-skeleton.mjs: main owns the design, this file only proves every band
-   of it renders. Shape and row counts are main's; every value is placeholder text and the badge
-   artwork is a flat plate the generator drew, so nothing here claims anything about anybody.
+   tools/make-template.mjs writes this from a manifest of the design, not from your site: every band
+   is fed so every band is visible, and every value is a placeholder -- names, dates (20XX), metrics,
+   credentials and artwork included. Nothing here claims anything about anybody.
 
-   Regenerate after any change to main, then run ./tests/run.sh:
-     node tools/make-skeleton.mjs --out $(realpath .)
+     node tools/make-template.mjs           regenerate
+     node tools/make-template.mjs --check   prove this file is what the generator writes (CI)
 */
 
 window.PORTFOLIO = {
-  "assetsVersion": 8,
+  "assetsVersion": 1,
   "meta": {
     "title": "Your Name — Portfolio",
     "description": "Portfolio of Your Name — projects, experience and what I build.",
@@ -19,10 +19,6 @@ window.PORTFOLIO = {
       "index": "#fbfbfd",
       "case-study": "#05070c"
     }
-  },
-  "static": {
-    "bio": "One or two sentences on what you do and where. This is the static card a visitor sees when scripts never run, so it is written from data.js, not pasted into the HTML.",
-    "caseStudyNote": "This case study animates with JavaScript enabled — walkthroughs, motion demos and the spec tabs. The list below is the same work, readable without any of it."
   },
   "person": {
     "name": "Your Name",
@@ -35,6 +31,10 @@ window.PORTFOLIO = {
     "github": "",
     "available": true,
     "availability": "Open to new opportunities"
+  },
+  "static": {
+    "bio": "One or two sentences on what you do and where. This is the static card a visitor sees when scripts never run, so it is written from data.js, not pasted into the HTML.",
+    "caseStudyNote": "This case study animates with JavaScript enabled — walkthroughs, motion demos and the spec tabs. The list below is the same work, readable without any of it."
   },
   "ribbon": {
     "text": "What you study · where you work · what you are building right now.",
@@ -98,7 +98,7 @@ window.PORTFOLIO = {
         "accent": "green",
         "preview": {
           "tag": "Craft",
-          "line": "Design, code and motion.",
+          "line": "The stack and the way I work.",
           "thumb": "assets/work/thumbs/project-six.jpg"
         }
       },
@@ -152,6 +152,11 @@ window.PORTFOLIO = {
       "value": "98",
       "suffix": "%",
       "label": "Third slot, put a real number here"
+    },
+    {
+      "value": "7",
+      "suffix": "yrs",
+      "label": "Fourth slot"
     }
   ],
   "badges": [
@@ -163,7 +168,22 @@ window.PORTFOLIO = {
       "href": "#credentials",
       "alt": "Flat blue disc on a transparent square — placeholder plate drawn by the generator, not an issuer badge.",
       "date": "January 20XX",
-      "status": "Earned",
+      "status": "Trained",
+      "summary": "One line the issuer would recognise, in the card’s own words.",
+      "detail": "What the credential covers, why you took it, and what it let you do afterwards.",
+      "credentialId": "",
+      "verifyUrl": "",
+      "earned": true
+    },
+    {
+      "id": "example-badge-two",
+      "name": "Example Credential Two",
+      "issuer": "Issuer Name · Programme Name",
+      "img": "assets/badges/example-badge-two.png",
+      "href": "#credentials",
+      "alt": "Flat violet disc on a transparent square — placeholder plate drawn by the generator, not an issuer badge.",
+      "date": "March 20XX",
+      "status": "Trained",
       "summary": "One line the issuer would recognise, in the card’s own words.",
       "detail": "What the credential covers, why you took it, and what it let you do afterwards.",
       "credentialId": "",
@@ -175,12 +195,12 @@ window.PORTFOLIO = {
     {
       "id": "example-sticker-one",
       "name": "Example Sticker One",
-      "issuer": "Issuer Name · Programme Name",
+      "issuer": "Issuer Name",
       "img": "assets/badges/example-sticker-one.png",
-      "alt": "Flat blue disc on a transparent square — placeholder plate drawn by the generator, not an issuer badge.",
-      "date": "January 20XX",
+      "alt": "Flat teal disc on a transparent square — second kind of credential chip.",
+      "date": "31 October 20XX",
       "status": "Earned",
-      "summary": "One line the issuer would recognise, in the card’s own words.",
+      "summary": "The line the card prints. Two kinds of credential drift over the site: badges have a band row, stickers live only in the chip.",
       "detail": "",
       "credentialId": "",
       "verifyUrl": "",
@@ -189,12 +209,12 @@ window.PORTFOLIO = {
     {
       "id": "example-sticker-two",
       "name": "Example Sticker Two",
-      "issuer": "Issuer Name · Programme Name",
+      "issuer": "Issuer Name",
       "img": "assets/badges/example-sticker-two.png",
-      "alt": "Flat violet disc on a transparent square — placeholder plate drawn by the generator, not an issuer badge.",
-      "date": "31 October 20XX",
+      "alt": "Flat amber disc on a transparent square — second kind of credential chip.",
+      "date": "1 November 20XX",
       "status": "Earned",
-      "summary": "One line the issuer would recognise, in the card’s own words.",
+      "summary": "The line the card prints. Two kinds of credential drift over the site: badges have a band row, stickers live only in the chip.",
       "detail": "",
       "credentialId": "",
       "verifyUrl": "",
@@ -203,12 +223,12 @@ window.PORTFOLIO = {
     {
       "id": "example-sticker-three",
       "name": "Example Sticker Three",
-      "issuer": "Issuer Name · Programme Name",
+      "issuer": "Issuer Name",
       "img": "assets/badges/example-sticker-three.png",
-      "alt": "Flat teal disc on a transparent square — placeholder plate drawn by the generator, not an issuer badge.",
-      "date": "1 November 20XX",
+      "alt": "Flat pink disc on a transparent square — second kind of credential chip.",
+      "date": "3 November 20XX",
       "status": "Earned",
-      "summary": "One line the issuer would recognise, in the card’s own words.",
+      "summary": "The line the card prints. Two kinds of credential drift over the site: badges have a band row, stickers live only in the chip.",
       "detail": "",
       "credentialId": "",
       "verifyUrl": "",
@@ -217,26 +237,12 @@ window.PORTFOLIO = {
     {
       "id": "example-sticker-four",
       "name": "Example Sticker Four",
-      "issuer": "Issuer Name · Programme Name",
+      "issuer": "Issuer Name",
       "img": "assets/badges/example-sticker-four.png",
-      "alt": "Flat amber disc on a transparent square — placeholder plate drawn by the generator, not an issuer badge.",
-      "date": "3 November 20XX",
+      "alt": "Flat green disc on a transparent square — second kind of credential chip.",
+      "date": "9 November 20XX",
       "status": "Earned",
-      "summary": "One line the issuer would recognise, in the card’s own words.",
-      "detail": "",
-      "credentialId": "",
-      "verifyUrl": "",
-      "earned": true
-    },
-    {
-      "id": "example-sticker-five",
-      "name": "Example Sticker Five",
-      "issuer": "Issuer Name · Programme Name",
-      "img": "assets/badges/example-sticker-five.png",
-      "alt": "Flat pink disc on a transparent square — placeholder plate drawn by the generator, not an issuer badge.",
-      "date": "January 20XX",
-      "status": "Earned",
-      "summary": "One line the issuer would recognise, in the card’s own words.",
+      "summary": "The line the card prints. Two kinds of credential drift over the site: badges have a band row, stickers live only in the chip.",
       "detail": "",
       "credentialId": "",
       "verifyUrl": "",
@@ -323,7 +329,7 @@ window.PORTFOLIO = {
       "id": "project-one",
       "title": "Project One",
       "subtitle": "A one-line summary of what it is for.",
-      "eyebrow": "Discipline · 2026",
+      "eyebrow": "Discipline · 20XX",
       "meta": "Role · Team size · Year",
       "theme": "light",
       "accent": "blue",
@@ -343,7 +349,7 @@ window.PORTFOLIO = {
       "id": "project-two",
       "title": "Project Two",
       "subtitle": "A one-line summary of what it is for.",
-      "eyebrow": "Discipline · 2026",
+      "eyebrow": "Discipline · 20XX",
       "meta": "Role · Team size · Year",
       "theme": "dark",
       "accent": "violet",
@@ -363,7 +369,7 @@ window.PORTFOLIO = {
       "id": "project-three",
       "title": "Project Three",
       "subtitle": "A one-line summary of what it is for.",
-      "eyebrow": "Discipline · 2026",
+      "eyebrow": "Discipline · 20XX",
       "meta": "Role · Team size · Year",
       "theme": "cloud",
       "accent": "teal",
@@ -385,15 +391,15 @@ window.PORTFOLIO = {
       "id": "project-one",
       "title": "Project One",
       "subtitle": "A calmer surface for the work that matters.",
-      "eyebrow": "Case study · 2026",
+      "eyebrow": "Case study · 20X0",
       "number": "01",
-      "meta": "Product design · 2026 · Lead designer · Team of 6",
+      "meta": "Product design · 20XX · Lead designer · Team of 6",
       "theme": "light",
       "accent": "blue",
       "image": "assets/work/project-one.jpg",
       "liveUrl": "#",
       "filmUrl": "#",
-      "frameUrl": "project-one.app",
+      "frameUrl": "project-one.example",
       "tags": [
         "Product design",
         "Design system",
@@ -424,15 +430,15 @@ window.PORTFOLIO = {
       "chapters": {
         "overview": {
           "lead": "A calmer surface for the work that matters.",
-          "frameUrl": "project-one.app",
+          "frameUrl": "project-one.example",
           "tag": "Hero visual · replace with your project"
         },
         "design": {
           "number": "02",
           "eyebrow": "Design",
           "title": "Every detail, considered.",
-          "lead": "The brief was simple: reduce clutter and surface actionable insight without overwhelming the user. We started with user flows, stripped out redundant views, and anchored the navigation around daily rituals.",
-          "frameUrl": "project-one.app/explore",
+          "lead": "The brief, the constraints, and the two things you refused to do. Placeholder copy -- replace it with the decisions you actually made.",
+          "frameUrl": "project-one.example/explore",
           "tag": "Exploration · replace",
           "caption": "Early exploration — swap this frame for a real project image."
         }
@@ -441,11 +447,11 @@ window.PORTFOLIO = {
         "number": "03",
         "eyebrow": "Craft",
         "title": "Built with care.",
-        "body": "A strict design system backed by design tokens ensured that typography, spacing, and contrast stayed uniform across desktop and mobile form factors.",
+        "body": "What the finished thing is made of: the system, the tokens, the tests. Placeholder paragraph -- describe how the work was held to a standard.",
         "points": [
-          "A token-driven design system",
+          "A token-driven system",
           "Component-level accessibility",
-          "Motion with a single source of truth"
+          "Motion with one source of truth"
         ],
         "caption": "Component study — replace with your own."
       },
@@ -453,12 +459,12 @@ window.PORTFOLIO = {
         "number": "04",
         "eyebrow": "Interface",
         "title": "A surface that gets out of the way.",
-        "body": "The interface is a quiet frame for the work: one surface, one hierarchy, no noise. Placeholder copy — describe the structure, the decisions and the constraints.",
+        "body": "The interface, described honestly: one surface, one hierarchy, no noise. Placeholder copy — structure, decisions, constraints.",
         "link": {
           "label": "Explore the system",
           "href": "#"
         },
-        "frameUrl": "project-one.app",
+        "frameUrl": "project-one.example",
         "tag": "Product screen · replace",
         "stats": [
           {
@@ -504,7 +510,7 @@ window.PORTFOLIO = {
       "impact": {
         "number": "06",
         "eyebrow": "Impact",
-        "quote": "“The first tool our team opens in the morning.”",
+        "quote": "“The first thing our team opens in the morning.”",
         "attribution": "Reviewer Name · Role, Company Name",
         "stats": [
           {
@@ -528,15 +534,15 @@ window.PORTFOLIO = {
         "items": [
           {
             "label": "Role",
-            "value": "Lead product designer"
+            "value": "What you did"
           },
           {
             "label": "Timeline",
-            "value": "2025 — 2026"
+            "value": "20XX — 20XX"
           },
           {
             "label": "Team",
-            "value": "6 people"
+            "value": "N people"
           },
           {
             "label": "Platform",
@@ -544,39 +550,38 @@ window.PORTFOLIO = {
           },
           {
             "label": "Stack",
-            "value": "React · TypeScript · Figma"
+            "value": "Tool · Tool · Tool"
           },
           {
             "label": "Year",
-            "value": "2026"
+            "value": "20XX"
           }
         ]
       },
       "nextProject": {
         "id": "project-two",
         "title": "Project Two",
-        "category": "Web app · 2025",
+        "category": "Discipline · 20XX",
         "href": "case-study.html?id=project-two"
       }
     },
     "project-two": {
       "id": "project-two",
       "title": "Project Two",
-      "subtitle": "Real-time telemetry and streaming analytics platform.",
-      "eyebrow": "Case study · 2025",
+      "subtitle": "Real-time telemetry and streaming analytics.",
+      "eyebrow": "Case study · 20X1",
       "number": "02",
-      "meta": "Web app · 2025 · Lead architect · Team of 4",
+      "meta": "Web app · 20XX · Lead architect · Team of 4",
       "theme": "dark",
       "accent": "violet",
       "image": "assets/work/project-two.jpg",
       "liveUrl": "#",
       "filmUrl": "#",
-      "frameUrl": "project-two.analytics.io",
+      "frameUrl": "project-two.example",
       "tags": [
         "React",
         "TypeScript",
-        "Node.js",
-        "ClickHouse"
+        "Column store"
       ],
       "highlights": [
         {
@@ -602,55 +607,55 @@ window.PORTFOLIO = {
       ],
       "chapters": {
         "overview": {
-          "lead": "A high-throughput analytics engine capable of rendering millions of real-time telemetry events at 60fps.",
-          "frameUrl": "project-two.analytics.io",
-          "tag": "Telemetry visual · Live stream"
+          "lead": "A high-throughput engine that stays readable under fire.",
+          "frameUrl": "project-two.example",
+          "tag": "Hero visual · replace with your project"
         },
         "design": {
           "number": "02",
           "eyebrow": "Design",
           "title": "Clarity at high velocity.",
-          "lead": "Designing for dense monitoring required ruthless prioritization. We engineered custom canvas-based time series charts with instant keyboard navigation.",
-          "frameUrl": "project-two.analytics.io/queries",
-          "tag": "Visualizer · Canvas engine",
-          "caption": "Telemetry query canvas — rendering sub-second metric rollups."
+          "lead": "The brief, the constraints, and the two things you refused to do. Placeholder copy -- replace it with the decisions you actually made.",
+          "frameUrl": "project-two.example/explore",
+          "tag": "Exploration · replace",
+          "caption": "Early exploration — swap this frame for a real project image."
         }
       },
       "craft": {
         "number": "03",
         "eyebrow": "Craft",
         "title": "Engineered for scale.",
-        "body": "Performance is an aesthetic. Custom WebGL shaders and streaming WebSockets keep memory consumption sub-50MB even with continuous incoming event streams.",
+        "body": "What the finished thing is made of: the system, the tokens, the tests. Placeholder paragraph -- describe how the work was held to a standard.",
         "points": [
-          "Zero-dependency WebGL graphing pipeline",
-          "Sub-10ms query-to-render roundtrip latency",
-          "Strict type safety from database schema to UI components"
+          "A token-driven system",
+          "Component-level accessibility",
+          "Motion with one source of truth"
         ],
-        "caption": "Architecture breakdown — event stream to WebGL vertex buffer."
+        "caption": "Component study — replace with your own."
       },
       "interface": {
         "number": "04",
         "eyebrow": "Interface",
         "title": "Dark by default, focused by intent.",
-        "body": "Built specifically for NOC and command-center displays where ambient lighting is low and alert fatigue is dangerous. Muted baseline palettes with high-contrast signal indicators.",
+        "body": "The interface, described honestly: one surface, one hierarchy, no noise. Placeholder copy — structure, decisions, constraints.",
         "link": {
-          "label": "View live metrics",
+          "label": "Explore the system",
           "href": "#"
         },
-        "frameUrl": "project-two.analytics.io",
-        "tag": "Command center · Real-time pipeline",
+        "frameUrl": "project-two.example",
+        "tag": "Product screen · replace",
         "stats": [
           {
-            "value": "60fps",
-            "label": "Render performance"
+            "value": "42%",
+            "label": "Less time per task"
           },
           {
-            "value": "<10ms",
-            "label": "Query latency"
+            "value": "3×",
+            "label": "Faster handoff"
           },
           {
-            "value": "10M+",
-            "label": "Events per sec"
+            "value": "98",
+            "label": "Usability score"
           }
         ]
       },
@@ -658,7 +663,7 @@ window.PORTFOLIO = {
         "number": "05",
         "eyebrow": "Motion",
         "title": "Visualizing data in flux.",
-        "body": "Smooth interpolation between streaming tick intervals avoids jarring layout jumps and gives operators an immediate, intuitive sense of rate changes.",
+        "body": "One motion language, used everywhere. A placeholder paragraph about timing, easing and the moments where the interface should get out of the way.",
         "time": "0.25s",
         "steps": [
           "01 Ingest",
@@ -668,35 +673,35 @@ window.PORTFOLIO = {
       },
       "stats": [
         {
-          "value": "99.99%",
-          "label": "Pipeline uptime"
+          "value": "42%",
+          "label": "Faster onboarding"
         },
         {
-          "value": "4.8×",
-          "label": "Faster incident triage"
+          "value": "3×",
+          "label": "More daily active use"
         },
         {
-          "value": "65%",
-          "label": "Reduction in alert noise"
+          "value": "98",
+          "label": "Usability score"
         }
       ],
       "impact": {
         "number": "06",
         "eyebrow": "Impact",
-        "quote": "“We caught three major production regressions on launch day thanks to the instantaneous metric anomalies Project Two surfaced.”",
+        "quote": "“The first thing our team opens in the morning.”",
         "attribution": "Reviewer Name · Role, Company Name",
         "stats": [
           {
-            "value": "99.99%",
-            "label": "Pipeline uptime"
+            "value": "42%",
+            "label": "Faster onboarding"
           },
           {
-            "value": "4.8×",
-            "label": "Faster incident triage"
+            "value": "3×",
+            "label": "More daily active use"
           },
           {
-            "value": "65%",
-            "label": "Reduction in alert noise"
+            "value": "98",
+            "label": "Usability score"
           }
         ]
       },
@@ -707,54 +712,53 @@ window.PORTFOLIO = {
         "items": [
           {
             "label": "Role",
-            "value": "Lead Front-end & Systems Architect"
+            "value": "What you did"
           },
           {
             "label": "Timeline",
-            "value": "2024 — 2025"
+            "value": "20XX — 20XX"
           },
           {
             "label": "Team",
-            "value": "4 people (1 Design, 3 Eng)"
+            "value": "N people"
           },
           {
             "label": "Platform",
-            "value": "Web · Electron Desktop"
+            "value": "Web · iOS"
           },
           {
             "label": "Stack",
-            "value": "React · TypeScript · WebGL · Node.js · ClickHouse"
+            "value": "Tool · Tool · Tool"
           },
           {
             "label": "Year",
-            "value": "2025"
+            "value": "20XX"
           }
         ]
       },
       "nextProject": {
         "id": "project-three",
         "title": "Project Three",
-        "category": "Mobile app · 2025",
+        "category": "Discipline · 20XX",
         "href": "case-study.html?id=project-three"
       }
     },
     "project-three": {
       "id": "project-three",
       "title": "Project Three",
-      "subtitle": "Next-generation cross-platform mobile companion.",
-      "eyebrow": "Case study · 2025",
+      "subtitle": "A cross-platform companion you can feel.",
+      "eyebrow": "Case study · 20X2",
       "number": "03",
-      "meta": "iOS & Android · 2025 · Mobile Lead · Team of 5",
+      "meta": "Mobile · 20XX · Mobile lead · Team of 5",
       "theme": "cloud",
       "accent": "teal",
       "image": "assets/work/project-three.jpg",
       "liveUrl": "#",
       "filmUrl": "#",
-      "frameUrl": "project-three.mobile",
+      "frameUrl": "project-three.example",
       "tags": [
         "iOS",
         "Android",
-        "Design system",
         "Mobile UX"
       ],
       "highlights": [
@@ -781,55 +785,55 @@ window.PORTFOLIO = {
       ],
       "chapters": {
         "overview": {
-          "lead": "A tactile, responsive mobile application built with native haptics, gesture navigation, and offline-first synchronization.",
-          "frameUrl": "project-three.mobile",
-          "tag": "Mobile prototype · Fluid gestures"
+          "lead": "A tactile companion that answers before you finish the gesture.",
+          "frameUrl": "project-three.example",
+          "tag": "Hero visual · replace with your project"
         },
         "design": {
           "number": "02",
           "eyebrow": "Design",
           "title": "Thumb-driven, natural ergonomics.",
-          "lead": "Mobile software should feel like a physical instrument. We anchored controls in the natural bottom-third reach zone, replacing multi-level menus with swipe gestures and micro-interactions.",
-          "frameUrl": "project-three.mobile/flows",
-          "tag": "Interaction model · Gesture physics",
-          "caption": "Gesture mechanics study — natural deceleration and snap points."
+          "lead": "The brief, the constraints, and the two things you refused to do. Placeholder copy -- replace it with the decisions you actually made.",
+          "frameUrl": "project-three.example/explore",
+          "tag": "Exploration · replace",
+          "caption": "Early exploration — swap this frame for a real project image."
         }
       },
       "craft": {
         "number": "03",
         "eyebrow": "Craft",
         "title": "Obsessive tactile refinement.",
-        "body": "Every tap generates subtle tactile haptic confirmation. We tuned spring physics curves to mirror physical momentum rather than linear robotic tweens.",
+        "body": "What the finished thing is made of: the system, the tokens, the tests. Placeholder paragraph -- describe how the work was held to a standard.",
         "points": [
-          "Spring-physics gesture system with zero latency",
-          "Offline-first SQLite local sync with automatic conflict resolution",
-          "Adaptive typography scaling with full Dynamic Type support"
+          "A token-driven system",
+          "Component-level accessibility",
+          "Motion with one source of truth"
         ],
-        "caption": "Interaction study — responsive haptics and touch feedback."
+        "caption": "Component study — replace with your own."
       },
       "interface": {
         "number": "04",
         "eyebrow": "Interface",
         "title": "Simplicity that feels weightless.",
-        "body": "Card-based sheets and dynamic background blurs provide clear spatial depth, preserving contextual orientation without disorienting fullscreen transitions.",
+        "body": "The interface, described honestly: one surface, one hierarchy, no noise. Placeholder copy — structure, decisions, constraints.",
         "link": {
-          "label": "Explore mobile patterns",
+          "label": "Explore the system",
           "href": "#"
         },
-        "frameUrl": "project-three.mobile",
-        "tag": "Mobile screen · Release candidate",
+        "frameUrl": "project-three.example",
+        "tag": "Product screen · replace",
         "stats": [
           {
-            "value": "4.9★",
-            "label": "App Store rating"
+            "value": "42%",
+            "label": "Less time per task"
           },
           {
-            "value": "120Hz",
-            "label": "ProMotion animations"
+            "value": "3×",
+            "label": "Faster handoff"
           },
           {
-            "value": "12ms",
-            "label": "Touch responsiveness"
+            "value": "98",
+            "label": "Usability score"
           }
         ]
       },
@@ -837,7 +841,7 @@ window.PORTFOLIO = {
         "number": "05",
         "eyebrow": "Motion",
         "title": "Fluidity you can feel.",
-        "body": "Physics-based velocity tracking matches the speed of the user's thumb, smoothly completing transitions even when interrupted mid-gesture.",
+        "body": "One motion language, used everywhere. A placeholder paragraph about timing, easing and the moments where the interface should get out of the way.",
         "time": "0.32s",
         "steps": [
           "01 Touch",
@@ -847,35 +851,35 @@ window.PORTFOLIO = {
       },
       "stats": [
         {
-          "value": "34%",
-          "label": "Higher 30-day retention"
+          "value": "42%",
+          "label": "Faster onboarding"
         },
         {
-          "value": "4.9★",
-          "label": "Average store rating"
+          "value": "3×",
+          "label": "More daily active use"
         },
         {
-          "value": "500k+",
-          "label": "Active mobile installs"
+          "value": "98",
+          "label": "Usability score"
         }
       ],
       "impact": {
         "number": "06",
         "eyebrow": "Impact",
-        "quote": "“The smoothest mobile experience we've ever launched. Our 30-day retention jumped by 34% within two weeks.”",
+        "quote": "“The first thing our team opens in the morning.”",
         "attribution": "Reviewer Name · Role, Company Name",
         "stats": [
           {
-            "value": "34%",
-            "label": "Higher 30-day retention"
+            "value": "42%",
+            "label": "Faster onboarding"
           },
           {
-            "value": "4.9★",
-            "label": "Average store rating"
+            "value": "3×",
+            "label": "More daily active use"
           },
           {
-            "value": "500k+",
-            "label": "Active mobile installs"
+            "value": "98",
+            "label": "Usability score"
           }
         ]
       },
@@ -886,34 +890,34 @@ window.PORTFOLIO = {
         "items": [
           {
             "label": "Role",
-            "value": "Lead Mobile Designer & Engineer"
+            "value": "What you did"
           },
           {
             "label": "Timeline",
-            "value": "2024 — 2025"
+            "value": "20XX — 20XX"
           },
           {
             "label": "Team",
-            "value": "5 people (2 Design, 3 Mobile Eng)"
+            "value": "N people"
           },
           {
             "label": "Platform",
-            "value": "iOS · Android"
+            "value": "Web · iOS"
           },
           {
             "label": "Stack",
-            "value": "SwiftUI · Kotlin Multiplatform · Figma"
+            "value": "Tool · Tool · Tool"
           },
           {
             "label": "Year",
-            "value": "2025"
+            "value": "20XX"
           }
         ]
       },
       "nextProject": {
         "id": "project-one",
         "title": "Project One",
-        "category": "Product design · 2026",
+        "category": "Discipline · 20XX",
         "href": "case-study.html?id=project-one"
       }
     }
@@ -922,7 +926,7 @@ window.PORTFOLIO = {
     {
       "title": "Example Alpha",
       "category": "Category One",
-      "year": "2026",
+      "year": "20XX",
       "accent": "violet",
       "image": "assets/work/project-four.jpg",
       "description": "One line on what it does and who it does it for.",
@@ -935,7 +939,7 @@ window.PORTFOLIO = {
     {
       "title": "Example Beta",
       "category": "Category Two",
-      "year": "2026",
+      "year": "20XX",
       "accent": "teal",
       "image": "assets/work/project-five.jpg",
       "description": "One line on what it does and who it does it for.",
@@ -948,9 +952,22 @@ window.PORTFOLIO = {
     {
       "title": "Example Gamma",
       "category": "Category One",
-      "year": "2025",
+      "year": "19XX",
       "accent": "amber",
       "image": "assets/work/project-six.jpg",
+      "description": "One line on what it does and who it does it for.",
+      "tags": [
+        "Skill",
+        "Skill"
+      ],
+      "link": "#"
+    },
+    {
+      "title": "Example Delta",
+      "category": "Category One",
+      "year": "20XX",
+      "accent": "blue",
+      "image": "assets/work/project-seven.jpg",
       "description": "One line on what it does and who it does it for.",
       "tags": [
         "Skill",
@@ -990,88 +1007,37 @@ window.PORTFOLIO = {
         "Tool",
         "Domain"
       ]
-    },
-    {
-      "role": "Second Example Role",
-      "company": "Company Name",
-      "location": "Your City",
-      "period": "Jan 20XX — Present",
-      "accent": "teal",
-      "summary": "One line on the team and the scope of the work.",
-      "points": [],
-      "tags": [
-        "Practice",
-        "Tool",
-        "Domain"
-      ]
     }
   ],
   "education": [
     {
       "role": "Your Degree",
-      "company": "Company Name",
+      "company": "University Name",
       "location": "Your City",
       "period": "Aug 20XX — Aug 20XX",
       "accent": "blue",
-      "summary": "One line on the team and the scope of the work.",
-      "points": [
-        "What you owned, stated as an outcome.",
-        "A second thing you were accountable for."
-      ],
-      "tags": [
-        "Practice",
-        "Tool",
-        "Domain"
-      ]
-    },
-    {
-      "role": "Your First Degree",
-      "company": "Company Name",
-      "location": "Remote",
-      "period": "Dec 20XX — Aug 20XX",
-      "accent": "violet",
-      "summary": "One line on the team and the scope of the work.",
+      "summary": "Academic focus: the four or five subjects you would defend in an oral exam.",
       "points": [],
       "tags": [
-        "Practice",
-        "Tool",
-        "Domain"
+        "Expected Aug 20XX"
       ]
     },
     {
       "role": "Your First Degree",
-      "company": "Company Name",
+      "company": "University Name",
       "location": "Your City",
-      "period": "Aug 20XX — Aug 20XX",
-      "accent": "teal",
-      "summary": "One line on the team and the scope of the work.",
-      "points": [],
-      "tags": [
-        "Practice",
-        "Tool",
-        "Domain"
-      ]
-    },
-    {
-      "role": "Your First Degree",
-      "company": "Company Name",
-      "location": "Remote",
       "period": "Dec 20XX — Aug 20XX",
-      "accent": "amber",
-      "summary": "One line on the team and the scope of the work.",
+      "accent": "teal",
+      "summary": "Academic focus: the four or five subjects you would defend in an oral exam.",
       "points": [],
-      "tags": [
-        "Practice",
-        "Tool",
-        "Domain"
-      ]
+      "tags": []
     }
   ],
   "skills": [
     {
       "title": "Core stack",
       "icon": "code",
-      "description": "What this group is for, in one line a stranger would understand.",
+      "description": "What you touch every day, from first sketch to shipped thing.",
       "items": [
         "Language One",
         "Language Two",
@@ -1082,7 +1048,7 @@ window.PORTFOLIO = {
     {
       "title": "Modelling",
       "icon": "sparkles",
-      "description": "What this group is for, in one line a stranger would understand.",
+      "description": "The methods you can explain on a whiteboard without notes.",
       "items": [
         "Model family A",
         "Model family B",
@@ -1093,7 +1059,7 @@ window.PORTFOLIO = {
     {
       "title": "Data & geospatial",
       "icon": "database",
-      "description": "What this group is for, in one line a stranger would understand.",
+      "description": "Where the data comes from and what shape it arrives in.",
       "items": [
         "Array store",
         "Gridded format",
@@ -1104,24 +1070,13 @@ window.PORTFOLIO = {
     {
       "title": "Delivery",
       "icon": "layers",
-      "description": "What this group is for, in one line a stranger would understand.",
+      "description": "How it gets built, shipped and readable afterwards.",
       "items": [
         "Container",
         "Experiment tracker",
         "Automation",
         "Version control",
         "BI tool"
-      ]
-    },
-    {
-      "title": "Core stack",
-      "icon": "code",
-      "description": "What this group is for, in one line a stranger would understand.",
-      "items": [
-        "Language One",
-        "Language Two",
-        "Notebook",
-        "Query language"
       ]
     }
   ],
@@ -1135,11 +1090,7 @@ window.PORTFOLIO = {
     "BI tool",
     "Terminal",
     "Notebook",
-    "Vision tool",
-    "Task runner",
-    "Spreadsheet",
-    "Language One",
-    "Query language"
+    "Vision tool"
   ],
   "about": {
     "statement": "One honest paragraph: what you *study*, where you work, and the part of the job you actually like. This band also shows the initials plate, which becomes your portrait the moment you set person.photo.",
@@ -1163,7 +1114,7 @@ window.PORTFOLIO = {
       },
       {
         "label": "Certified",
-        "value": "Example Credential"
+        "value": "Example Credential One"
       }
     ]
   },
