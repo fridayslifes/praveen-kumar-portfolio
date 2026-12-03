@@ -92,6 +92,17 @@
     }
   };
 
+  const setCanonical = (href) => {
+    if (!href) return;
+    let el = $('link[rel="canonical"]');
+    if (!el && typeof document.createElement === 'function') {
+      el = document.createElement('link');
+      el.setAttribute('rel', 'canonical');
+      (document.head || document.documentElement).appendChild(el);
+    }
+    el?.setAttribute('href', href);
+  };
+
   /* Data-Driven Rendering ----------------------------------------------- */
   const P = window.PORTFOLIO || {};
   const caseStudies = P.caseStudies || {};
@@ -189,6 +200,7 @@
     setMeta('property', 'og:description', desc);
     setMeta('property', 'og:image', image);
     setMeta('property', 'og:url', pageUrl);
+    setCanonical(pageUrl);
     setMeta('property', 'og:site_name', siteName);
 
     // Twitter Card tags

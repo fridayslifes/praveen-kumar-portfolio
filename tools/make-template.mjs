@@ -17,7 +17,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
-import { inject } from './static-copy.mjs';
+import { inject, discoveryFiles } from './static-copy.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const TDIR = path.join(ROOT, 'template', 'web');
@@ -40,7 +40,7 @@ const data = {
     title: 'Your Name — Portfolio',
     description: 'Portfolio of Your Name — projects, experience and what I build.',
     image: 'assets/sky/cloudscape.jpg',
-    url: '',
+    url: 'https://fridayslifes.github.io/praveen-kumar-portfolio/demo',
     themeColor: { index: '#fbfbfd', 'case-study': '#05070c' },
   },
   person: {
@@ -363,7 +363,10 @@ const HEADER = `/* GENERATED — do not edit by hand. The demo content of the te
 `;
 
 const files = new Map();
-files.set(path.join(TDIR, 'js', 'data.js'), `${HEADER}window.PORTFOLIO = ${JSON.stringify(data, null, 2)};\n`);
+const dataSource = `${HEADER}window.PORTFOLIO = ${JSON.stringify(data, null, 2)};\n`;
+files.set(path.join(TDIR, 'js', 'data.js'), dataSource);
+files.set(path.join(ROOT, 'web', 'js', 'data.js'), dataSource);
+for (const [rel, content] of Object.entries(discoveryFiles(data))) files.set(path.join(TDIR, rel), content);
 [...data.badges, ...data.stickers].forEach((row, i) => files.set(path.join(TDIR, row.img), plate(TINTS[i % TINTS.length])));
 
 // The regions the design carries as holes: filled from the data, never written by hand.

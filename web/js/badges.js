@@ -15,6 +15,13 @@
   const AV = Number(D.assetsVersion) > 0 ? Number(D.assetsVersion) : 1;
   /* Cache-busting lives here, not in data.js: the stored path stays a plain, checkable file name. */
   const assetUrl = (p) => (p ? `${p}?v=${AV}` : '');
+  const picture = (p, className, attrs) => {
+    const webp = p.replace(/\.(?:png|jpe?g)$/i, '.webp');
+    const source = webp !== p && ASSET.test(webp)
+      ? `<source type="image/webp" srcset="${esc(assetUrl(webp))}">`
+      : '';
+    return `<picture class="responsive-picture">${source}<img class="${esc(className)}" src="${esc(assetUrl(p))}" ${attrs}></picture>`;
+  };
 
   const httpUrl = (u) => /^https?:\/\//i.test(String(u || '').trim()) ? String(u).trim() : '';
 
@@ -45,7 +52,7 @@
     <li class="badge-cell">
       <button class="badge-card" type="button" data-index="${i}" aria-expanded="false" aria-controls="badge-detail">
         ${b.img
-          ? `<img class="badge-art" src="${esc(assetUrl(b.img))}" alt="${esc(b.alt)}" width="120" height="120" loading="lazy" decoding="async">`
+          ? picture(b.img, 'badge-art', `alt="${esc(b.alt)}" width="120" height="120" loading="lazy" decoding="async"`)
           : `<span class="badge-art badge-art-missing" aria-hidden="true">${esc(b.name.slice(0, 2).toUpperCase())}</span>`}
         <span class="badge-meta">
           <span class="badge-name">${esc(b.name)}</span>
@@ -76,7 +83,7 @@
 
   const render = (b) => `
     <div class="badge-detail-head">
-      ${b.img ? `<img class="badge-art badge-art-lg" src="${esc(assetUrl(b.img))}" alt="" width="160" height="160" decoding="async">` : ''}
+      ${b.img ? picture(b.img, 'badge-art badge-art-lg', 'alt="" width="160" height="160" decoding="async"') : ''}
       <div>
         <h3 class="badge-detail-name" id="badge-detail-title">${esc(b.name)}</h3>
         ${b.summary ? `<p class="badge-detail-summary">${esc(b.summary)}</p>` : ''}

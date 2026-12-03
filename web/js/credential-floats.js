@@ -22,6 +22,13 @@
   const ASSET = /^assets\/[A-Za-z0-9._/-]+\.(?:png|jpg|jpeg|svg|webp|gif)$/;
   const AV = Number(D.assetsVersion) > 0 ? Number(D.assetsVersion) : 1;
   const assetUrl = (p) => (p ? `${p}?v=${AV}` : '');
+  const picture = (p, attrs) => {
+    const webp = p.replace(/\.(?:png|jpe?g)$/i, '.webp');
+    const source = webp !== p && ASSET.test(webp)
+      ? `<source type="image/webp" srcset="${esc(assetUrl(webp))}">`
+      : '';
+    return `<picture class="responsive-picture">${source}<img ${attrs} src="${esc(assetUrl(p))}"></picture>`;
+  };
 
   const read = (arr, kind) => (Array.isArray(arr) ? arr : []).map((raw) => ({
     kind,
@@ -393,7 +400,7 @@
     el.innerHTML = `
       <span class="site-float-plate">
         ${e.img
-          ? `<img src="${esc(assetUrl(e.img))}" alt="" width="${SIZE()}" height="${SIZE()}" decoding="async" draggable="false">`
+          ? picture(e.img, `alt="" width="${SIZE()}" height="${SIZE()}" decoding="async" draggable="false"`)
           : `<span class="site-float-mono" aria-hidden="true">${esc(e.name.slice(0, 2).toUpperCase())}</span>`}
       </span>`;
     layer.appendChild(el);
@@ -454,7 +461,7 @@
 
   const bodyOf = (e) => `
     <div class="float-pop-head">
-      ${e.img ? `<img class="float-pop-art" src="${esc(assetUrl(e.img))}" alt="" width="56" height="56" decoding="async">` : ''}
+      ${e.img ? picture(e.img, 'class="float-pop-art" alt="" width="56" height="56" decoding="async"') : ''}
       <div>
         <p class="float-pop-kind">${e.kind === 'sticker' ? 'Sticker' : 'Credential'}</p>
         <h3 class="float-pop-title" id="float-pop-title">${esc(e.name)}</h3>

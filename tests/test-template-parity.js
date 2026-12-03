@@ -144,7 +144,7 @@ const git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', maxB
       try { committed = execFileSync('git', ['show', `HEAD:web/${rel}`], { cwd: ROOT, maxBuffer: 64 * 1024 * 1024 }); } catch { committed = null; }
       if (!bytes || (committed && bytes.equals(committed))) continue;
       const headV = (new RegExp(`${rel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\?v=(\\d+)`).exec(was) || [])[1];
-      if (headV === m[2]) stale.push(`${page}: ${rel} is at v=${m[2]} but its bytes changed`);
+      if (headV && Number(m[2]) <= Number(headV)) stale.push(`${page}: ${rel} is at v=${m[2]} but its bytes changed (committed v=${headV})`);
     }
   }
   assert(!stale.length, `version numbers are lying:\n  ${stale.join('\n  ')}\n\nRun: node tools/promote-design.mjs (it raises ?v= for whatever changed).`);

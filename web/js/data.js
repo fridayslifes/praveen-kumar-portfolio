@@ -14,7 +14,7 @@ window.PORTFOLIO = {
     "title": "Your Name — Portfolio",
     "description": "Portfolio of Your Name — projects, experience and what I build.",
     "image": "assets/sky/cloudscape.jpg",
-    "url": "",
+    "url": "https://fridayslifes.github.io/praveen-kumar-portfolio/demo",
     "themeColor": {
       "index": "#fbfbfd",
       "case-study": "#05070c"

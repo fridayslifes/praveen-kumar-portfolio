@@ -110,6 +110,155 @@ function smoothstep(a, b, x) {
   return t * t * (3 - 2 * t);
 }
 
+/* Fine instrumentation around the sculptural core. Three tilted rails carry a bright arc, small
+   calibration ticks and six faceted satellites each. These are real world-space objects, not a
+   texture or a CSS ring: the core can occlude them, the camera can parallax them, and their shared
+   opacity lets them dissolve with the metal on scroll. Instancing keeps all six nodes on a rail to
+   one draw call, and every GPU resource has a matching dispose path. */
+function createObservatory(THREE) {
+  const group = new THREE.Group();
+  group.name = 'observatory-rig';
+  const rings = [];
+  const segments = window.innerWidth <= 734 ? 128 : 192;
+  const configs = [
+    { radius: 1.82, color: '#9db7d4', tilt: [0.88, 0.12, 0.10], speed: 0.045, opacity: 0.28 },
+    { radius: 2.05, color: '#d3b783', tilt: [-0.42, 0.70, -0.25], speed: -0.034, opacity: 0.23 },
+    { radius: 2.28, color: '#93accb', tilt: [0.30, -0.55, 0.62], speed: 0.026, opacity: 0.19 },
+  ];
+
+  configs.forEach((cfg, ringIndex) => {
+    const pivot = new THREE.Group();
+    pivot.rotation.set(...cfg.tilt);
+    const materials = [];
+    const register = (material, opacity) => {
+      material.transparent = true;
+      material.depthWrite = false;
+      material.opacity = 0;
+      materials.push({ material, opacity });
+      return material;
+    };
+
+    const points = [];
+    for (let i = 0; i < segments; i++) {
+      const a = (i / segments) * Math.PI * 2;
+      points.push(new THREE.Vector3(Math.cos(a) * cfg.radius, Math.sin(a) * cfg.radius, 0));
+    }
+    const rail = new THREE.LineLoop(
+      new THREE.BufferGeometry().setFromPoints(points),
+      register(new THREE.LineBasicMaterial({ color: cfg.color }), cfg.opacity)
+    );
+
+    const ticks = [];
+    for (let i = 0; i < 48; i++) {
+      const a = (i / 48) * Math.PI * 2;
+      const length = i % 4 === 0 ? 0.085 : 0.038;
+      ticks.push(
+        Math.cos(a) * cfg.radius, Math.sin(a) * cfg.radius, 0,
+        Math.cos(a) * (cfg.radius + length), Math.sin(a) * (cfg.radius + length), 0
+      );
+    }
+    const tickGeo = new THREE.BufferGeometry();
+    tickGeo.setAttribute('position', new THREE.Float32BufferAttribute(ticks, 3));
+    const tickLines = new THREE.LineSegments(
+      tickGeo,
+      register(new THREE.LineBasicMaterial({ color: cfg.color }), cfg.opacity * 0.72)
+    );
+
+    const arcPoints = [];
+    for (let i = 0; i <= 40; i++) {
+      const a = -0.42 + (i / 40) * 0.84;
+      arcPoints.push(new THREE.Vector3(Math.cos(a) * cfg.radius, Math.sin(a) * cfg.radius, 0.006));
+    }
+    const arc = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints(arcPoints),
+      register(new THREE.LineBasicMaterial({ color: cfg.color }), 0.88 - ringIndex * 0.10)
+    );
+
+    const nodeGeo = new THREE.OctahedronGeometry(0.035, 0);
+    const nodeMat = register(new THREE.MeshBasicMaterial({ color: cfg.color }), 0.92);
+    const nodes = new THREE.InstancedMesh(nodeGeo, nodeMat, 6);
+    const dummy = new THREE.Object3D();
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 + ringIndex * 0.31;
+      dummy.position.set(Math.cos(a) * cfg.radius, Math.sin(a) * cfg.radius, 0.012);
+      dummy.rotation.set(a * 0.4, a * 0.7, a);
+      dummy.scale.setScalar(i % 3 === 0 ? 1.35 : 0.88);
+      dummy.updateMatrix();
+      nodes.setMatrixAt(i, dummy.matrix);
+    }
+    nodes.instanceMatrix.needsUpdate = true;
+    pivot.add(rail, tickLines, arc, nodes);
+    group.add(pivot);
+    rings.push({ pivot, arc, materials, speed: cfg.speed, baseRotation: [...cfg.tilt] });
+  });
+
+  return {
+    group,
+    rings,
+    dispose() {
+      group.traverse((object) => {
+        object.geometry?.dispose();
+        if (Array.isArray(object.material)) object.material.forEach((material) => material.dispose());
+        else object.material?.dispose();
+      });
+    },
+  };
+}
+
+/* A quiet physical reference plane gives the floating object somewhere to belong. It is a thin,
+   machined plinth rather than a second sculpture: one low cylinder, two concentric machined edges,
+   and a soft inner disc. Everything is real geometry, so the camera's small parallax changes the
+   relationship between the plinth and the knot. The same intro/dissolve envelope as the rails keeps
+   it from becoming an unrelated animated ornament. */
+function createPedestal(THREE) {
+  const group = new THREE.Group();
+  group.name = 'observatory-plinth';
+  const materials = [];
+  const register = (material, opacity) => {
+    material.transparent = true;
+    material.depthWrite = false;
+    material.opacity = 0;
+    materials.push({ material, opacity });
+    return material;
+  };
+
+  const base = new THREE.Mesh(
+    new THREE.CylinderGeometry(1.38, 1.48, 0.045, 96),
+    register(new THREE.MeshBasicMaterial({ color: '#6685a7' }), 0.24)
+  );
+  base.position.y = -0.025;
+  const inner = new THREE.Mesh(
+    new THREE.CylinderGeometry(1.18, 1.18, 0.012, 96),
+    register(new THREE.MeshBasicMaterial({ color: '#d9e9f6' }), 0.20)
+  );
+  inner.position.y = 0.006;
+  const edge = new THREE.Mesh(
+    new THREE.TorusGeometry(1.39, 0.012, 8, 96),
+    register(new THREE.MeshBasicMaterial({ color: '#f4dfbb' }), 0.68)
+  );
+  edge.rotation.x = Math.PI / 2;
+  edge.position.y = 0.012;
+  const innerEdge = new THREE.Mesh(
+    new THREE.TorusGeometry(1.17, 0.006, 6, 96),
+    register(new THREE.MeshBasicMaterial({ color: '#c2dbf2' }), 0.48)
+  );
+  innerEdge.rotation.x = Math.PI / 2;
+  innerEdge.position.y = 0.016;
+  group.add(base, inner, edge, innerEdge);
+
+  return {
+    group,
+    materials,
+    dispose() {
+      group.traverse((object) => {
+        object.geometry?.dispose();
+        if (Array.isArray(object.material)) object.material.forEach((material) => material.dispose());
+        else object.material?.dispose();
+      });
+    },
+  };
+}
+
 export function createStage3D(canvas, options = {}) {
   if (!canvas) return null;
 
@@ -130,6 +279,11 @@ export function createStage3D(canvas, options = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, context: gl, alpha: true, antialias: false });
   renderer.setClearAlpha(0);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  // The custom shader writes linear light; let Three's own output chain roll off highlights and
+  // convert once to the display colour space instead of clipping chrome into white plastic.
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 0.96;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   const scene = new THREE.Scene();
   // 46° rather than 58°: a longer lens compresses the object and stops it bulging at the corners
@@ -143,18 +297,25 @@ export function createStage3D(canvas, options = {}) {
      instead of two effects cross-fading. */
   const U = {
     uTime:    { value: 0 },
-    uAmp:     { value: 0.17 },
+    uAmp:     { value: 0.032 },
     uStir:    { value: 0 },
     uFade:    { value: 0 },   // 0 = solid object, 1 = gone
     uOpacity: { value: 1 },
-    uCool:    { value: new THREE.Color('#7fb2f0') },
-    uWarm:    { value: new THREE.Color('#f4b8ff') },
-    uRim:     { value: new THREE.Color('#fff6e2') },
+    uCool:    { value: new THREE.Color('#8fbde8') },
+    uWarm:    { value: new THREE.Color('#ffd6a3') },
+    uRim:     { value: new THREE.Color('#fff7e8') },
   };
+  // A small first-frame displacement gives the metal a surface before the clock has advanced.
+  U.uAmp.value = 0.032;
 
-  // 112 segments rather than 192: the silhouette is smoother than the eye resolves at this size,
-  // and this stage shares its frame with the portrait and the orbit bubbles.
-  const geometry = new THREE.SphereGeometry(1.42, 112, 112);
+  // A continuous 2,3 torus knot reads as an engineered object rather than a noisy ball. Mobile
+  // keeps the same silhouette with fewer tubular/radial segments, so the upgrade does not cost
+  // phone users the same vertex work as a desktop.
+  const tubular = window.innerWidth <= 734 ? 128 : 192;
+  const radial = window.innerWidth <= 734 ? 24 : 36;
+  const geometry = window.innerWidth <= 734
+    ? new THREE.TorusKnotGeometry(1.10, 0.34, tubular, radial, 2, 3)
+    : new THREE.TorusKnotGeometry(1.12, 0.22, tubular, radial, 2, 3);
 
   const surfaceMat = new THREE.ShaderMaterial({
     uniforms: U,
@@ -165,32 +326,31 @@ export function createStage3D(canvas, options = {}) {
       varying vec3 vPosW;
       varying float vDisp;
 
-      vec3 displace(vec3 p){
-        float n = fbm(p * 1.15 + vec3(0.0, 0.0, uTime * 0.13));
-        // Two crossing waves on top of the noise, so the silhouette stays organic instead of
-        // reading as a bumpy ball.
-        n += 0.36 * sin(p.y * 2.6 + uTime * 0.75) * sin(p.x * 2.1 - uTime * 0.5);
-        n += uStir * sin(p.z * 5.0 + uTime * 2.8) * 0.34;
-        return p * (1.0 + n * uAmp);
+      vec3 displace(vec3 p, vec3 nrm){
+        float n = fbm(p * 1.35 + vec3(0.0, 0.0, uTime * 0.11));
+        // Two shallow crossing waves keep the machined silhouette while making the metal feel alive.
+        n += 0.22 * sin(p.y * 2.6 + uTime * 0.62) * sin(p.x * 2.1 - uTime * 0.44);
+        n += uStir * sin(p.z * 5.0 + uTime * 2.8) * 0.30;
+        return p + nrm * n * uAmp;
       }
       // Any unit vector orthogonal to v, chosen without a branch that degenerates at the poles.
       vec3 orthogonal(vec3 v){
         return normalize(abs(v.x) > abs(v.z) ? vec3(-v.y, v.x, 0.0) : vec3(0.0, -v.z, v.y));
       }
       void main(){
-        vec3 n  = normalize(position);
+        vec3 n  = normalize(normal);
         vec3 t1 = orthogonal(n);
         vec3 t2 = normalize(cross(n, t1));
         /* Re-normalling from two displaced neighbours is what makes the reflections follow the
-           surface. Without it the noise moves the silhouette while the lighting stays on the
-           original sphere, and the whole illusion collapses into a wobbling ball. */
-        float eps = 0.016;
-        vec3 p0 = displace(position);
-        vec3 p1 = displace(position + t1 * eps);
-        vec3 p2 = displace(position + t2 * eps);
+           surface. The normal attribute matters here: a torus does not point away from the origin
+           like a sphere, so radial normals would fold the highlights through the knot. */
+        float eps = 0.012;
+        vec3 p0 = displace(position, n);
+        vec3 p1 = displace(position + t1 * eps, n);
+        vec3 p2 = displace(position + t2 * eps, n);
         vec3 nrm = normalize(cross(p1 - p0, p2 - p0));
 
-        vDisp    = length(p0) - length(position);
+        vDisp    = dot(p0 - position, n);
         vNormalW = normalize(mat3(modelMatrix) * nrm);
         vec4 wp  = modelMatrix * vec4(p0, 1.0);
         vPosW    = wp.xyz;
@@ -235,6 +395,9 @@ export function createStage3D(canvas, options = {}) {
            deck just under the top of the range leaves the creases and the horizon band visible. */
         c += vec3(0.70, 0.76, 0.86) * down * 0.80;
         c += vec3(0.34, 0.40, 0.50) * (1.0 - smoothstep(-0.55, -0.05, d.y)) * 0.45;
+        // Negative fill at the horizon is what separates chrome from porcelain. The softboxes stay
+        // bright, but a restrained dark band gives every curved tube a reflected edge to read against.
+        c *= mix(0.58, 1.0, smoothstep(0.02, 0.42, abs(d.y)));
         // Two tight speculars, because chrome is mostly the two things it can actually see.
         c += vec3(1.55) * pow(smoothstep(0.86, 1.0, d.y), 6.0);
         c += vec3(0.85) * pow(smoothstep(0.90, 1.0, abs(d.x)), 10.0) * 0.55;
@@ -262,7 +425,7 @@ export function createStage3D(canvas, options = {}) {
            sheen on top of a reflection; it must not be able to brighten the reflection itself. */
         float band = fres * 2.5 + vDisp * 2.8;
         vec3 irid = 0.5 + 0.5 * cos(6.2831 * (band + vec3(0.0, 0.33, 0.67)));
-        env = mix(env, env * irid, 0.26);
+        env = mix(env, env * irid, 0.055);
 
         // Concave regions darken. A displacement that only ever adds light reads as a balloon.
         env *= mix(0.74, 1.0, smoothstep(-0.10, 0.10, vDisp));
@@ -271,12 +434,19 @@ export function createStage3D(canvas, options = {}) {
            so the field inside is seen through the metal rather than beside it. */
         float alpha = uOpacity * (0.52 + 0.48 * clamp(dot(N, V) * 4.0, 0.0, 1.0));
         gl_FragColor = vec4(env * (1.0 + uFade * 0.14), alpha);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
       }
     `,
   });
 
   const surface = new THREE.Mesh(geometry, surfaceMat);
   scene.add(surface);
+
+  const observatory = createObservatory(THREE);
+  scene.add(observatory.group);
+  const pedestal = createPedestal(THREE);
+  scene.add(pedestal.group);
 
   /* ---- the field, seeded on the object's own shell ----------------------
      Same radius as the sphere, so most of the points are inside the silhouette from the first
@@ -443,6 +613,7 @@ export function createStage3D(canvas, options = {}) {
   let height = 0;
   let baseZ = 9.2;
   let compact = false;
+  let fitScale = 1;
 
   /* The object's size is set as a fraction of the stage's own height, not in world units. The
      portrait disc in the DOM is what the metal has to frame, and that disc is sized in CSS against
@@ -453,11 +624,14 @@ export function createStage3D(canvas, options = {}) {
     const fovRad = (camera.fov * Math.PI) / 180;
     const worldHeight = 2 * Math.tan(fovRad / 2) * baseZ;
     const worldWidth = worldHeight * camera.aspect;
-    // 0.70 of the stage height: larger than the portrait disc (which tops out at 46 % of a 500 px
-    // stage) so chrome shows all the way round, small enough to leave the orbit bubbles room.
-    const fraction = compact ? 0.60 : 0.70;
+    // Keep the core smaller than the portrait's surrounding instrument field. The rails use the
+    // remaining space, while the DOM orbit never has to compete with an oversized blob.
+    const fraction = compact ? 0.52 : 0.58;
     const s = (fraction * worldHeight) / (2 * RADIUS);
+    fitScale = s;
     surface.scale.setScalar(s);
+    observatory.group.scale.setScalar(s);
+    pedestal.group.scale.setScalar(s);
     // The field geometry is written in RADIUS units (1.0 = the object's skin), so its world scale
     // is the radius times the same fit factor -- not the fit factor alone.
     field.scale.setScalar(RADIUS * s);
@@ -476,6 +650,8 @@ export function createStage3D(canvas, options = {}) {
     const oy = worldHeight * 0.045;
     surface.position.set(ox, oy, 0);
     field.position.set(ox, oy, 0);
+    observatory.group.position.set(ox, oy, -0.08);
+    pedestal.group.position.set(ox, oy - 1.54 * s, -0.18);
   }
 
   function resize() {
@@ -627,7 +803,23 @@ export function createStage3D(canvas, options = {}) {
 
     // Amplitude grows as the object breaks: the same noise, more of it. The press pulse decays, so
     // the surface has a memory of being touched instead of a state.
-    U.uAmp.value = 0.15 + Math.sin(elapsed * 0.48) * 0.042 + stir * 0.10 + dissolve * 0.14;
+    U.uAmp.value = 0.018 + Math.sin(elapsed * 0.48) * 0.006 + stir * 0.025 + dissolve * 0.035;
+
+    // The observatory is an instrument, not a second particle effect. Each rail turns slowly on
+    // its own axis while sharing the core's pointer, intro and material-dissolve envelopes.
+    observatory.rings.forEach((ring, index) => {
+      ring.pivot.rotation.x = ring.baseRotation[0] + Math.sin(elapsed * 0.17 + index) * 0.025 + current.y * 0.06;
+      ring.pivot.rotation.y = ring.baseRotation[1] + elapsed * ring.speed + current.x * 0.12 + breakup * 0.18;
+      ring.pivot.rotation.z = ring.baseRotation[2] + Math.cos(elapsed * 0.13 + index) * 0.018;
+      ring.materials.forEach(({ material, opacity }) => {
+        material.opacity = opacity * intro * (1 - dissolve * 0.72);
+      });
+    });
+    const instrumentOpacity = 1 - dissolve * 0.94;
+    pedestal.materials.forEach(({ material, opacity }) => {
+      material.opacity = opacity * intro * instrumentOpacity;
+    });
+    pedestal.group.rotation.y = elapsed * 0.025 + current.x * 0.05;
 
     /* 02: the object holds its place while the page scrolls. It turns, but it never leaves -- no
        dolly, no fly-past. What changes is its material, not its address. */
@@ -714,6 +906,8 @@ export function createStage3D(canvas, options = {}) {
     get state() {
       return {
         scroll: scrollTarget, breakup, ...phase, presence, press,
+        orbitRings: observatory.rings.length,
+        pedestal: true,
         mouse: { x: pU.uMouse.value.x, y: pU.uMouse.value.y, z: pU.uMouse.value.z },
         running,
       };
@@ -727,6 +921,8 @@ export function createStage3D(canvas, options = {}) {
       fieldGeo.dispose();
       surfaceMat.dispose();
       fieldMat.dispose();
+      observatory.dispose();
+      pedestal.dispose();
       renderer.dispose();
       if (gl && gl.getExtension('WEBGL_lose_context')) gl.getExtension('WEBGL_lose_context').loseContext();
     },

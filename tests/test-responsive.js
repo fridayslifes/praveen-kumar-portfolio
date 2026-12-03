@@ -123,4 +123,16 @@ for (const [file, css] of Object.entries(CSS)) {
 }
 console.log('5. No unbounded fixed widths in the stylesheets.');
 
+// 6. At phone widths the initials retain the brand while the long name yields enough room for a
+//    full-size navigation target. The menu is the only navigation route at these widths.
+const phoneStart = CSS['web/css/base.css'].indexOf('@media (max-width: 430px)');
+const phoneEnd = CSS['web/css/base.css'].indexOf('@media (max-width: 734px)', phoneStart);
+const phoneCss = CSS['web/css/base.css'].slice(phoneStart, phoneEnd);
+assert(phoneStart >= 0 && phoneEnd > phoneStart, 'the phone navigation section must be present');
+assert(/\.menu-toggle\s*\{\s*width:\s*44px;\s*height:\s*44px;/.test(phoneCss),
+  'the <=430px menu button must have a 44x44px target');
+assert(/\.brand-name\s*\{[^}]*display:\s*none/.test(phoneCss),
+  'the long brand name must yield to the compact initials at <=430px');
+console.log('6. Phone navigation keeps a 44px target and a compact brand.');
+
 console.log('\nALL RESPONSIVE TESTS PASSED\n');

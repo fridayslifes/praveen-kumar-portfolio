@@ -1048,3 +1048,59 @@ console.log('✅ 5.2 Noscript design system styles, token integrity, and WCAG AA
     console.log('================================================================\n');
   });
 }
+
+// ============================================================================
+// SUITE 6: Loading performance
+// ============================================================================
+// The 3D scene is an enhancement, not an entry-point dependency. Its bridge and the Three.js
+// engine must stay out of the initial module graph and load only after the stage approaches.
+assert(!/<script\s+type="module"\s+src="js\/stage3d-boot\.js/.test(indexHtml),
+  'index.html must not eagerly fetch the 3D bridge module');
+assert(/import\(['"]\.\/stage3d-boot\.js\?v=\d+['"]\)/.test(appJsCode),
+  'app.js must dynamically import the sibling 3D bridge without duplicating /js/ in the URL');
+assert(/IntersectionObserver[\s\S]{0,700}rootMargin:\s*['"]600px 0px['"]/.test(appJsCode),
+  'the 3D loader must start near the stage rather than at script evaluation');
+assert(/if \(reduce \|\| !canWebGL\) start2d\(\)/.test(appJsCode),
+  'reduced motion and missing WebGL must keep the lightweight fallback without importing 3D');
+assert(!/warmIdle\(warmOrbitPreviews/.test(appJsCode),
+  'orbit previews must not all download while idle; hover/focus intent warms them instead');
+console.log('✅ 6. 3D and orbit-preview downloads are deferred until needed.');
+
+// Every raster renderer offers a WebP source while retaining the original image as the fallback.
+// Below-the-fold images are asynchronously decoded as well as lazily fetched.
+['web/js/render.js', 'web/js/badges.js', 'web/js/credential-floats.js'].forEach((file) => {
+  const source = fs.readFileSync(path.join(ROOT, file), 'utf8');
+  assert(/<source[^>]+type="image\/webp"/.test(source), `${file} must offer a WebP <source>`);
+  assert(/<img[^>]+src=/.test(source), `${file} must retain the original <img> fallback`);
+});
+assert(/decoding="async"[\s\S]{0,120}loading="lazy"|loading="lazy"[^>]*decoding="async"/.test(renderJsCode),
+  'below-the-fold project images must use lazy loading and asynchronous decoding');
+assert(indexHtml.includes('id="orbit-preview-source"'), 'the orbit preview must have a WebP source element');
+assert(appJsCode.includes('orbitPreviewSource.srcset'), 'the orbit preview must update its WebP source');
+
+const rasterPaths = new Set([
+  PORTFOLIO.meta.image,
+  PORTFOLIO.process?.image,
+  ...PORTFOLIO.featured.map((row) => row.image),
+  ...PORTFOLIO.projects.map((row) => row.image),
+  ...Object.values(PORTFOLIO.caseStudies).map((row) => row.image),
+  ...(PORTFOLIO.hero.orbit || []).map((row) => row.preview?.thumb),
+  ...PORTFOLIO.badges.map((row) => row.img),
+  ...PORTFOLIO.stickers.map((row) => row.img),
+].filter((value) => /\.(?:png|jpe?g)$/i.test(value || '')));
+assert(rasterPaths.size >= 10, 'the asset check must cover the fixture and real credential artwork');
+for (const rel of rasterPaths) {
+  const base = rel.replace(/\.(?:png|jpe?g)$/i, '');
+  const variants = rel.startsWith('assets/work/project-')
+    ? [`${base}-700.webp`, `${base}-1400.webp`]
+    : rel === 'assets/sky/cloudscape.jpg'
+      ? [`${base}-1200.webp`, `${base}-2400.webp`]
+      : [`${base}.webp`];
+  for (const variant of variants) {
+    const file = path.join(ROOT, 'web', variant);
+    assert(fs.existsSync(file), `missing optimised image: web/${variant}`);
+    assert(fs.statSync(file).size < fs.statSync(path.join(ROOT, 'web', rel)).size,
+      `${variant} must be smaller than its original ${rel}`);
+  }
+}
+console.log(`✅ 7. ${rasterPaths.size} raster sources have smaller WebP derivatives and original fallbacks.`);
