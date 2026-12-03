@@ -35,6 +35,15 @@ export function headRegion(P, page) {
     ? (Object.values(P.caseStudies || {})[0]?.image || m.image || '')
     : (m.image || '');
   const site = m.siteName || `${p.name || 'Portfolio'} — Portfolio`;
+  const base = String(m.url || '').replace(/\/+$/, '');
+  const absolute = (value) => {
+    const src = String(value || '');
+    return base && src && !/^(?:https?:)?\/\//i.test(src) && !src.startsWith('data:')
+      ? `${base}/${src.replace(/^\/+/, '')}`
+      : src;
+  };
+  const pageUrl = base ? `${base}/${page === 'case-study' ? 'case-study.html' : ''}` : '';
+  const shareImage = absolute(image);
   // theme-color belongs to the page, not the person, so it rides in the generated block rather than
   // being left outside it -- a region that silently dropped a tag would only be noticed by the suite.
   const theme = (m.themeColor || {})[page] || (page === 'case-study' ? '#05070c' : '#fbfbfd');
@@ -45,14 +54,30 @@ export function headRegion(P, page) {
     '  <meta property="og:type" content="' + (page === 'case-study' ? 'article' : 'website') + '">',
     `  <meta property="og:title" content="${esc(title)}">`,
     `  <meta property="og:description" content="${esc(desc)}">`,
-    `  <meta property="og:image" content="${esc(image)}">`,
-    `  <meta property="og:url" content="${esc(m.url || '')}">`,
+    `  <meta property="og:image" content="${esc(shareImage)}">`,
+    `  <meta property="og:url" content="${esc(pageUrl)}">`,
     `  <meta property="og:site_name" content="${esc(site)}">`,
     '  <meta name="twitter:card" content="summary_large_image">',
     `  <meta name="twitter:title" content="${esc(title)}">`,
     `  <meta name="twitter:description" content="${esc(desc)}">`,
-    `  <meta name="twitter:image" content="${esc(image)}">`,
+    `  <meta name="twitter:image" content="${esc(shareImage)}">`,
+    `  <link rel="canonical" href="${esc(pageUrl)}">`,
   ].join('\n');
+}
+
+/* Discovery files are content generated from the target branch's own meta.url. The template uses
+   example.com, main uses the real portfolio and the demo uses /demo; no personal deployment URL is
+   hard-coded into the design. Only the root is listed while case-study routes are data-driven. */
+export function discoveryFiles(P) {
+  const base = String(P.meta?.url || '').replace(/\/+$/, '');
+  const sitemap = [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    base ? `  <url><loc>${esc(`${base}/`)}</loc></url>` : '',
+    '</urlset>',
+    '',
+  ].filter(Boolean).join('\n');
+  return { 'sitemap.xml': sitemap };
 }
 
 const handle = (url) => String(url || '').replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');

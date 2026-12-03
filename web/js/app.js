@@ -505,18 +505,17 @@
         return !!(window.WebGLRenderingContext && (probe.getContext('webgl2') || probe.getContext('webgl')));
       } catch (_) { return false; }
     })();
-    if (!canWebGL) {
-      start2d();
-    } else {
-      /* stage3d-boot.js is a module and app.js is classic. Both are deferred, but a module waits on
-         its own dependency graph, so on a cold cache the module can land after this runs. Wait for
-         its ready event, and give up to the 2D field if it never arrives -- a hero that stays empty
-         because of a script-ordering race is worse than one without WebGL. */
+    if (reduce || !canWebGL) start2d();
+    else {
+      /* Nothing in the initial HTML references this module. The bridge, stage renderer and then
+         Three.js load only when the stage is near; until then the photograph and DOM orbit are
+         already usable. A blocked/failed import falls back to the lightweight 2D field. */
       let settled = false;
       const use3d = () => {
         if (settled) return;
         settled = true;
-        window.Stage3D(stageCanvas, { stage })
+        import('./stage3d-boot.js?v=6')
+          .then(({ bootStage3D }) => bootStage3D(stageCanvas, { stage }))
           .then((instance) => {
             if (!instance) { start2d(); return; }
             stage3d = instance;
@@ -524,14 +523,19 @@
           })
           .catch(() => start2d());
       };
-      if (window.Stage3D) {
-        use3d();
+      const schedule3d = () => {
+        const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 1));
+        idle(use3d, { timeout: 2500 });
+      };
+      if ('IntersectionObserver' in window) {
+        const loader = new IntersectionObserver((entries) => {
+          if (!entries.some((entry) => entry.isIntersecting)) return;
+          loader.disconnect();
+          schedule3d();
+        }, { rootMargin: '600px 0px' });
+        loader.observe(stage);
       } else {
-        window.addEventListener('stage3d:ready', use3d, { once: true });
-        // If the module never loads (blocked, 404, syntax error), the stage still gets its dots.
-        setTimeout(() => {
-          if (!settled) { settled = true; start2d(); }
-        }, 2000);
+        schedule3d();
       }
     }
   }
@@ -566,6 +570,8 @@
   const orbitList = $('#hero-orbit');
   const orbitPreview = $('#orbit-preview');
   const orbitPreviewImg = $('#orbit-preview-img');
+  const orbitPreviewSource = $('#orbit-preview-source');
+  const previewWebp = (src) => src.replace(/\.(?:png|jpe?g)$/i, '.webp');
   const orbitPreviewTag = $('#orbit-preview-tag');
   const orbitPreviewLine = $('#orbit-preview-line');
   let orbitPreviewApp = null;
@@ -591,6 +597,7 @@
     orbitPreviewTag.textContent = app.dataset.previewTag || '';
     orbitPreviewLine.textContent = line;
     if (src) {
+      if (orbitPreviewSource) orbitPreviewSource.srcset = previewWebp(src);
       if (orbitPreviewImg.getAttribute('src') !== src) {
         orbitPreviewImg.classList.remove('is-loaded');
         orbitPreviewImg.onload = () => orbitPreviewImg.classList.add('is-loaded');
@@ -634,12 +641,11 @@
       warmed = true;
       $$('.orbit-app[data-preview-src]', orbitList).forEach((app) => {
         const src = app.dataset.previewSrc;
-        if (src) { const img = new Image(); img.src = src; }
+        if (src) { const img = new Image(); img.src = previewWebp(src); }
       });
     };
     orbitList.addEventListener('pointerenter', warmOrbitPreviews, { once: true });
-    const warmIdle = window.requestIdleCallback || ((fn) => setTimeout(fn, 1600));
-    warmIdle(warmOrbitPreviews, { timeout: 2500 });
+    orbitList.addEventListener('focusin', warmOrbitPreviews, { once: true });
   }
 
   /* Hero orbit engine ---------------------------------------------------- */

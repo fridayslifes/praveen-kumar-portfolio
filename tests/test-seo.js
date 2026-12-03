@@ -120,6 +120,31 @@ assert(typeof portfolio.meta.description === 'string' && portfolio.meta.descript
 assert(typeof portfolio.meta.image === 'string' && portfolio.meta.image.length > 0, 'portfolio.meta.image must be a non-empty string');
 assert(typeof portfolio.meta.url === 'string', 'portfolio.meta.url must be a string');
 
+// Social crawlers and search engines must not need JavaScript to discover the canonical address or
+// absolute sharing assets. These values are generated into the published HTML from meta.url.
+const siteBase = portfolio.meta.url.replace(/\/+$/, '');
+const absoluteAsset = (value) => siteBase && value && !/^(?:https?:)?\/\//i.test(value)
+  ? `${siteBase}/${value.replace(/^\/+/, '')}`
+  : value;
+assert(siteBase, 'meta.url must contain the deployed site origin and base path');
+const canonicalOf = (html) => /<link\s+rel="canonical"\s+href="([^"]+)">/.exec(html)?.[1] || '';
+assert.strictEqual(canonicalOf(indexHtml), `${siteBase}/`, 'index canonical must be absolute and static');
+assert.strictEqual(canonicalOf(csHtml), `${siteBase}/case-study.html`, 'case-study canonical must be absolute and static');
+for (const [html, page] of [[indexHtml, 'index.html'], [csHtml, 'case-study.html']]) {
+  const metas = extractMetaTags(html);
+  for (const [attr, key] of [['property', 'og:url'], ['property', 'og:image'], ['name', 'twitter:image']]) {
+    const value = getMetaContent(metas, key, attr) || '';
+    assert(/^https:\/\/[^\s]+\.[a-z]{2,}\//i.test(value), `${page} static ${key} must be an absolute HTTPS URL, got "${value}"`);
+  }
+}
+const sitemapPath = path.join(ROOT, 'web/sitemap.xml');
+assert(!fs.existsSync(path.join(ROOT, 'web/robots.txt')),
+  'a project-path robots.txt is not the origin robots file and must not be presented as one');
+assert(fs.existsSync(sitemapPath), 'web/sitemap.xml must exist');
+const sitemap = fs.readFileSync(sitemapPath, 'utf8');
+assert(sitemap.includes(`<loc>${siteBase}/</loc>`), 'sitemap.xml must list the absolute portfolio root');
+console.log('✅ Static canonical/sharing URLs and sitemap.xml verified; no misleading project robots file.');
+
 // Verify default image exists
 const metaImagePath = path.join(ROOT, 'web', portfolio.meta.image);
 assert(fs.existsSync(metaImagePath), `Image referenced in portfolio.meta.image (${portfolio.meta.image}) must exist on disk at ${metaImagePath}`);
@@ -317,12 +342,12 @@ const renderCode = fs.readFileSync(renderJsPath, 'utf8');
   assert.strictEqual(getMeta('property', 'og:type'), 'website', 'og:type must be "website"');
   assert.strictEqual(getMeta('property', 'og:title'), portfolio.meta.title, 'og:title must match meta.title');
   assert.strictEqual(getMeta('property', 'og:description'), portfolio.meta.description, 'og:description must match meta.description');
-  assert.strictEqual(getMeta('property', 'og:image'), portfolio.meta.image, 'og:image must match meta.image');
+  assert.strictEqual(getMeta('property', 'og:image'), absoluteAsset(portfolio.meta.image), 'og:image must match meta.image');
   assert.strictEqual(getMeta('property', 'og:site_name'), `${portfolio.person.name} — Portfolio`, 'og:site_name must match person name portfolio');
   assert.strictEqual(getMeta('name', 'twitter:card'), 'summary_large_image', 'twitter:card must be summary_large_image');
   assert.strictEqual(getMeta('name', 'twitter:title'), portfolio.meta.title, 'twitter:title must match meta.title');
   assert.strictEqual(getMeta('name', 'twitter:description'), portfolio.meta.description, 'twitter:description must match meta.description');
-  assert.strictEqual(getMeta('name', 'twitter:image'), portfolio.meta.image, 'twitter:image must match meta.image');
+  assert.strictEqual(getMeta('name', 'twitter:image'), absoluteAsset(portfolio.meta.image), 'twitter:image must match meta.image');
 
   console.log('✅ Default index render correctly synchronizes all Open Graph & Twitter Card tags.');
 }
@@ -429,11 +454,11 @@ function runCaseStudyExecution(searchQuery, customPortfolio = null, mockLocation
   assert.strictEqual(getMeta('property', 'og:type'), 'article', 'og:type must be "article"');
   assert(getMeta('property', 'og:title').includes(cs1.title), 'og:title must include project title');
   assert.strictEqual(getMeta('property', 'og:description'), cs1.subtitle, 'og:description must match subtitle');
-  assert.strictEqual(getMeta('property', 'og:image'), cs1.image, 'og:image must match project one image');
+  assert.strictEqual(getMeta('property', 'og:image'), absoluteAsset(cs1.image), 'og:image must match project one image');
   assert.strictEqual(getMeta('name', 'twitter:card'), 'summary_large_image', 'twitter:card must be summary_large_image');
   assert(getMeta('name', 'twitter:title').includes(cs1.title), 'twitter:title must include project title');
   assert.strictEqual(getMeta('name', 'twitter:description'), cs1.subtitle, 'twitter:description must match subtitle');
-  assert.strictEqual(getMeta('name', 'twitter:image'), cs1.image, 'twitter:image must match project one image');
+  assert.strictEqual(getMeta('name', 'twitter:image'), absoluteAsset(cs1.image), 'twitter:image must match project one image');
 
   console.log('✅ Test Case Study ?id=project-one meta tags verified.');
 }
@@ -448,8 +473,8 @@ function runCaseStudyExecution(searchQuery, customPortfolio = null, mockLocation
   assert.strictEqual(getMeta('property', 'og:type'), 'article');
   assert(getMeta('property', 'og:title').includes(cs2.title));
   assert.strictEqual(getMeta('property', 'og:description'), cs2.subtitle);
-  assert.strictEqual(getMeta('property', 'og:image'), 'assets/work/project-two.jpg');
-  assert.strictEqual(getMeta('name', 'twitter:image'), 'assets/work/project-two.jpg');
+  assert.strictEqual(getMeta('property', 'og:image'), absoluteAsset('assets/work/project-two.jpg'));
+  assert.strictEqual(getMeta('name', 'twitter:image'), absoluteAsset('assets/work/project-two.jpg'));
 
   console.log('✅ Test Case Study ?id=project-two meta tags verified.');
 }
@@ -464,8 +489,8 @@ function runCaseStudyExecution(searchQuery, customPortfolio = null, mockLocation
   assert.strictEqual(getMeta('property', 'og:type'), 'article');
   assert(getMeta('property', 'og:title').includes(cs3.title));
   assert.strictEqual(getMeta('property', 'og:description'), cs3.subtitle);
-  assert.strictEqual(getMeta('property', 'og:image'), 'assets/work/project-three.jpg');
-  assert.strictEqual(getMeta('name', 'twitter:image'), 'assets/work/project-three.jpg');
+  assert.strictEqual(getMeta('property', 'og:image'), absoluteAsset('assets/work/project-three.jpg'));
+  assert.strictEqual(getMeta('name', 'twitter:image'), absoluteAsset('assets/work/project-three.jpg'));
 
   console.log('✅ Test Case Study ?id=project-three meta tags verified.');
 }
@@ -478,7 +503,7 @@ function runCaseStudyExecution(searchQuery, customPortfolio = null, mockLocation
   const defaultCs = portfolio.caseStudies['project-one'];
   assert(doc.title.includes(defaultCs.title), 'Whitespace ?id=   must fall back to default project-one title');
   assert(getMeta('property', 'og:title').includes(defaultCs.title), 'og:title must fall back to default project-one');
-  assert.strictEqual(getMeta('property', 'og:image'), defaultCs.image, 'og:image must fall back to default project-one');
+  assert.strictEqual(getMeta('property', 'og:image'), absoluteAsset(defaultCs.image), 'og:image must fall back to default project-one');
 
   console.log('✅ Whitespace query fallback (?id=   ) correctly falls back to default case study.');
 }
@@ -491,14 +516,14 @@ function runCaseStudyExecution(searchQuery, customPortfolio = null, mockLocation
   const { doc } = runCaseStudyExecution('?id=project-one', pNoImg);
   const getMeta = (attr, key) => doc.querySelector(`meta[${attr}="${key}"]`)?.getAttribute('content');
 
-  assert.strictEqual(getMeta('property', 'og:image'), 'assets/work/project-one.jpg', 'Missing cs.image should fall back to featured[].image');
-  assert.strictEqual(getMeta('name', 'twitter:image'), 'assets/work/project-one.jpg', 'Missing cs.image should fall back for twitter:image');
+  assert.strictEqual(getMeta('property', 'og:image'), absoluteAsset('assets/work/project-one.jpg'), 'Missing cs.image should fall back to featured[].image');
+  assert.strictEqual(getMeta('name', 'twitter:image'), absoluteAsset('assets/work/project-one.jpg'), 'Missing cs.image should fall back for twitter:image');
 
   // If both cs.image and featured[].image are missing, fall back to meta.image
   delete pNoImg.featured[0].image;
   const { doc: doc2 } = runCaseStudyExecution('?id=project-one', pNoImg);
   const getMeta2 = (attr, key) => doc2.querySelector(`meta[${attr}="${key}"]`)?.getAttribute('content');
-  assert.strictEqual(getMeta2('property', 'og:image'), pNoImg.meta.image, 'Should fall back to portfolio.meta.image');
+  assert.strictEqual(getMeta2('property', 'og:image'), absoluteAsset(pNoImg.meta.image), 'Should fall back to portfolio.meta.image');
 
   console.log('✅ Image fallback ladder (cs.image -> featured.image -> meta.image) verified.');
 }

@@ -23,6 +23,8 @@ const caseStudyJsPath = path.join(ROOT, 'web/js/case-study.js');
 const indexHtml = fs.readFileSync(indexHtmlPath, 'utf8');
 const caseStudyHtml = fs.readFileSync(caseStudyHtmlPath, 'utf8');
 const baseCss = fs.readFileSync(baseCssPath, 'utf8');
+// Spatial-direction assertions use the same published base stylesheet as the theme checks.
+const cssCode = baseCss;
 const sectionsCss = fs.readFileSync(sectionsCssPath, 'utf8');
 const dataJsCode = fs.readFileSync(dataJsPath, 'utf8');
 const renderJsCode = fs.readFileSync(renderJsPath, 'utf8');
@@ -1048,3 +1050,108 @@ console.log('✅ 5.2 Noscript design system styles, token integrity, and WCAG AA
     console.log('================================================================\n');
   });
 }
+
+// ============================================================================
+// SUITE 6: Loading performance
+// ============================================================================
+// The 3D scene is an enhancement, not an entry-point dependency. Its bridge and the Three.js
+// engine must stay out of the initial module graph and load only after the stage approaches.
+assert(!/<script\s+type="module"\s+src="js\/stage3d-boot\.js/.test(indexHtml),
+  'index.html must not eagerly fetch the 3D bridge module');
+assert(/import\(['"]\.\/stage3d-boot\.js\?v=\d+['"]\)/.test(appJsCode),
+  'app.js must dynamically import the sibling 3D bridge without duplicating /js/ in the URL');
+assert(/IntersectionObserver[\s\S]{0,700}rootMargin:\s*['"]600px 0px['"]/.test(appJsCode),
+  'the 3D loader must start near the stage rather than at script evaluation');
+assert(/if \(reduce \|\| !canWebGL\) start2d\(\)/.test(appJsCode),
+  'reduced motion and missing WebGL must keep the lightweight fallback without importing 3D');
+assert(!/warmIdle\(warmOrbitPreviews/.test(appJsCode),
+  'orbit previews must not all download while idle; hover/focus intent warms them instead');
+console.log('✅ 6. 3D and orbit-preview downloads are deferred until needed.');
+
+// Every raster renderer offers a WebP source while retaining the original image as the fallback.
+// Below-the-fold images are asynchronously decoded as well as lazily fetched.
+['web/js/render.js', 'web/js/badges.js', 'web/js/credential-floats.js'].forEach((file) => {
+  const source = fs.readFileSync(path.join(ROOT, file), 'utf8');
+  assert(/<source[^>]+type="image\/webp"/.test(source), `${file} must offer a WebP <source>`);
+  assert(/<img[^>]+src=/.test(source), `${file} must retain the original <img> fallback`);
+});
+assert(/decoding="async"[\s\S]{0,120}loading="lazy"|loading="lazy"[^>]*decoding="async"/.test(renderJsCode),
+  'below-the-fold project images must use lazy loading and asynchronous decoding');
+assert(indexHtml.includes('id="orbit-preview-source"'), 'the orbit preview must have a WebP source element');
+assert(appJsCode.includes('orbitPreviewSource.srcset'), 'the orbit preview must update its WebP source');
+
+const rasterPaths = new Set([
+  PORTFOLIO.meta.image,
+  PORTFOLIO.process?.image,
+  ...PORTFOLIO.featured.map((row) => row.image),
+  ...PORTFOLIO.projects.map((row) => row.image),
+  ...Object.values(PORTFOLIO.caseStudies).map((row) => row.image),
+  ...(PORTFOLIO.hero.orbit || []).map((row) => row.preview?.thumb),
+  ...PORTFOLIO.badges.map((row) => row.img),
+  ...PORTFOLIO.stickers.map((row) => row.img),
+].filter((value) => /\.(?:png|jpe?g)$/i.test(value || '')));
+assert(rasterPaths.size >= 10, 'the asset check must cover the fixture and real credential artwork');
+for (const rel of rasterPaths) {
+  const base = rel.replace(/\.(?:png|jpe?g)$/i, '');
+  const variants = rel.startsWith('assets/work/project-')
+    ? [`${base}-700.webp`, `${base}-1400.webp`]
+    : rel === 'assets/sky/cloudscape.jpg'
+      ? [`${base}-1200.webp`, `${base}-2400.webp`]
+      : [`${base}.webp`];
+  for (const variant of variants) {
+    const file = path.join(ROOT, 'web', variant);
+    assert(fs.existsSync(file), `missing optimised image: web/${variant}`);
+    assert(fs.statSync(file).size < fs.statSync(path.join(ROOT, 'web', rel)).size,
+      `${variant} must be smaller than its original ${rel}`);
+  }
+}
+console.log(`✅ 7. ${rasterPaths.size} raster sources have smaller WebP derivatives and original fallbacks.`);
+
+// ============================================================================
+// SUITE 8: Spatial hero direction
+// ============================================================================
+const stage3dCode = fs.readFileSync(path.join(ROOT, 'web/js/stage3d.js'), 'utf8');
+assert(stage3dCode.includes('function createObservatory(THREE)'), 'the hero must retain real orbital geometry');
+assert(/material\.opacity = opacity \* intro \* \(1 - dissolve \* 0\.72\)/.test(stage3dCode),
+  'orbital materials must fade in with the intro instead of remaining at their initial zero opacity');
+assert(/new THREE\.TorusKnotGeometry\(1\.12, 0\.22,/.test(stage3dCode),
+  'the open 1.12 / 0.22 torus silhouette must not regress into a heavy blob');
+assert(/U\.uAmp\.value = 0\.018 \+ Math\.sin\(elapsed \* 0\.48\) \* 0\.006/.test(stage3dCode),
+  'surface motion must preserve the machined silhouette at rest');
+assert(stage3dCode.includes('function createPedestal(THREE)'), 'a grounded pedestal must anchor the object in space');
+assert(/pedestal\.dispose\(\)/.test(stage3dCode), 'the pedestal GPU resources must be disposed');
+assert(/observatory\.rings\.forEach/.test(stage3dCode), 'the rails must share the animation clock');
+assert(/renderer\.toneMapping = THREE\.ACESFilmicToneMapping/.test(stage3dCode), 'chrome needs filmic highlight rolloff');
+assert(stage3dCode.includes('#include <tonemapping_fragment>') && stage3dCode.includes('#include <colorspace_fragment>'),
+  'the custom chrome shader must use the renderer tone mapping and output colour space');
+assert(/\.stage-photo\s*\{[^}]*opacity:\s*0\.22/.test(cssCode),
+  'the cloud photograph must stay subordinate to the 3D object');
+console.log('✅ 8. Spatial hero keeps visible rails, clean chrome, a pedestal and a quiet backdrop.');
+
+// ============================================================================
+// SUITE 8: Dimensional hero art direction
+// ============================================================================
+const stage3dSource = fs.readFileSync(path.join(ROOT, 'web/js/stage3d.js'), 'utf8');
+assert(/new THREE\.TorusKnotGeometry\(1\.10, 0\.34, tubular, radial, 2, 3\)/.test(stage3dSource),
+  'the hero object must be a sculpted torus knot with desktop/mobile detail levels');
+assert(/vec3 displace\(vec3 p, vec3 nrm\)/.test(stage3dSource) && /p \+ nrm \* n \* uAmp/.test(stage3dSource),
+  'displacement must follow the torus normals instead of assuming a sphere');
+assert(/vec3 n\s*=\s*normalize\(normal\)/.test(stage3dSource),
+  'the vertex shader must use the geometry normal attribute');
+assert(!stage3dSource.includes('#f4b8ff') && stage3dSource.includes('#ffd6a3'),
+  'the studio must use restrained champagne light rather than the old pink wash');
+assert(/const observatory = createObservatory\(THREE\)/.test(stage3dSource),
+  'the chrome core must sit inside a dedicated observatory rig');
+assert(/new THREE\.LineLoop\(/.test(stage3dSource) && /new THREE\.InstancedMesh\(/.test(stage3dSource),
+  'the observatory must contain real 3D orbit lines and instanced satellites');
+assert(/OctahedronGeometry/.test(stage3dSource), 'satellites must have a dimensional faceted silhouette');
+assert(/orbitRings:\s*observatory\.rings\.length/.test(stage3dSource),
+  'the read-only scene state must expose the ring count for verification');
+assert(/1 - dissolve \* 0\.94/.test(stage3dSource),
+  'the instruments must dissolve with the core instead of becoming an unrelated animation');
+assert(/observatory\.dispose\(\)/.test(stage3dSource), 'the observatory must release its GPU resources');
+assert(/const fraction = compact \? 0\.52 : 0\.58/.test(stage3dSource),
+  'the core must leave enough negative space for its rings and the DOM orbit');
+assert(/U\.uAmp\.value = 0\.032/.test(stage3dSource),
+  'the chrome silhouette must stay readable instead of becoming a noisy blob');
+console.log('✅ 8. The hero has clear chrome geometry and a disposable, scroll-linked 3D observatory.');

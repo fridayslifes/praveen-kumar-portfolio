@@ -47,6 +47,10 @@ jobs:
             mkdir -p _site/demo
             cp -R skeleton/web/. _site/demo/
           fi
+          # A project Pages deployment cannot publish the origin's /robots.txt; that belongs to the
+          # separate user-site repository. Submit these branch-specific sitemaps in Search Console:
+          # https://fridayslifes.github.io/praveen-kumar-portfolio/sitemap.xml
+          # https://fridayslifes.github.io/praveen-kumar-portfolio/demo/sitemap.xml
           # Prevent Jekyll processing
           touch _site/.nojekyll
 

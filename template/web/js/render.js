@@ -14,6 +14,21 @@
     const href = safeUrl(u);
     return `href="${esc(href)}"${/^https?:/i.test(href) ? ' target="_blank" rel="noopener noreferrer"' : ''}`;
   };
+  /* Local JPEG/PNG assets keep their original URL as the fallback. The WebP siblings are static
+     files, so no build step or runtime service is needed; widths let the browser avoid downloading
+     a 1400px image for a 380px archive card. */
+  const picture = (url, attrs, widths = [], sizes = '') => {
+    const src = safeUrl(url);
+    const match = /^(assets\/.+)\.(?:png|jpe?g)$/i.exec(src);
+    let source = '';
+    if (match) {
+      const srcset = widths.length
+        ? widths.map((w) => `${match[1]}-${w}.webp ${w}w`).join(', ')
+        : `${match[1]}.webp`;
+      source = `<source type="image/webp" srcset="${esc(srcset)}"${sizes ? ` sizes="${esc(sizes)}"` : ''}>`;
+    }
+    return `<picture class="responsive-picture">${source}<img ${attrs} src="${esc(src)}"></picture>`;
+  };
   const ACCENTS = ['blue', 'teal', 'violet', 'amber', 'ink'];
   const githubLogin = (() => {
     const v = String((D.person || {}).github || '').trim()
@@ -85,6 +100,17 @@
     }
   };
 
+  const setCanonical = (href) => {
+    if (!href) return;
+    let el = $('link[rel="canonical"]');
+    if (!el && typeof document.createElement === 'function') {
+      el = document.createElement('link');
+      el.setAttribute('rel', 'canonical');
+      (document.head || document.documentElement).appendChild(el);
+    }
+    el?.setAttribute('href', href);
+  };
+
   function renderMeta(p) {
     const m = D.meta || {};
     const title = m.title || [p.name, p.role].filter(Boolean).join(' — ') || 'Portfolio';
@@ -110,6 +136,7 @@
     if (desc) setMeta('property', 'og:description', desc);
     setMeta('property', 'og:image', image);
     setMeta('property', 'og:url', url);
+    setCanonical(m.url ? `${m.url.replace(/\/+$/, '')}/` : url);
     setMeta('property', 'og:site_name', siteName);
 
     // Twitter Card
@@ -223,7 +250,7 @@
     </article>`).join('');
     $('#process-foot').innerHTML = `<div class="process-meter" aria-hidden="true">${steps.map((s, i) => `<span class="${i === 0 ? 'on' : ''}"></span>`).join('')}</div><span class="process-count">01 / ${String(steps.length).padStart(2, '0')}</span>`;
     const media = d.image
-      ? `<img src="${esc(safeUrl(d.image))}" alt="${esc(d.imageAlt || 'Product surface')}" loading="lazy">`
+      ? picture(d.image, `alt="${esc(d.imageAlt || 'Product surface')}" width="1400" height="875" loading="lazy" decoding="async"`, [700, 1400], '(max-width: 734px) calc(100vw - 40px), 560px')
       : '';
     /* No url in data.js means no url in the chrome: a made-up domain is a claim, not a placeholder. */
     const urlBit = d.url ? `<span class="process-url">${esc(d.url)}</span>` : '';
@@ -257,7 +284,7 @@
       const media = t.video
         ? `<video class="tile-video" data-src="${esc(safeUrl(t.video))}" poster="${esc(safeUrl(t.image))}" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video><span class="sr-only">${esc(t.imageAlt || `${t.title} preview`)}</span>`
         : t.image
-        ? `<img src="${esc(safeUrl(t.image))}" alt="${esc(t.imageAlt || `${t.title} screenshot`)}" loading="lazy">`
+        ? picture(t.image, `alt="${esc(t.imageAlt || `${t.title} screenshot`)}" width="1400" height="875" loading="lazy" decoding="async"`, [700, 1400], '(max-width: 734px) calc(100vw - 40px), 1200px')
         : `<div class="mock-body" aria-hidden="true"><span></span><span></span><span></span><span></span><small class="mock-label">Screenshot goes here</small></div><span class="sr-only">Placeholder screenshot for ${esc(t.title)}</span>`;
       const isCaseStudy = t.primary && (t.primary.label.toLowerCase().includes('case study') || (t.primary.href && t.primary.href.includes('case-study.html')));
       const primaryHref = isCaseStudy ? `case-study.html?id=${encodeURIComponent(t.id || 'project-one')}` : (t.primary ? t.primary.href : `case-study.html?id=${encodeURIComponent(t.id || 'project-one')}`);
@@ -312,7 +339,7 @@
     // Render rail cards with data-category and data-tags
     $('#rail').innerHTML = list.map((p, i) => {
       const media = p.image
-        ? `<img src="${esc(safeUrl(p.image))}" alt="" loading="lazy">`
+        ? picture(p.image, 'alt="" width="1400" height="875" loading="lazy" decoding="async"', [700, 1400], '(max-width: 734px) 82vw, 380px')
         : `<span class="card-initial" aria-hidden="true">${esc((p.title || '?').trim().charAt(0))}</span>`;
       return `<li class="card-item rail-item reveal" data-category="${esc(p.category || '')}" data-tags="${esc((p.tags || []).join(' '))}" style="--delay:${Math.min(i, 3) * 0.08}s"><article class="card">
         <div class="card-media" style="--accent:${accent(p.accent)}"><div class="card-parallax">${media}</div></div>

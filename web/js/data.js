@@ -14,7 +14,7 @@ window.PORTFOLIO = {
     title: "Praveen Kumar — Data Science & AI Engineering",
     description: "Portfolio of Praveen Kumar: M.Sc. Data Science at CHRIST University, Pune, with research and engineering internships at the India Meteorological Department and IntersectIQ.",
     image: "assets/sky/cloudscape.jpg",
-    url: "",
+    url: "https://fridayslifes.github.io/praveen-kumar-portfolio",
     themeColor: { "index": "#fbfbfd", "case-study": "#05070c" },
   },
 

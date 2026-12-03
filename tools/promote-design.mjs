@@ -21,7 +21,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
-import { inject, extract, MARKS } from './static-copy.mjs';
+import { inject, extract, MARKS, discoveryFiles } from './static-copy.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const SRC = path.join(ROOT, 'template', 'web');
@@ -146,7 +146,7 @@ function bumpVersions() {
       const headPage = headBytes(file)?.toString('utf8') || '';
       const headV = new RegExp(`${esc}\\?v=(\\d+)`).exec(headPage)?.[1];
       const before = fs.readFileSync(full, 'utf8');
-      const out = before.replace(new RegExp(`(${esc}\\?v=)(\\d+)`), (m, a, b) => (headV === b ? `${a}${Number(b) + 1}` : m));
+      const out = before.replace(new RegExp(`(${esc}\\?v=)(\\d+)`), (m, a, b) => (headV && Number(b) <= Number(headV) ? `${a}${Number(headV) + 1}` : m));
       // Report only what actually moved, so a second promote says nothing instead of repeating itself.
       if (out !== before) { raised = true; if (!DRY) fs.writeFileSync(full, out); }
     }
@@ -156,9 +156,15 @@ function bumpVersions() {
 }
 
 const P = load(DEST);
+const discovery = discoveryFiles(P);
 console.log(`promote ${path.relative(ROOT, SRC)} -> ${path.relative(ROOT, DEST)}${DRY ? ' (dry run, nothing written)' : ''}\n`);
 const files = designFiles();
 for (const rel of files) {
+  if (discovery[rel]) {
+    console.log(`  ${rel} (generated from your data.js)`);
+    if (!DRY) fs.writeFileSync(path.join(DEST, rel), discovery[rel]);
+    continue;
+  }
   if (PAGES[rel]) {
     const html = fs.readFileSync(path.join(SRC, rel), 'utf8');
     if (!html.includes(MARKS.head[0])) throw new Error(`template/${rel} has no generated regions -- the template is older than this tool. Run make-template.`);

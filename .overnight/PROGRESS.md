@@ -381,3 +381,97 @@ like in the CSS comment either.
 - No git in this sandbox: `?v=` stamps were raised by hand in `template/web/*.html` (promote's auto-bump needs git).
   Current stamps: base.css v59, sections.css v101 (case-study: base v56, sections v37), tearable.js v3,
   stage3d-boot.js v3, render.js v24.
+
+## Performance, SEO and mobile follow-up — DONE & VERIFIED
+- Scope kept to loading performance, static SEO/sharing and the compact phone header. Placeholder
+  case-study content and the project/content plan were deliberately not changed.
+- 3D: removed the eager module tag. app.js now observes the stage 600px out, imports the sibling
+  bridge during idle time, and only then imports Three.js. Reduced motion and failed WebGL never
+  request the module; import failure keeps the 2D/static fallback. Browser verification caught and
+  fixed an initial `./js/stage3d-boot.js` -> `/js/js/` path error; the final `./stage3d-boot.js`
+  path reaches `.hero-stage.has-3d` with zero console errors.
+- Images: added static WebP derivatives with original JPEG/PNG fallbacks. Project images have
+  700/1400w choices, the cloud 1200/2400w, thumbnails 640w and credential art small lossless WebP.
+  Project and badge-wall images stay lazy and gain async decoding. Orbit previews no longer all
+  preload during idle; hover/focus intent loads the WebP thumbnails.
+- SEO: `meta.url` is real on main and `/demo/` on skeleton; the design generator uses example.com.
+  `static-copy.mjs` writes absolute OG/Twitter URLs and canonical links before JavaScript, and
+  branch-local robots.txt + sitemap.xml. Promotion refills discovery files from the target's own
+  data instead of copying another branch's URL.
+- Phone: at 320/360/390/430 the menu is 44x44, the long brand text is hidden (initials remain),
+  and scrollWidth === clientWidth at every width.
+- Verified: all 9 suites pass on BOTH main and skeleton; generator checks clean (11 main template
+  files, 12 skeleton files including published demo data). Static/preload references resolve.
+  Browser: WebP cloud + six credential images + intent-loaded thumbnails confirmed; reduced motion
+  downloads no 3D; no-JS keeps the static card and 11 links with zero dead buttons.
+- No commit or push performed.
+
+## Pre-push independent review corrections — VERIFIED
+- Reviewer caught two release issues: project-path robots.txt is not the origin crawler file, and
+  skeleton data.js could drop from v30 to v29. The first is addressed honestly by removing the
+  misleading project robots files; the valid branch sitemaps remain, with Search Console submission
+  notes in deploy-pages.yml. Origin /robots.txt belongs to the separate user-site repository.
+- Fixed bumpVersions so changed bytes always move to HEAD version + 1 whenever the current number
+  is less than or equal to HEAD. Main is data.js v30 (HEAD v29); skeleton is v31 (HEAD v30).
+- Tightened test-template-parity so changed bytes with current version <= committed version fail.
+  Both branches: all 9 suites green, generator checks clean (10 main files / 11 skeleton files),
+  git diff --check clean.
+
+## Spatial 3D pass — checkpoint before final browser/mirror verification
+- Resumed valid interrupted edits; no wholesale reverts. Main `template/web/js/stage3d.js` now has one coherent
+  observatory: a thin desktop `TorusKnotGeometry(1.12, 0.22)` (fuller compact mobile variant), restrained
+  normal-based displacement, champagne/cool studio lighting, ACES filmic tone mapping + output colour-space
+  conversion, three real 3D instrument rails with instanced faceted satellites, and a low geometric plinth.
+- Core, rails and plinth share intro, pointer and scroll-dissolve timing. Rail materials now actually fade in
+  (`opacity * intro * (1 - dissolve * 0.72)`); instrument/plinth dissolve is linked to the same scroll phase.
+  GPU disposal covers observatory and plinth. Cloud photograph is deliberately subordinate at opacity 0.22.
+- Deferred loading is unchanged: `app.js` imports sibling `./stage3d-boot.js?v=5` during idle near the stage;
+  the bridge re-exports `./stage3d.js?v=5`, which dynamically imports vendored Three.js. No runtime JS CDN,
+  build step, real `data.js`, or real badge artwork was copied into template/skeleton.
+- Promoted from main with `node tools/promote-design.mjs`. Main verification at checkpoint:
+  `bash tests/run.sh` = 9 passed / 0 failed; `node tools/make-template.mjs --check` = template up to date (11 files);
+  `git diff --check` clean. Fixed only the interrupted test harness's missing `cssCode = baseCss` alias; assertions
+  were not weakened.
+- Real browser evidence on main at 8796: WebGL2 available, `.hero-stage.has-3d`, canvas resized to the stage,
+  bridge/scene/Three resources all HTTP 200, zero captured console errors. Initial probe raced the idle loader;
+  a later foreground probe confirmed ready state. Desktop screenshot inspected; scroll-state and responsive/theme
+  checks remain to finish before mirroring. Skeleton has not yet received this spatial pass.
+- NEXT: inspect resting and scrolled stage at desktop and 320/390/430, both themes, reduced motion/no-JS and tear
+  escape; then sync main template to skeleton, run `make-template.mjs`, promote there, run both gates and final diff
+  checks. Do not commit or push.
+
+## Spatial v6 — main browser verification complete
+- Final material refinement: ACES exposure 0.96 plus a negative-fill horizon band for chrome/porcelain separation;
+  slightly stronger blue/champagne rail tones. `stage3d-boot.js` and scene are both `?v=6`; `app.js` is `?v=30`.
+  Focused e2e + template parity + generator + `git diff --check` passed, followed by full main 9/9 suites green.
+- Desktop 1440x900: inspected final light and dark frames, resting and scrolled stage; knot, rails, plinth and particle
+  breakup are visible. `has-3d` true, canvas sized to stage, v6 bridge/scene and vendored Three resources HTTP 200,
+  zero console/network errors. Module path remains the required sibling import, never `./js/stage3d-boot.js`.
+- Real Chromium mobile matrix at 2x DPR, all six cases 320/390/430 x light/dark: every case `has-3d`, correct theme,
+  `scrollWidth === clientWidth`, menu 44x44, zero console errors and zero HTTP >=400 resources. 320 and 430 frames
+  inspected: portrait and all seven static section targets remain readable and unobscured. Evidence saved outside the
+  repos under `/Users/friday/.hermes/cache/scratch/portfolio-qa/`.
+- Reduced motion at 1440: no gate, no 3D resources or `has-3d`, all reveal elements opacity 1/transform none, all 11
+  animations `finished`, no console/network errors. No-JS: complete static card, 11 real links, zero buttons, readable
+  screenshot. Tear gate: skip, Escape and 1150px synthetic pointer drag each removed the gate, released `main.inert`,
+  and had zero console/network errors.
+- Main is ready to mirror. NEXT: `node tools/sync-design.mjs --to /Users/friday/.hermes/cache/scratch/skel-live`,
+  then in skeleton `node tools/make-template.mjs`, `node tools/promote-design.mjs`, all 9 suites + generator check,
+  browser smoke checks and final protected-content/diff verification. No commits or pushes.
+
+## Spatial v6 + skeleton mirror — COMPLETE
+- Mirror performed exactly in order: main `node tools/sync-design.mjs --to .../skel-live` copied 8 design/discovery
+  files and protected data/badges; skeleton `node tools/make-template.mjs` wrote 12 generated files; skeleton
+  `node tools/promote-design.mjs` promoted 63 design files + 2 data-refilled pages. No hand-copying or branch merge.
+- Final gates on BOTH main and skeleton: `bash tests/run.sh` = 9 passed / 0 failed on each;
+  `node tools/make-template.mjs --check` = 11 files current on main, 12 on skeleton; `git diff --check` clean on each.
+  `stage3d.js`, `stage3d-boot.js`, `app.js`, and `base.css` hashes are byte-identical across the two templates.
+- Demo browser at 8798: 320/390/430 x light/dark all reach `has-3d`, keep 44x44 menus and zero overflow, with zero
+  console errors / failed requests and v6 + vendored Three HTTP 200. Desktop light/dark frames inspected and coherent.
+  Demo reduced motion: no gate, no 3D requests, 0 unfinished animations, 0 reveal issues. Demo no-JS: 16 placeholder
+  links, 0 buttons. Demo tear skip removes the gate and releases inert. Canonical remains the generated `/demo/` URL.
+- Main no-JS has 11 real links / 0 buttons; main gate skip, Escape and drag all verified. Main protected data hashes
+  unchanged; skeleton data hashes unchanged and placeholder-only. Pre-existing `portfolio-20261130.zip` still present.
+  QA screenshots/JSON live outside the repositories in `/Users/friday/.hermes/cache/scratch/portfolio-qa/`.
+- No unresolved design or verification issues. No commits or pushes were made; HEAD remains main `180c5ab`, skeleton
+  `0ba2c39`. Existing uncommitted user work and all performance/SEO/mobile improvements remain in place.

@@ -462,6 +462,7 @@ body {
 
 img, svg { display: block; max-width: 100%; }
 img { height: auto; }
+.responsive-picture { display: contents; }
 h1, h2, h3, h4, p, figure, blockquote, dl, dd { margin: 0; }
 ul, ol { margin: 0; padding: 0; list-style: none; }
 a { color: inherit; text-decoration: none; }
@@ -1072,8 +1073,15 @@ html[data-theme="dark"] .btn-dark {
 .stage-photo {
   position: absolute;
   inset: 0;
+  /* The photograph is atmosphere, not the subject. Keeping it quiet lets the lit metal and
+     instrument rails carry the depth hierarchy instead of competing with cumulus highlights. */
+  opacity: 0.22;
   pointer-events: none;
   background: url("../assets/sky/cloudscape.jpg?v=3") 50% 50% / cover no-repeat;
+  background-image: image-set(
+    url("../assets/sky/cloudscape-1200.webp") 1x,
+    url("../assets/sky/cloudscape-2400.webp") 2x
+  );
 }
 .stage-photo::after {
   content: "";
@@ -1893,12 +1901,14 @@ html:not(.js) .contact {
   .nav-actions { gap: 4px; min-width: 0; }
   .nav-actions .btn-sm { padding-left: 12px; padding-right: 12px; }
   .theme-toggle { width: 34px; height: 34px; }
-  .menu-toggle { width: 38px; height: 38px; }
-  .bread { left: 11px; }
+  .menu-toggle { width: 44px; height: 44px; }
+  .bread { left: 14px; }
+  /* The initials keep the brand visible; the long name yields the space needed for a 44px menu. */
+  .brand-name { display: none; }
 }
 
 /* The menu button is the ONLY route to navigation below 834px, and it was being crushed by flex
-   shrink: the rule above asks for 38px, but `.menu-toggle` inherited `flex: 0 1 auto`, so when the
+   shrink: the rule above asks for 44px, but `.menu-toggle` inherited `flex: 0 1 auto`, so when the
    row ran out of room the browser shrank the primary control instead of the decoration beside it.
    Measured before this fix: 10px wide at 320px and 29px at 390px -- a hamburger you cannot reliably
    hit, and on the two most common phone widths. It never shrinks now; the space is found elsewhere. */
