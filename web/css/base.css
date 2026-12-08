@@ -1240,6 +1240,16 @@ html[data-theme="dark"] .btn-dark {
   /* No stagger for motion-reduced visitors: straight to the end state. */
   .site-floats.is-arriving .site-float-plate { animation: none; opacity: 1; scale: 1; }
 }
+/* Below the roaming threshold the sticker wall is not shown at all.
+   Everything it holds is already on the page as real content -- the credentials appear in the
+   section band and the strip under the header -- so on a phone the chips are pure decoration
+   competing for a column that has no spare gutter. Measured at 390px, both roaming and docked
+   layouts put stickers across the headline, the body copy and the CTA pills. Hiding the layer
+   removes the collision instead of tuning it, and `visibility: hidden` also drops them from the
+   tab order and the accessibility tree. */
+@media (max-width: 999px) {
+  .site-floats { display: none !important; }
+}
 
 /* The chip popover: a sticker keeps its detail here, a badge hands it to the band instead. */
 .float-pop {

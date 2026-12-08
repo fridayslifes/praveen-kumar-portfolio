@@ -514,7 +514,7 @@
       const use3d = () => {
         if (settled) return;
         settled = true;
-        import('./stage3d-boot.js?v=6')
+        import('./stage3d-boot.js?v=7')
           .then(({ bootStage3D }) => bootStage3D(stageCanvas, { stage }))
           .then((instance) => {
             if (!instance) { start2d(); return; }

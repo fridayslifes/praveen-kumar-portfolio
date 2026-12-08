@@ -244,12 +244,42 @@ function createPedestal(THREE) {
   );
   innerEdge.rotation.x = Math.PI / 2;
   innerEdge.position.y = 0.016;
-  group.add(base, inner, edge, innerEdge);
+
+  /* ---- the contact shadow ------------------------------------------------
+     Without this the knot floats. Every lit object in a photograph reads as being in a room because
+     something below it is darker than the floor is. A single flattened disc, darkest at the centre
+     and gone by the rim, is enough to plant the sculpture -- and it costs one textureless quad. */
+  const shadowGeo = new THREE.CircleGeometry(1.9, 128);
+  const shadowMat = new THREE.MeshBasicMaterial({ color: '#0a1220', transparent: true, depthWrite: false });
+  const shadowCanvas = document.createElement('canvas');
+  shadowCanvas.width = shadowCanvas.height = 128;
+  const sctx = shadowCanvas.getContext('2d');
+  const grad = sctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+  grad.addColorStop(0.00, 'rgba(255,255,255,1)');
+  grad.addColorStop(0.42, 'rgba(255,255,255,0.62)');
+  grad.addColorStop(0.74, 'rgba(255,255,255,0.16)');
+  grad.addColorStop(1.00, 'rgba(255,255,255,0)');
+  sctx.fillStyle = grad;
+  sctx.fillRect(0, 0, 128, 128);
+  const shadowTex = new THREE.CanvasTexture(shadowCanvas);
+  shadowMat.alphaMap = shadowTex;
+  const contact = new THREE.Mesh(shadowGeo, shadowMat);
+  contact.rotation.x = -Math.PI / 2;
+  // Squashed, not circular: a shadow seen from a camera this low is an ellipse, and a perfect circle
+  // would read as a printed ring rather than a shadow.
+  contact.scale.set(1.0, 0.34, 1.0);
+  contact.position.y = 0.02;
+
+  group.add(base, inner, edge, innerEdge, contact);
 
   return {
     group,
     materials,
+    contact,
     dispose() {
+      shadowTex.dispose();
+      shadowGeo.dispose();
+      shadowMat.dispose();
       group.traverse((object) => {
         object.geometry?.dispose();
         if (Array.isArray(object.material)) object.material.forEach((material) => material.dispose());
@@ -374,7 +404,6 @@ export function createStage3D(canvas, options = {}) {
          object falls to near-black and the whole thing reads as a muddy blob with a pink hat. That
          is not a shading detail, it is the difference between metal and rock. */
       vec3 studio(vec3 d){
-        float up    = smoothstep(0.10, 0.95,  d.y);
         /* Both of these are decreasing functions of d.y, so they are built as 1 - smoothstep over an
            ascending range. Writing them the other way round (edge0 > edge1) is undefined in GLSL and
            silently returns garbage -- which is exactly how the floor term ended up contributing
@@ -384,23 +413,44 @@ export function createStage3D(canvas, options = {}) {
         float right = smoothstep(0.0, 0.9,  d.x) * smoothstep(-0.65, 0.45, d.y);
         float front = smoothstep(0.35, 1.0, d.z);
 
-        vec3 c = vec3(0.055, 0.070, 0.105);
-        c += vec3(1.00, 0.96, 0.90) * up    * 1.06;   // the softbox overhead
-        c += uCool * left  * 0.94;                    // the cool pane, stage-left
-        c += uWarm * right * 0.80;                    // the magenta strip, stage-right
-        c += vec3(0.30, 0.36, 0.52) * front * 0.28;   // a hint of the far wall
-        /* The cloud deck below. Cool, bright, and fading in from the horizon -- and deliberately
-           short of white. At full strength it clipped to a flat white wash with no reflected
-           structure left, which reads as an overexposed blob rather than as a mirror. Keeping the
-           deck just under the top of the range leaves the creases and the horizon band visible. */
-        c += vec3(0.70, 0.76, 0.86) * down * 0.80;
-        c += vec3(0.34, 0.40, 0.50) * (1.0 - smoothstep(-0.55, -0.05, d.y)) * 0.45;
-        // Negative fill at the horizon is what separates chrome from porcelain. The softboxes stay
-        // bright, but a restrained dark band gives every curved tube a reflected edge to read against.
-        c *= mix(0.58, 1.0, smoothstep(0.02, 0.42, abs(d.y)));
+        /* The room is dark on purpose, and that is the whole trick.
+           A polished object does not read as metal because it is bright -- it reads as metal because
+           the bright places are FEW and HARD-EDGED against a dark surround. The previous version lit
+           every direction to roughly the same value, so the tube's lit faces landed within a few
+           percent of the pale sky behind it and the silhouette dissolved into the background. That
+           is what made it look like a beige balloon instead of chrome. */
+        vec3 c = vec3(0.020, 0.026, 0.040);
+
+        // Above the softbox there is nothing but shadow. This is what gives the upper arc of the
+        // knot a dark shoulder to turn away into.
+        c += vec3(0.055, 0.065, 0.090) * smoothstep(0.55, 0.98, d.y);
+
+        // One defined overhead softbox. Tight falloff on both edges so its border stays crisp when
+        // it wraps around a tube -- a soft edge here is what reads as plastic.
+        float softbox = smoothstep(0.62, 0.80, d.y) * (1.0 - smoothstep(0.93, 1.0, d.y));
+        c += vec3(1.00, 0.97, 0.92) * softbox * 1.35;
+
+        // Two side panes: dimmer than the key, and separated in hue so the reflections disagree.
+        // Kept low enough that they tint the chrome rather than paint it -- at 0.42/0.30 the warm
+        // strip was carrying whole faces into a muddy bronze instead of a neutral metal.
+        c += uCool * left  * 0.30;                    // the cool pane, stage-left
+        c += uWarm * right * 0.17;                    // the champagne strip, stage-right
+        c += vec3(0.22, 0.27, 0.40) * front * 0.10;   // a hint of the far wall
+
+        /* The cloud deck is the one large bright field -- but restrained. At full strength it clipped
+           to a flat white wash with no reflected structure left, which reads as an overexposed blob
+           rather than as a mirror. */
+        c += vec3(0.60, 0.66, 0.78) * down * 0.34;
+
+        /* A hard dark water line at the horizon. Every tube that crosses it picks up a thin black
+           reflected stripe, which is the single strongest cue that the surface is curved and
+           mirrored rather than moulded in plastic. */
+        float horizon = exp(-pow(abs(d.y) * 5.2, 2.0));
+        c *= 1.0 - horizon * 0.62;
+
         // Two tight speculars, because chrome is mostly the two things it can actually see.
-        c += vec3(1.55) * pow(smoothstep(0.86, 1.0, d.y), 6.0);
-        c += vec3(0.85) * pow(smoothstep(0.90, 1.0, abs(d.x)), 10.0) * 0.55;
+        c += vec3(1.45) * pow(smoothstep(0.88, 1.0, d.y), 8.0);
+        c += vec3(0.85) * pow(smoothstep(0.92, 1.0, abs(d.x)), 14.0) * 0.60;
         return c;
       }
 
@@ -414,7 +464,7 @@ export function createStage3D(canvas, options = {}) {
         // Fresnel: the rim is where a chrome object earns its keep, so it gets its own warm light
         // rather than being folded into the room.
         float fres = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 3.2);
-        env += uRim * fres * 0.52;
+        env += uRim * fres * 0.38;
 
         /* Thin-film interference, banded by view angle and by how far this vertex was pushed. This
            is the difference between "grey metal ball" and the iridescent thing in the reference:
@@ -425,14 +475,14 @@ export function createStage3D(canvas, options = {}) {
            sheen on top of a reflection; it must not be able to brighten the reflection itself. */
         float band = fres * 2.5 + vDisp * 2.8;
         vec3 irid = 0.5 + 0.5 * cos(6.2831 * (band + vec3(0.0, 0.33, 0.67)));
-        env = mix(env, env * irid, 0.055);
+        env = mix(env, env * irid, 0.030);
 
         // Concave regions darken. A displacement that only ever adds light reads as a balloon.
         env *= mix(0.74, 1.0, smoothstep(-0.10, 0.10, vDisp));
 
         /* The object does not cut out -- it loses substance. Alpha stays high through the middle,
            so the field inside is seen through the metal rather than beside it. */
-        float alpha = uOpacity * (0.52 + 0.48 * clamp(dot(N, V) * 4.0, 0.0, 1.0));
+        float alpha = uOpacity * (0.70 + 0.30 * clamp(dot(N, V) * 4.0, 0.0, 1.0));
         gl_FragColor = vec4(env * (1.0 + uFade * 0.14), alpha);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -646,12 +696,16 @@ export function createStage3D(canvas, options = {}) {
        a mass. Shifting the mass off the disc's centre breaks that symmetry, so the portrait reads
        as something in front of a large object rather than as a hole punched through it. The amount
        is a fraction of the frame, so the relationship survives every viewport. */
-    const ox = worldWidth * (compact ? 0.10 : 0.13);
-    const oy = worldHeight * 0.045;
+    const ox = worldWidth * (compact ? 0.075 : 0.16);
+    const oy = worldHeight * (compact ? 0.055 : 0.07);
     surface.position.set(ox, oy, 0);
     field.position.set(ox, oy, 0);
     observatory.group.position.set(ox, oy, -0.08);
-    pedestal.group.position.set(ox, oy - 1.54 * s, -0.18);
+    /* The plinth sits just under the knot's lowest point, not a comfortable gap below it. At
+       -1.54 the shadow read as a separate ellipse and the object looked like it was hovering; the
+       knot's own extent is about 1.1 * s plus the tube, so 1.30 * s is where the contact actually
+       happens. */
+    pedestal.group.position.set(ox, oy - 1.30 * s, -0.18);
   }
 
   function resize() {
@@ -819,6 +873,10 @@ export function createStage3D(canvas, options = {}) {
     pedestal.materials.forEach(({ material, opacity }) => {
       material.opacity = opacity * intro * instrumentOpacity;
     });
+    /* The contact shadow fades with the object but never to nothing while the metal is still there:
+       it is what stops the knot hovering. Capped well under 1 so it reads as a shadow on a bright
+       cloud deck rather than a hole cut in the card. */
+    pedestal.contact.material.opacity = 0.40 * intro * (1 - dissolve * 0.80);
     pedestal.group.rotation.y = elapsed * 0.025 + current.x * 0.05;
 
     /* 02: the object holds its place while the page scrolls. It turns, but it never leaves -- no
