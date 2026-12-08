@@ -136,9 +136,10 @@ function bumpVersions() {
   for (const [rel, pages] of refs) {
     const now = fs.existsSync(path.join(DEST, rel)) ? fs.readFileSync(path.join(DEST, rel)) : null;
     const was = headBytes(rel);
-    if (!now || (was && now.equals(was))) continue;
-    // Only raise it once: comparing against what is committed keeps a second promote idempotent
-    // instead of ticking every number up again.
+    if (!now) continue;
+    const changed = !was || !now.equals(was);
+    // Changed bytes need HEAD + 1. Unchanged bytes still need at least HEAD: the shared template
+    // may carry an older number, but it must never move this target's published version backwards.
     let raised = false;
     const esc = rel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     for (const file of pages) {
@@ -146,8 +147,11 @@ function bumpVersions() {
       const headPage = headBytes(file)?.toString('utf8') || '';
       const headV = new RegExp(`${esc}\\?v=(\\d+)`).exec(headPage)?.[1];
       const before = fs.readFileSync(full, 'utf8');
-      const out = before.replace(new RegExp(`(${esc}\\?v=)(\\d+)`), (m, a, b) => (headV && Number(b) <= Number(headV) ? `${a}${Number(headV) + 1}` : m));
-      // Report only what actually moved, so a second promote says nothing instead of repeating itself.
+      const out = before.replace(new RegExp(`(${esc}\\?v=)(\\d+)`), (m, a, b) => {
+        if (!headV) return m;
+        const minimum = Number(headV) + (changed ? 1 : 0);
+        return Number(b) < minimum ? `${a}${minimum}` : m;
+      });
       if (out !== before) { raised = true; if (!DRY) fs.writeFileSync(full, out); }
     }
     if (raised) bumped.push(rel);

@@ -52,12 +52,27 @@
   if (!entries.length) { layer.remove(); return; }
 
   const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches || false;
+  /* ---- where the wall is allowed to roam --------------------------------
+     The roam layer paints in viewport coordinates and steers around "obstacles", but on a phone the
+     reading column IS the viewport: there is no gutter wider than a sticker, so every open cell the
+     steering finds is either on top of the headline or across the CTA pills. Measured at 390px the
+     chips were landing on the "View my work" pill's corner and over the body paragraph.
+     Below this width the wall stays docked instead of roaming -- a deliberate stack that can be
+     read, rather than decoration that collides with the page.
+     Declared before first use: this module builds its chips synchronously, so a `const` further
+     down would be in its temporal dead zone and take the whole sticker layer down with a
+     ReferenceError. */
+  const ROAM_MIN_WIDTH = 1000;
+  const canRoam = () => window.innerWidth >= ROAM_MIN_WIDTH;
   /* Roaming is a visitor choice, so it persists like the theme. Switching it off also releases the
      frame loop, because a parked list has nothing left to animate. */
   const ROAM_STORE = 'credential-roam';
   let roaming = (() => {
     try { return localStorage.getItem(ROAM_STORE) !== 'off'; } catch { return true; }
   })();
+  /* A narrow screen overrides the stored preference: roaming is not offered there at all, so the
+     visitor is never handed a layout the viewport cannot hold. Widening the window restores it. */
+  if (!canRoam()) roaming = false;
   /* Whether the chips are on screen at all is the same kind of visitor choice. Hidden is not just
      transparent: the frame loop is released and the layer leaves the render tree. */
   const VIS_STORE = 'credential-visible';
@@ -681,7 +696,16 @@
   };
 
   window.addEventListener('scroll', scheduleMeasure, { passive: true });
-  window.addEventListener('resize', () => { readNav(); reflow(); scheduleMeasure(); });
+  window.addEventListener('resize', () => {
+    readNav();
+    /* Crossing the roam threshold re-derives the mode, so a laptop window dragged narrow re-docks
+       instead of leaving roaming chips stranded over a phone-width column. A deliberate dock by the
+       visitor is preserved: only a forced-dock is released when the room comes back. */
+    const want = canRoam();
+    if (!want && roaming) { roaming = false; applyRoam(false); }
+    reflow();
+    scheduleMeasure();
+  });
   document.addEventListener('keydown', (ev) => {
     if (ev.key !== 'Escape' || !active) return;
     closePop();
@@ -709,6 +733,9 @@
   const DOCK_TITLE = 'Dock the stickers into a list you can open';
   const applyRoam = (remember) => {
     layer.classList.toggle('is-docked', !roaming);
+    /* The switch is meaningless where roaming is not offered: on a narrow screen the wall is always
+       docked, so a button that toggles nothing is a dead control. Hide it and keep the chip list. */
+    if (roamBtn) roamBtn.hidden = !canRoam();
     /* The three gates move together: paint order in CSS, hit-testing in CSS, and the tab order
        and accessibility tree here. Leaving any one of them behind gives either a chip that eats
        a click meant for the page or a control a keyboard cannot reach. */

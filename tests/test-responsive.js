@@ -135,4 +135,19 @@ assert(/\.brand-name\s*\{[^}]*display:\s*none/.test(phoneCss),
   'the long brand name must yield to the compact initials at <=430px');
 console.log('6. Phone navigation keeps a 44px target and a compact brand.');
 
+// 7. The credential sticker wall must not roam where there is no gutter to roam in. Below the
+//    threshold the chips stay docked, so they cannot land on the CTAs or the body copy.
+const floatsSrc = fs.readFileSync(path.join(ROOT, 'web/js/credential-floats.js'), 'utf8');
+assert(/const ROAM_MIN_WIDTH = 1000;/.test(floatsSrc),
+  'the sticker wall needs an explicit minimum width for roaming');
+assert(/if \(!canRoam\(\)\) roaming = false;/.test(floatsSrc),
+  'a narrow viewport must force the sticker wall into docked mode');
+assert(/roamBtn\.hidden = !canRoam\(\);/.test(floatsSrc),
+  'the roam switch must be hidden where roaming is not offered');
+assert(/if \(!want && roaming\) \{ roaming = false; applyRoam\(false\); \}/.test(floatsSrc),
+  'resizing below the threshold must re-dock roaming stickers');
+assert(/@media \(max-width: 999px\) \{\s*\.site-floats \{ display: none !important; \}/.test(CSS['web/css/base.css']),
+  'the sticker wall must be hidden below the roaming threshold instead of covering the reading column');
+console.log('7. The sticker wall is suppressed below its roaming threshold.');
+
 console.log('\nALL RESPONSIVE TESTS PASSED\n');

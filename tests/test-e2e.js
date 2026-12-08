@@ -1154,4 +1154,16 @@ assert(/const fraction = compact \? 0\.52 : 0\.58/.test(stage3dSource),
   'the core must leave enough negative space for its rings and the DOM orbit');
 assert(/U\.uAmp\.value = 0\.032/.test(stage3dSource),
   'the chrome silhouette must stay readable instead of becoming a noisy blob');
+assert(stage3dSource.includes('float softbox = smoothstep(0.62, 0.80, d.y)'),
+  'the studio must keep one crisply bordered key softbox so chrome reads as metal, not plastic');
+assert(/float horizon = exp\(-pow\(abs\(d\.y\) \* 5\.2, 2\.0\)\)/.test(stage3dSource),
+  'the studio must retain a hard dark horizon band so every curved tube picks up a reflected edge');
+assert(/float alpha = uOpacity \* \(0\.70 \+ 0\.30 \* clamp/.test(stage3dSource),
+  'the silhouette must stay substantial enough to read against the pale cloud deck');
+assert(/const ox = worldWidth \* \(compact \? 0\.075 : 0\.16\)/.test(stage3dSource),
+  'the knot must hold its measured offset from the portrait on desktop and compact screens');
+assert(stage3dSource.includes('const contact = new THREE.Mesh(shadowGeo, shadowMat)'),
+  'the sculpture needs a contact shadow so it sits on the cloud deck instead of hovering');
+assert(stage3dSource.includes('pedestal.contact.material.opacity = 0.40 * intro'),
+  'the contact shadow must fade with the object instead of staying fixed');
 console.log('✅ 8. The hero has clear chrome geometry and a disposable, scroll-linked 3D observatory.');

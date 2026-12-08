@@ -168,5 +168,21 @@ const MARKS = ['<!-- @head:start -->', '<!-- @head:end -->', '<!-- @noscript:sta
   assert(!stale.length, `version numbers are lying:\n  ${stale.join('\n  ')}\n\nRun: node tools/promote-design.mjs (it raises ?v= for whatever changed).`);
   console.log(`8. Every versioned file whose bytes changed since HEAD carries a raised ?v=.`);
 
+  // Template HTML is shared design, but cache versions belong to each target's own published
+  // history. Promotion must never reintroduce the template's older number for an unchanged asset:
+  // a returning browser could otherwise reuse bytes older than the target's current publication.
+  const regressed = [];
+  for (const page of ['index.html', 'case-study.html']) {
+    const now = fs.readFileSync(path.join(SITE, page), 'utf8');
+    const was = git('show', `HEAD:web/${page}`)?.toString('utf8') || '';
+    for (const m of now.matchAll(/([A-Za-z0-9/_.-]+\.(?:css|js))\?v=(\d+)/g)) {
+      const esc = m[1].replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const headV = (new RegExp(`${esc}\\?v=(\\d+)`).exec(was) || [])[1];
+      if (headV && Number(m[2]) < Number(headV)) regressed.push(`${page}: ${m[1]} moved backwards from v=${headV} to v=${m[2]}`);
+    }
+  }
+  assert(!regressed.length, `promotion moved cache versions backwards:\n  ${regressed.join('\n  ')}`);
+  console.log('9. No promoted cache version moves behind the target branch\'s committed publication.');
+
   console.log('\nALL TEMPLATE-PARITY TESTS PASSED\n');
 })().catch((e) => { console.error(`FAIL ${e.message}`); process.exit(1); });
