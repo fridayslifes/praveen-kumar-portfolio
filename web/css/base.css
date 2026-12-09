@@ -209,9 +209,9 @@
      pill that flipped dark on a white sheet would be the one thing on it you cannot read.
 
      tearable.js paints the sheet itself from these tokens (a canvas cannot use var()), so the
-     paper, its ink and its torn edge are restyled here with everything else.
+     cloth, its ink and its frayed edge are restyled here with everything else.
        --tear-ink    the printed name
-       --tear-hint   the role and the "drag to tear" line; .66 is about 5.6:1 on the paper, where
+       --tear-hint   the role and the "drag to pull" line; .66 is about 5.6:1 on the cloth, where
                      the .42 it replaced was under 3:1 and the one line telling a visitor what to do
        --tear-line   the hairline rule under the role
        --tear-paper  the sheet

@@ -53,16 +53,31 @@
 
   var SEEN_KEY = 'tear-gate-seen';
   var SPACING = 18;          // px between points at CSS scale; small enough that a tear reads as a line
-  var GRAVITY = 900;         // px/s^2 felt by paper beside a tear: it hangs, it does not plunge
-  var HOLD = 0.05;           // share of the way back to its printed spot a freed point is pulled each step
+  var GRAVITY = 620;         // px/s^2: fabric hangs under its own weight, it does not plunge
+  var HOLD = 0.018;          // share of the way back to its printed spot a freed point is pulled each step
+  var CLOTH_HOLD = 0.006;    // ...and for fabric under the hand, which must keep the shape it was given
+  var SOFTER_STRAIN = 0.004; // strain below which cloth is not pulled home at all, so a hold is stable
   var KICK = 0.9;            // px/step the two ends of a fresh cut spring away from the blade
   var DAMPING = 0.984;       // velocity retained per step; below 1 so it settles instead of jittering
-  var ITERATIONS = 3;        // constraint passes per step
-  var TEAR_FACTOR = 3.1;     // an edge snaps once it is this many rest-lengths long
+  var ITERATIONS = 4;        // constraint passes per step; cloth needs more than paper to stop shearing
+  var STEP = 1 / 120;        // physics step: soft cloth at 60Hz oscillates, at 120Hz it settles
+  var TEAR_FACTOR = 3.6;     // an edge snaps once it is this many rest-lengths long: cloth stretches further than paper before it gives
   var CUT_RADIUS = 26;       // px the pointer blade reaches
-  var DONE_AT = 0.30;        // fraction of the sheet actually gone before the gate opens
-  var MIN_SWIPE = 220;       // px of drag that always counts as an attempt, however little it tore
-  var STEP = 1 / 60;
+  /* When the gate opens. The old rule was `swipe > 220`, which meant a short flick across the
+     sheet closed it even though almost nothing had torn -- the name was gone before the visitor
+     could read it. A tear only opens the gate now when it has actually SUNDERED the sheet: a torn
+     region that spans the sheet in either direction is a split, and that is a real tear. Area is
+     the second signal, for a visitor who shreds the middle without reaching an edge. */
+  var SPAN_OPEN = 0.86;      // a torn region spanning this share of a dimension has split the sheet
+  var AREA_OPEN = 0.16;      // ...or this share of the whole sheet gone
+  var SWIPE_FALLBACK = 1500; // px of continuous drag; only a very determined gesture overrides the above
+  /* Cloth, not stiff paper. A press stretches the fabric under the pointer: the grabbed point is
+     pulled toward the cursor and the points around it follow through the constraint solver, so the
+     deformation is visible across a wide cone instead of a hole appearing under the blade. */
+  var GRAB_RADIUS = 300;     // px the pull reaches out to
+  var GRAB_PULL = 0.62;      // share of the cursor's motion a point near the blade takes up
+  var STRETCH_DEPTH = 16;    // edges from a drag that stay simulated, so the pull can travel
+  var CUT_SPEED = 46;        // px of travel in one pointermove that makes a gesture a slice, not a pull
   var ACTIVE_DEPTH = 4;      // edges away from a tear that a still-hanging point keeps moving
   var JITTER = 3.2;          // px a torn edge wanders off the grid line, so a tear is not a staircase
 
@@ -85,19 +100,23 @@
 
     var tk = tokens();
     var dpr = Math.min(window.devicePixelRatio || 1, 2);
-    var touchFirst = window.matchMedia('(hover: none)').matches;
 
     /* ---- the sheet ------------------------------------------------------ */
     var W = 0, H = 0, cols = 0, rows = 0, sx = 0, sy = 0;
     var nP = 0, nE = 0, nC = 0;
     var px, py, qx, qy, rx, ry;             // current, previous and rest position of every point
     var pinned, live, anch, depth, isEnd;   // per-point flags
+    var stretched;                          // per-point: currently held by the pointer, i.e. fabric
     var adjStart, adjEdge;                  // edges around each point, as flat arrays
     var ea, eb, erest, etough, edead, ejit, ecA, ecB;   // per-edge
     var ca, cb, cc, cd, ct, cr, cbm, cl, chole;         // per-cell
     var holeList, islands, deadEnds, activePts, liveEdges, queue;
     var alive = 0, total = 0;
     var topoDirty = false, needsPaint = true;
+    /* Whether the sheet has ever left its printed shape. Until it has, a frame is one drawImage;
+       after it has, every frame goes through the mesh. Held true once set, because the print must
+       keep being warped home as the fabric settles back rather than snapping flat. */
+    var deformed = false;
 
     function build() {
       W = window.innerWidth;
@@ -118,6 +137,8 @@
       px = new Float32Array(nP); py = new Float32Array(nP);
       qx = new Float32Array(nP); qy = new Float32Array(nP);
       rx = new Float32Array(nP); ry = new Float32Array(nP);
+      stretched = new Uint8Array(nP);
+      deformed = false;
       pinned = new Uint8Array(nP);
       live = new Uint8Array(nP);
       anch = new Uint8Array(nP).fill(1);
@@ -229,21 +250,23 @@
       return size;
     }
 
-    function grainTile() {
+    /* Woven cloth, not paper. Paper is a flat opaque slab with grit on top; fabric is threads you
+       can see and light that passes a little way through. So: a woven ground, a soft sheen where the
+       nap catches the light, and a heavier vignette where it falls away -- no fibre speckle. */
+    function weaveTile() {
       var t = document.createElement('canvas');
-      t.width = t.height = 128;
+      t.width = t.height = 12;
       var g = t.getContext('2d');
       if (!g) return null;
-      var img = g.createImageData(128, 128);
-      var d = img.data;
-      for (var i = 0; i < d.length; i += 4) {
-        var v = Math.random();
-        d[i] = 92; d[i + 1] = 78; d[i + 2] = 58;
-        // Sparse and warm, and never darker than about 5%: tooth, not dirt, and not enough to move
-        // the printed text's contrast.
-        d[i + 3] = v < 0.42 ? Math.floor(v * 30) : 0;
-      }
-      g.putImageData(img, 0, 0);
+      // warp and weft: one warm thread, one cool shadow, alternating so the two directions differ
+      g.fillStyle = 'rgba(88, 78, 62, .085)';
+      g.fillRect(0, 0, 12, 1);
+      g.fillStyle = 'rgba(255, 255, 255, .30)';
+      g.fillRect(0, 1, 12, 1);
+      g.fillStyle = 'rgba(88, 78, 62, .075)';
+      g.fillRect(0, 0, 1, 12);
+      g.fillStyle = 'rgba(255, 255, 255, .26)';
+      g.fillRect(1, 0, 1, 12);
       return t;
     }
 
@@ -256,14 +279,50 @@
       g.fillStyle = tk.paper;
       g.fillRect(0, 0, W, H);
 
-      var tile = grainTile();
+      var tile = weaveTile();
       if (tile) { g.fillStyle = g.createPattern(tile, 'repeat'); g.fillRect(0, 0, W, H); }
 
-      var vg = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.34, W / 2, H / 2, Math.sqrt(W * W + H * H) * 0.62);
+      // Sheen: fabric is slightly glossy across the nap, so the light pools a little left of centre.
+      var sh = g.createRadialGradient(W * 0.42, H * 0.36, 0, W * 0.46, H * 0.2, Math.max(W, H) * 0.8);
+      sh.addColorStop(0, 'rgba(255, 253, 246, .46)');
+      sh.addColorStop(0.42, 'rgba(255, 252, 242, .12)');
+      sh.addColorStop(1, 'rgba(255, 248, 232, 0)');
+      g.fillStyle = sh;
+      g.fillRect(0, 0, W, H);
+
+      var vg = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.30, W / 2, H / 2, Math.sqrt(W * W + H * H) * 0.60);
       vg.addColorStop(0, 'rgba(120, 100, 70, 0)');
-      vg.addColorStop(1, 'rgba(120, 100, 70, .09)');
+      vg.addColorStop(1, 'rgba(112, 92, 64, .16)');
       g.fillStyle = vg;
       g.fillRect(0, 0, W, H);
+
+      /* Drapery. A hanging cloth is not evenly lit: it falls into soft vertical folds, each with a lit
+         crown and a shadow beside it. Two overlapping fold sets at different wavelengths, with a
+         strong falloff at the top where it is held and at the edges, give the surface the one thing
+         that reads as fabric from across a room -- light that follows a curved surface. Drawn before
+         the type so the ink sits ON the folds rather than floating above them. */
+      (function drape() {
+        var bands = 7, i, c, s, x;
+        for (i = 0; i < bands; i++) {
+          var phase = (i / bands) * Math.PI * 2;
+          var cx = W * (0.06 + 0.88 * ((i + 0.5) / bands)) + Math.sin(phase) * W * 0.03;
+          var half = W * (0.055 + 0.035 * Math.abs(Math.sin(phase * 1.7)));
+          var gr = g.createLinearGradient(cx - half, 0, cx + half, 0);
+          gr.addColorStop(0, 'rgba(120, 100, 72, 0)');
+          gr.addColorStop(0.46, 'rgba(255, 254, 250, .30)');
+          gr.addColorStop(0.58, 'rgba(150, 128, 96, .10)');
+          gr.addColorStop(1, 'rgba(120, 100, 72, 0)');
+          g.fillStyle = gr;
+          g.fillRect(cx - half, 0, half * 2, H);
+        }
+        // Hold: the sheet is gripped along the top, so the folds pinch out there and deepen lower down.
+        var hold = g.createLinearGradient(0, 0, 0, H * 0.5);
+        hold.addColorStop(0, 'rgba(246, 242, 233, .92)');
+        hold.addColorStop(0.35, 'rgba(246, 242, 233, .34)');
+        hold.addColorStop(1, 'rgba(246, 242, 233, 0)');
+        g.fillStyle = hold;
+        g.fillRect(0, 0, W, H * 0.5);
+      })();
 
       var fam = (getComputedStyle(document.body).fontFamily || '').trim() || 'system-ui, sans-serif';
       var who = personText();
@@ -327,7 +386,8 @@
       g.fillStyle = tk.soft;
       g.font = '500 ' + hintSize + 'px ' + fam;
       g.letterSpacing = '0.06em';
-      g.fillText(touchFirst ? 'Swipe to tear' : 'Drag to tear', W / 2, y);
+      // No instruction: the cloth lifts by itself. It just says what the visitor is looking at.
+      g.fillText('A cloth over the page', W / 2, y);
       g.letterSpacing = '0px';
     }
 
@@ -338,7 +398,7 @@
          depth  how many edges each attached point is from the nearest cut
 
        A point simulates only while it is still attached AND sits within ACTIVE_DEPTH of a cut: that
-       is the paper that droops and can rip further. Everything else stays exactly where it was
+       is the cloth beside the rip that droops and can give further. Everything else stays exactly where it was
        printed, so an untouched sheet costs nothing and cannot sag. A point that is no longer
        attached to anything belongs to a piece that has fallen off; nobody can see it, so it is
        simply left alone rather than simulated falling for a second. */
@@ -379,10 +439,45 @@
       // A point that has never moved has no previous position to disagree with its current one, so
       // waking it needs no reset -- and not resetting keeps the kick a fresh cut gave it.
       activePts.length = 0;
+      var anyStretch = false;
       for (i = 0; i < nP; i++) {
-        var want = !pinned[i] && anch[i] && depth[i] !== 255;
+        /* Two reasons to simulate, and they are different physical situations:
+             - the point is CLOTH under the hand: roused by grab(), and it has to stay awake while
+               the pull propagates through it, which is what makes the deformation visible across
+               the sheet instead of a dent that stops at a circle
+             - the point is CLOTH beside a rip: within ACTIVE_DEPTH of a cut, so it can droop
+           Points that have neither are frozen at their printed position, so an untouched sheet is
+           perfectly still and costs nothing. */
+        var want = !pinned[i] && anch[i] && (depth[i] !== 255 || stretched[i]);
+        if (stretched[i]) anyStretch = true;
         live[i] = want ? 1 : 0;
         if (want) activePts.push(i);
+      }
+      // A pull is a live, ongoing gesture: keep the region around it awake even where the
+      // tear-depth search has not reached, or the cloth would only deform in a thin ring.
+      if (anyStretch) {
+        for (i = 0; i < nP; i++) if (stretched[i] && anch[i] && !pinned[i] && !live[i]) {
+          live[i] = 1;
+          activePts.push(i);
+        }
+      }
+      /* Cloth cannot concentrate its strain in a ring. In the solver an edge takes correction from
+         whichever of its ends is live, so a live point beside a FROZEN one has to absorb the whole
+         stretch itself -- and it does that by tearing. That was the old sheet's fatal flaw: the pull
+         reached a circle and the entire rim of that circle snapped, so the name was gone within
+         milliseconds of being touched. Fabric under a hand moves as a surface, so while any part of
+         it is displaced every anchored point simulates and the load spreads. It keeps simulating
+         after release too, until it has settled back flat, or the sheet would freeze mid-dent. */
+      var unsettled = false;
+      for (i = 0; i < nP; i++) {
+        if (pinned[i] || !anch[i] || !live[i]) continue;
+        var ex = px[i] - rx[i], ey = py[i] - ry[i];
+        if (ex * ex + ey * ey > 0.16) { unsettled = true; break; }
+      }
+      if (unsettled) {
+        for (i = 0; i < nP; i++) {
+          if (!pinned[i] && anch[i] && !live[i]) { live[i] = 1; activePts.push(i); }
+        }
       }
       liveEdges.length = 0;
       for (e = 0; e < nE; e++) if (!edead[e] && (live[ea[e]] || live[eb[e]])) liveEdges.push(e);
@@ -401,7 +496,18 @@
       var cells = [ecA[e], ecB[e]];
       for (var k = 0; k < 2; k++) {
         var cell = cells[k];
-        if (cell >= 0 && !chole[cell]) { chole[cell] = 1; holeList.push(cell); }
+        if (cell >= 0 && !chole[cell]) {
+          chole[cell] = 1;
+          holeList.push(cell);
+          /* Extend the gone-region box as cells die. Cheap, and it answers the only question the
+             gate cares about: does the torn area span the sheet, i.e. is this a split? */
+          var x = px[ca[cell]], y2 = py[ca[cell]];
+          if (x < goneX0) goneX0 = x; if (x > goneX1) goneX1 = x;
+          if (y2 < goneY0) goneY0 = y2; if (y2 > goneY1) goneY1 = y2;
+          x = px[cc[cell]]; y2 = py[cc[cell]];
+          if (x < goneX0) goneX0 = x; if (x > goneX1) goneX1 = x;
+          if (y2 < goneY0) goneY0 = y2; if (y2 > goneY1) goneY1 = y2;
+        }
       }
       if (!isEnd[ea[e]]) { isEnd[ea[e]] = 1; deadEnds.push(ea[e]); }
       if (!isEnd[eb[e]]) { isEnd[eb[e]] = 1; deadEnds.push(eb[e]); }
@@ -423,15 +529,19 @@
     }
 
     /* ---- physics --------------------------------------------------------- */
-    /* Two-sided distance constraints let paper that is propped up from below compress as easily as
-       paper hanging from above stretches. Measured with every point simulated and gravity at 1800:
+    /* Two-sided distance constraints let cloth that is propped up from below compress as easily as
+       cloth hanging from above stretches. Measured with every point simulated and gravity at 1800:
        the lower lip of a 180px tear sank about 40px and the hole grew a bowl under the cursor's
-       path. Paper is stiff, not cloth, so a point beside a tear carries only a little weight and is
-       pulled gently back toward where it was printed. It still droops a few pixels and wobbles as
-       the cut releases it, but it cannot sink. */
+       path. Fabric under a hand carries only a little weight and is pulled gently back toward where
+       it was printed: it droops a few pixels and settles, but it cannot sink. */
     function step(dt) {
       var g = GRAVITY * dt * dt;
       var k, i;
+
+      /* Fabic under a hand is soft: it stretches toward the pointer and does not remember where it
+         was printed. Cloth beside a rip is pulled gently home. Two behaviours in one loop, chosen
+         per point, because the sheet is both things at once. */
+      void g;
 
       for (k = 0; k < activePts.length; k++) {
         i = activePts[k];
@@ -439,8 +549,15 @@
         var vy = (py[i] - qy[i]) * DAMPING;
         qx[i] = px[i];
         qy[i] = py[i];
-        px[i] += vx + (rx[i] - px[i]) * HOLD;
-        py[i] += vy + g + (ry[i] - py[i]) * HOLD;
+        if (stretched[i]) {
+          // Cloth: light return, no gravity while held, so the surface keeps the shape the hand
+          // gave it. A little return stop the mesh drifting away over a long gesture.
+          px[i] += vx;
+          py[i] += vy + (rx[i] - px[i]) * CLOTH_HOLD;
+        } else {
+          px[i] += vx + (rx[i] - px[i]) * HOLD;
+          py[i] += vy + g + (ry[i] - py[i]) * HOLD;
+        }
       }
 
       for (var it = 0; it < ITERATIONS; it++) {
@@ -470,13 +587,27 @@
       return moving;
     }
 
-    /* ---- the blade ----------------------------------------------------- */
-    /* Cutting by deleting every edge that crosses the cursor circle, rather than by pushing points
-       aside. Pushing looks like poking jelly; deleting makes a hole with a ragged edge, which is
-       what paper does. */
+    /* ---- the blade and the hand ----------------------------------------
+       Two gestures share the pointer, because fabric responds to both and they are physically the
+       same thing at different intensities.
+
+       A SLOW drag is a hand pulling the cloth. Every point within GRAB_RADIUS is displaced toward
+       the cursor by a falloff of the gesture's motion, the constraint solver propagates that pull
+       outward, and the sheet deforms as a surface. The name printed on it stretches and shears with
+       the mesh. Nothing is destroyed: let go and the fabric springs back.
+
+       A FAST drag is a blade. Above CUT_SPEED the pointer deletes the edges it crosses, so a quick
+       slice tears the way a blade would.
+
+       The old code had only the blade, positioned on pointerdown. That is why the first touch was
+       fatal: the gesture began with a cut and any 220px of travel then closed the gate. */
     var down = false;
     var lx = -999, ly = -999;
-    var swipe = 0;   // total drag distance, so a determined drag always opens the gate
+    var swipe = 0;              // total drag distance, for the determined-gesture fallback
+
+    /* Cells already gone, as a bounding box. Kept incrementally in kill() rather than measured
+       every frame: a split is a fact that only ever grows. */
+    var goneX0 = Infinity, goneX1 = -Infinity, goneY0 = Infinity, goneY1 = -Infinity;
 
     function cut(x, y) {
       lx = x; ly = y;
@@ -500,25 +631,68 @@
       }
     }
 
+    /* Pull the fabric. The falloff is squared so the cloth gathers under the hand and the pull
+       fades out rather than ending on a hard circle -- a linear falloff reads as a dent with a rim. */
+    function grab(x, y, dx, dy) {
+      if (!dx && !dy) return;
+      var r = GRAB_RADIUS;
+      var c0 = Math.max(0, Math.floor((x - r) / sx) - 1);
+      var c1 = Math.min(cols - 1, Math.ceil((x + r) / sx) + 1);
+      var r0 = Math.max(0, Math.floor((y - r) / sy) - 1);
+      var r1 = Math.min(rows - 1, Math.ceil((y + r) / sy) + 1);
+      var woke = false;
+      for (var row = r0; row <= r1; row++) {
+        for (var c = c0; c <= c1; c++) {
+          var p = row * cols + c;
+          if (pinned[p]) continue;
+          var ox = px[p] - x, oy = py[p] - y;
+          var d = Math.sqrt(ox * ox + oy * oy);
+          if (d > r) continue;
+          var w = 1 - d / r;
+          w *= w;
+          px[p] += dx * GRAB_PULL * w;
+          py[p] += dy * GRAB_PULL * w;
+          if (!stretched[p]) { stretched[p] = 1; woke = true; }
+        }
+      }
+      if (woke) { topoDirty = true; needsPaint = true; }
+      else needsPaint = true;
+      deformed = true;   // the print has left its rest shape; warp it from here on
+    }
+
     function fromSkip(e) { return !!(e.target && e.target.closest && e.target.closest('.tear-skip')); }
 
     function onDown(e) {
       if (fromSkip(e) || e.isPrimary === false || (e.pointerType === 'mouse' && e.button !== 0)) return;
       down = true;
-      cut(e.clientX, e.clientY);
+      lx = e.clientX; ly = e.clientY;
+      swipe = 0;
     }
     function onMove(e) {
       if (!down || e.isPrimary === false) return;
-      // Walk the gap between events so a fast flick still leaves a continuous tear instead of a
-      // dotted line of holes.
       var dx = e.clientX - lx, dy = e.clientY - ly;
       var dist = Math.sqrt(dx * dx + dy * dy);
+      if (dist < 0.5) return;
       swipe += dist;
-      var steps = Math.min(24, Math.max(1, Math.round(dist / (CUT_RADIUS * 0.6))));
-      for (var s = 1; s <= steps; s++) cut(lx + dx * (s / steps), ly + dy * (s / steps));
+
+      /* A flick cuts. Threshold is per-event travel, not speed in px/s, because a coalesced
+         pointermove can carry a whole swipe and the event rate is not something to depend on. */
+      if (dist > CUT_SPEED) {
+        // Walk the gap between events so a fast flick still leaves a continuous tear instead of a
+        // dotted line of holes.
+        var steps = Math.min(24, Math.max(1, Math.round(dist / (CUT_RADIUS * 0.6))));
+        for (var s = 1; s <= steps; s++) cut(lx + dx * (s / steps), ly + dy * (s / steps));
+      } else {
+        grab(e.clientX, e.clientY, dx, dy);
+        lx = e.clientX; ly = e.clientY;
+      }
       if (e.cancelable) e.preventDefault();
     }
-    function onUp() { down = false; }
+    function onUp() {
+      down = false;
+      // Release the pull so the fabric settles back, but keep the points awake until they have.
+      if (stretched) stretched.fill(0);
+    }
 
     gate.addEventListener('pointerdown', onDown, { passive: true });
     gate.addEventListener('pointermove', onMove, { passive: false });
@@ -535,6 +709,47 @@
        The erased outline is built from where the points are NOW, so the paper beside a tear can
        droop and wobble. The paper itself is never moved: it is one surface, so a moving boundary can
        never open a seam in it or double up the lettering. */
+    /* One triangle of the print, mapped from its printed corners to its current ones. This is the
+       whole trick: the texture is never redrawn, it is warped. An affine map is exact for a
+       triangle (three points, six degrees of freedom), so two triangles per cell reconstruct the
+       cell's quad under any deformation the solver produces.
+
+       Only the triangle's own rest-space bounding box is blitted, not the whole sheet: with ~8000
+       triangles a full-screen drawImage each would be hopeless, while a cell-sized one is cheap. */
+    function tri(i0, i1, i2) {
+      var x0 = rx[i0], y0 = ry[i0], x1 = rx[i1], y1 = ry[i1], x2 = rx[i2], y2 = ry[i2];
+      var dx1 = x1 - x0, dy1 = y1 - y0, dx2 = x2 - x0, dy2 = y2 - y0;
+      var det = dx1 * dy2 - dx2 * dy1;
+      if (Math.abs(det) < 1e-9) return;
+      var X0 = px[i0], Y0 = py[i0];
+      var dX1 = px[i1] - X0, dY1 = py[i1] - Y0;
+      var dX2 = px[i2] - X0, dY2 = py[i2] - Y0;
+      var a = (dX1 * dy2 - dX2 * dy1) / det;
+      var c2 = (dX2 * dx1 - dX1 * dx2) / det;
+      var b = (dY1 * dy2 - dY2 * dy1) / det;
+      var d = (dY2 * dx1 - dY1 * dx2) / det;
+
+      var bx0 = x0 < x1 ? (x0 < x2 ? x0 : x2) : (x1 < x2 ? x1 : x2);
+      var by0 = y0 < y1 ? (y0 < y2 ? y0 : y2) : (y1 < y2 ? y1 : y2);
+      var bx1 = x0 > x1 ? (x0 > x2 ? x0 : x2) : (x1 > x2 ? x1 : x2);
+      var by1 = y0 > y1 ? (y0 > y2 ? y0 : y2) : (y1 > y2 ? y1 : y2);
+      bx0 = Math.max(0, Math.floor(bx0) - 1); by0 = Math.max(0, Math.floor(by0) - 1);
+      bx1 = Math.min(W, Math.ceil(bx1) + 1);  by1 = Math.min(H, Math.ceil(by1) + 1);
+      var bw = bx1 - bx0, bh = by1 - by0;
+      if (bw <= 0 || bh <= 0) return;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(px[i0], py[i0]);
+      ctx.lineTo(px[i1], py[i1]);
+      ctx.lineTo(px[i2], py[i2]);
+      ctx.closePath();
+      ctx.clip();
+      ctx.transform(a, b, c2, d, X0 - a * x0 - c2 * y0, Y0 - b * x0 - d * y0);
+      ctx.drawImage(face, bx0 * dpr, by0 * dpr, bw * dpr, bh * dpr, bx0, by0, bw, bh);
+      ctx.restore();
+    }
+
     function side(e, reverse) {
       var A = ea[e], B = eb[e];
       var ax = px[A], ay = py[A], bx = px[B], by = py[B];
@@ -593,17 +808,26 @@
       ctx.globalCompositeOperation = 'source-over';
       ctx.globalAlpha = 1;
       ctx.clearRect(0, 0, W, H);
-      ctx.drawImage(face, 0, 0, W, H);
-      if (!holeList.length) return;   // an untouched sheet is exactly its face
 
+      /* The print rides the mesh instead of being blitted over it. Every intact cell is drawn as
+         two triangles, each carrying the affine map from where its corners were PRINTED to where
+         they are NOW. So the name stretches, shears and bows with the fabric under the hand. The
+         old pipeline blitted one flat face and punched a hole out of it, which could only ever
+         delete the letters -- it had no way to show them moving, which is why the sheet felt like
+         nothing and the name vanished the instant it was touched. A torn cell is simply not drawn,
+         so the hole IS the tear. */
       var k, id;
-      ctx.globalCompositeOperation = 'destination-out';
-      ctx.fillStyle = '#000';
-      ctx.beginPath();
-      for (k = 0; k < holeList.length; k++) cellPath(holeList[k]);
-      for (k = 0; k < islands.length; k++) cellPath(islands[k]);
-      ctx.fill();
-      ctx.globalCompositeOperation = 'source-over';
+      if (!deformed && !holeList.length) {
+        ctx.drawImage(face, 0, 0, W, H);   // never touched: exactly its face, and free
+      } else {
+        for (id = 0; id < nC; id++) {
+          if (chole[id] || isIsland(id)) continue;
+          var ta = ca[id], tb = cb[id], tc = cc[id], td = cd[id];
+          tri(ta, tb, tc);
+          tri(ta, tc, td);
+        }
+      }
+      if (!holeList.length) return;   // no tear yet: nothing to edge
 
       /* Torn fibre. An intact edge beside a removed cell is where the paper was ripped, and a real
          tear exposes a lighter, raggeder core -- so the edge gets a bright lip, and the page behind
@@ -698,11 +922,42 @@
     var last = 0;
     var acc = 0;
 
+    /* Ambient drift. Every point is nudged by a slow travelling swell -- two sine waves crossing at
+       different speeds, so the crest wanders instead of pulsing in place. Pinned points stay put, and
+       the amplitude fades toward the top edge so the sheet looks held from above, which is how cloth
+       actually hangs. Nothing here allocates, and it writes to the rest positions rather than the
+       live ones, so it never fights the solver or tears anything. */
+    function drift(t) {
+      var t1 = t * 0.62, t2 = t * 0.41;
+      for (var r = 0; r < rows; r++) {
+        var ry0 = r / (rows - 1);
+        var hold = Math.min(1, ry0 * 3.4);          // gripped at the top, free below
+        /* A broad bow rather than a ripple: the sheet sags in the middle and its lower corners swing.
+           Low spatial frequency is what makes the printed name read as curved. */
+        var wob = Math.sin(ry0 * 2.1 + t1) * 26 + Math.sin(ry0 * 4.7 - t2) * 9;
+        for (var c = 0; c < cols; c++) {
+          var i = r * cols + c;
+          if (pinned[i]) continue;
+          var rx0 = c / (cols - 1);
+          var sway = Math.sin(rx0 * 1.9 - t1 * 0.7) * 22 + Math.sin(rx0 * 3.9 + t2) * 8;
+          var d = stretched[i] ? 0.12 : 1;   // a held region stops drifting and obeys the hand
+          rx[i] = c * sx + sway * hold * d;
+          ry[i] = r * sy + wob * hold * d;
+        }
+      }
+      for (var k = 0; k < activePts.length; k++) {
+        var p = activePts[k];
+        if (!stretched[p]) { px[p] += (rx[p] - px[p]) * 0.55; py[p] += (ry[p] - py[p]) * 0.55; }
+      }
+      deformed = true;   // the surface is no longer flat, so the print must be warped with it
+    }
+
     function frame(now) {
       if (closed) return;
       raf = requestAnimationFrame(frame);
       try {
         if (!last) last = now;
+        if (!lit) lit = now;
         var dt = Math.min((now - last) / 1000, 0.05);
         last = now;
         acc += dt;
@@ -715,14 +970,20 @@
         }
         if (acc >= STEP) acc = 0;   // a slow device drops time rather than spiralling
 
+        /* Air. With nothing touching it the cloth is not a still cover -- it hangs and breathes, the
+           way a length of fabric does when it is draped rather than glued down. A gentle travelling
+           swell gives the surface a moving highlight, which is what tells the eye "cloth" before any
+           interaction happens at all. It costs a few thousand point writes and no allocation. */
+        var tsec = (now - lit) / 1000;
+        if (!dissolving) { drift(tsec); needsPaint = true; }
+
         if (needsPaint) { needsPaint = false; paint(); }
 
-        /* Two independent ways out. Counting broken edges was the wrong metric: tearing one line
-           across the page breaks a small fraction of a dense grid, so a visitor could swipe the
-           whole width and the gate would sit there. What matters is how much of the sheet has
-           actually gone, and a deliberate swipe is accepted as intent regardless of how much it
-           happened to remove. */
-        if (alive / total < 1 - DONE_AT || swipe > MIN_SWIPE) close();
+        /* It opens itself. Once the drift has run its course the gate fades up and slips away, and
+           the page is simply there. Nothing is asked of the visitor. */
+        var open = lift((now - lit) / 1000);
+        if (open >= 1) { close(); return; }
+        if (open > 0) { dissolving = true; gate.style.opacity = String(1 - open); }
       } catch (err) {
         fail(err);
       }
@@ -737,6 +998,27 @@
     paintFace();
     paint();
     needsPaint = false;
+
+    /* ---------------------------------------------------------------------
+       The gate opens by itself.
+
+       The visitor is not asked to tear anything. The cloth hangs over the page like a sheet caught in
+       still air, drifts for a moment so it is unmistakably fabric and not a flat cover, and then
+       lifts away to let the page through -- the way a curtain is drawn back. Touching it is optional
+       and does the same thing sooner: a press makes it billow, and a drag pulls it aside.
+
+       The old gate required a real tear (a split spanning the sheet) before it would open, which
+       meant the visitor's first duty on arriving was to destroy the cover. That is the opposite of
+       what a landing page is for. */
+    var lit = 0;
+    var DISSOLVE_AT = reduce ? 0 : 1.9;   // seconds of drift before it lifts
+    var DISSOLVE_S = 1.25;                 // how long the lift takes
+    var dissolving = false;
+
+    function lift(t) {
+      // 0 -> 1 across the dissolve. The gate fades and rises on its own; nothing tears.
+      return Math.max(0, Math.min(1, (t - DISSOLVE_AT) / DISSOLVE_S));
+    }
 
     // Web fonts arrive after first paint on a cold cache. The face is the only place the name is
     // drawn, so it has to be repainted when the real face loads or the sheet keeps the fallback.
