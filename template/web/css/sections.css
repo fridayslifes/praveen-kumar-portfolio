@@ -889,10 +889,12 @@
   margin-top: 16px;
   max-width: 13ch;
   font-family: var(--font-display);
-  font-size: clamp(2.75rem, 7.4vw, 6.25rem);
-  line-height: 1.04;
+  /* The closing statement is the one place that should outrank the hero -- Apple ends on its
+     biggest type, not its smallest. Sourced from the display step so the ramp stays honest. */
+  font-size: clamp(2.75rem, 6.8vw, var(--fs-8xl));
+  line-height: 1.05;
   font-weight: 600;
-  letter-spacing: -.035em;
+  letter-spacing: -.033em;
   text-wrap: balance;
 }
 .contact-sub { margin-top: 22px; max-width: 38ch; font-family: var(--font-display); font-size: clamp(1.1875rem, 1.75vw, 1.5rem); line-height: 1.4; color: var(--ink-soft); text-wrap: pretty; }

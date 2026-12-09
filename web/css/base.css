@@ -78,6 +78,11 @@
   --btn-blue-bg-hover: var(--blue-700);
   --btn-blue-bg-active: var(--blue-800);
   --btn-blue-ink: var(--n-white);
+  /* "On" state for the nav's preference switches. Deliberately not --btn-blue-*: that pair is
+     the primary button, and a toggle must never be able to impersonate one. */
+  --chip-on-bg: rgba(0, 113, 227, .12);
+  --chip-on-line: rgba(0, 113, 227, .26);
+  --chip-on-ink: var(--blue-700);
   --label-size: var(--fs-xs);
   --control-sm: 36px;
 
@@ -173,6 +178,11 @@
   --fs-4xl: 40px;
   --fs-5xl: 48px;
   --fs-6xl: 56px;
+  /* Display steps. Apple's own headline ramp runs 48 / 56 / 64 / 80 and stops there; the page
+     used to jump straight from 56px to a 118px hero, so nothing sat in the 64-92 band that
+     carries a positioning statement. */
+  --fs-7xl: 64px;
+  --fs-8xl: 80px;
 
   /* Shape */
   --radius-hairline: 2px;
@@ -316,6 +326,11 @@
     --btn-blue-bg-hover: var(--blue-900);
     --btn-blue-bg-active: var(--blue-950);
     --btn-blue-ink: #fff;
+    /* On a near-black bar the light-mode tint disappears, so the "on" switch leans on a
+       visible blue edge and a bright glyph instead. */
+    --chip-on-bg: rgba(82, 157, 252, .16);
+    --chip-on-line: rgba(82, 157, 252, .42);
+    --chip-on-ink: var(--blue-300);
     --link: var(--blue-400);
     --blue: var(--blue-500);
     --heat-1: #14402a;
@@ -386,6 +401,9 @@ html[data-theme="dark"] {
   --btn-blue-bg-hover: var(--blue-900);
   --btn-blue-bg-active: var(--blue-950);
   --btn-blue-ink: #fff;
+  --chip-on-bg: rgba(82, 157, 252, .16);
+  --chip-on-line: rgba(82, 157, 252, .42);
+  --chip-on-ink: var(--blue-300);
   --link: var(--blue-400);
   --blue: var(--blue-500);
   --heat-1: #14402a;
@@ -682,12 +700,18 @@ button { font: inherit; color: inherit; letter-spacing: inherit; }
 .nav-links a[aria-current="true"] { color: var(--ink); background: rgba(0, 0, 0, .055); }
 .nav-actions { display: flex; align-items: center; gap: 8px; }
 
-/* Roaming and visibility switches — same shell as the theme toggle, state carried by aria-pressed. */
+/* Roaming, visibility and theme switches — one shell, one state treatment.
+   Two of these used to fill solid brand blue when on while the theme toggle stayed an outline,
+   so a row of three identical circles read as three different control types. A solid blue
+   disc is also the loudest thing in the bar, which made a preference switch outrank the page's
+   real call to action. All three now share one quiet "on" state: a blue tint and a blue glyph,
+   which is legible without pretending to be a button. */
 .roam-toggle[aria-pressed="true"],
-.hide-toggle[aria-pressed="true"] {
-  background: var(--btn-blue-bg);
-  border-color: transparent;
-  color: var(--btn-blue-ink);
+.hide-toggle[aria-pressed="true"],
+.theme-toggle[aria-pressed="true"] {
+  background: var(--chip-on-bg);
+  border-color: var(--chip-on-line);
+  color: var(--chip-on-ink);
 }
 .roam-toggle svg, .hide-toggle svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .roam-toggle .roam-icon-list { display: none; }
@@ -947,6 +971,8 @@ html[data-theme="dark"] .btn-dark {
   display: inline-flex;
   align-items: center;
   gap: 10px;
+  /* Sits under the CTAs now: it is a footnote about availability, not the lede. */
+  margin-top: 32px;
   padding: 7px 16px 7px 12px;
   border-radius: var(--radius-pill);
   background: var(--glass);
@@ -974,12 +1000,15 @@ html[data-theme="dark"] .btn-dark {
 }
 
 .hero-title {
-  margin-top: 26px;
+  margin-top: 0;
   font-family: var(--font-display);
-  font-size: clamp(3rem, 8.4vw, 7.375rem);
-  line-height: 1.04;
+  /* Apple's own display ramp tops out at 80px; ours sat at 118px, which spent more than half the
+     hero on a greeting and left no room for an intermediate tier. 92px keeps the name
+     unmissable while handing vertical space back to the copy beneath it. */
+  font-size: clamp(2.75rem, 6.6vw, 5.75rem);
+  line-height: 1.06;
   font-weight: 600;
-  letter-spacing: -.035em;
+  letter-spacing: -.032em;
   color: var(--ink);
   text-wrap: balance;
 }
@@ -1016,8 +1045,11 @@ html[data-theme="dark"] .btn-dark {
 .rotator-word.is-leaving { opacity: 0; transform: translateY(-.45em); }
 
 .hero-sub {
-  margin-top: 26px;
-  max-width: 36ch;
+  margin-top: 28px;
+  /* 720px is the measured width at which this sentence settles on two even lines instead of
+     three ragged ones with a bad break before "Meteorological". A px cap, not ch: the display
+     font resolves after first paint, so a ch cap silently changes size when the font swaps. */
+  max-width: min(720px, 100%);
   font-family: var(--font-display);
   font-size: clamp(1.1875rem, 1.75vw, 1.5rem);
   line-height: 1.4;
@@ -1025,7 +1057,7 @@ html[data-theme="dark"] .btn-dark {
   color: var(--ink-soft);
   text-wrap: pretty;
 }
-.hero-ctas { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin-top: 36px; }
+.hero-ctas { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin-top: 32px; }
 
 .hero-stage {
   position: relative;
@@ -1716,9 +1748,10 @@ html[data-theme="dark"] .btn-dark {
 
 /* Load + scroll reveals */
 .hero-inner > * { --enter-y: 28px; animation: enterIn var(--duration-reveal) var(--ease-out) both; }
-.hero-inner > :nth-child(2) { animation-delay: .08s; }
-.hero-inner > :nth-child(3) { animation-delay: .18s; }
-.hero-inner > :nth-child(4) { animation-delay: .26s; }
+.hero-inner > :nth-child(1) { animation-delay: .04s; }
+.hero-inner > :nth-child(2) { animation-delay: .12s; }
+.hero-inner > :nth-child(3) { animation-delay: .2s; }
+.hero-inner > :nth-child(4) { animation-delay: .3s; }
 
 .js .reveal {
   opacity: 0;
