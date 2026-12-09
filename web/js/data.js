@@ -36,9 +36,13 @@ window.PORTFOLIO = {
   },
 
   ribbon: {
-    text: "M.Sc. Data Science at CHRIST University, Pune Lavasa · research internship at the India Meteorological Department · engineering internship at IntersectIQ.",
-    linkText: "Get in touch",
-    href: "#contact",
+    // This bar used to restate the hero subtitle word for word, so the top of the page said the
+    // same sentence twice and neither statement earned its space. It now carries the two things
+    // the hero does NOT say: the degree in progress, and the one verifiable credential on the
+    // page. Both are facts from elsewhere in this file, not a second voice.
+    text: "M.Sc. Data Science, CHRIST University (2025–2027) · AWS Academy Graduate, Cloud Foundations",
+    linkText: "See the credential",
+    href: "#credentials",
   },
 
 
