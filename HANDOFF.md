@@ -138,18 +138,6 @@ html[data-theme="dark"] { /* ... */ }
 
 `.theme-dark` is **not** the site theme. It is an opt-in per-card variant. Do not conflate them.
 
-### The tearable gate (`js/tearable.js`)
-
-A paper sheet covers the page on first visit and is torn away by dragging. Things that are easy
-to break here:
-
-- The skip button must **not** be inside an `aria-hidden="true"` ancestor. `aria-hidden` on an
-  ancestor hides every descendant, and `aria-hidden="false"` on a child cannot undo it.
-- Keyboard handling is `Escape` only. Do **not** close the gate on `Tab` — that destroys the
-  overlay the moment a keyboard user reaches for the one control it offers.
-- Under `prefers-reduced-motion: reduce` the gate must not appear at all.
-- If `init()` throws, the catch block removes the gate. A broken gate must never mean a broken site.
-
 ### 3D stage (`js/stage3d.js`, `js/stage3d-boot.js`)
 
 WebGL2 via vendored three.js. Boots lazily and sets `.has-3d` on `.hero-stage`. If WebGL is
@@ -195,7 +183,12 @@ A defect pass found and fixed these. Do not undo them:
 
 Verified: 16 combinations (2 pages × 4 widths × light/dark) show `scrollWidth === clientWidth`
 and zero JS errors. The tear interaction, scroll-lock release, `sessionStorage` suppression and
-the reduced-motion skip all work.
+the reduced-motion skip all worked as described at the time.
+
+> **Later change:** the tearable gate was removed entirely — markup, `js/tearable.js`, the
+> `--tear-*` tokens and its `sections.css` block are all gone. The page now loads straight to the
+> hero with no first-visit overlay. Items 3, 4 and 6 above are historical context only; do not
+> reintroduce them.
 
 ---
 
