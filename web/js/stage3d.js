@@ -17,9 +17,6 @@
      03  a particle field born of that same shell — the points are seeded on the sphere's own
          radius, so when the surface loses substance on scroll the object does not become a
          different thing. It comes apart into what it was always made of.
-     04  the tearable paper gate lives in tearable.js and owns its own canvas and its own layer.
-         This module never touches it. The two are separate acts of the same arrival: paper first,
-         then metal.
 
    The choreography is driven by one number — the stage's own scroll progress. The object turns,
    the field arrives inside it, the surface loses substance, the field takes the frame. That is the
