@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Demo 03 — Particle Physics</title>
+<style>
+  :root{
+    --bg:#08090d; --ink:#eef1f6; --muted:rgba(238,241,246,.52);
+    --accent:#5eead4; --violet:#a78bfa;
+    --font:"SF Pro Display",-apple-system,BlinkMacSystemFont,"Inter",sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;background:var(--bg);overflow:hidden;color:var(--ink)}
+  body{font-family:var(--font);-webkit-font-smoothing:antialiased}
+  #c{position:fixed; inset:0; display:block; width:100%; height:100%}
+
+  .vignette{position:fixed; inset:0; pointer-events:none;
+    background:radial-gradient(circle at 50% 45%, transparent 32%, rgba(8,9,13,.82) 100%)}
+
+  nav{position:fixed; inset:8px 0 auto 0; z-index:10; display:flex; align-items:center;
+    justify-content:space-between; padding:22px clamp(22px,4vw,52px)}
+  .mark{display:flex; align-items:center; gap:10px; font-size:13.5px; font-weight:580;
+    letter-spacing:-.01em}
+  .mark svg{width:19px;height:19px}
+  nav ul{display:flex; gap:28px; list-style:none; font-size:13px}
+  nav a{color:var(--muted); text-decoration:none; transition:color .3s}
+  nav a:hover{color:var(--ink)}
+
+  main{position:fixed; inset:0; z-index:5; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; text-align:center;
+    padding:0 clamp(20px,5vw,60px); pointer-events:none}
+  .badge{pointer-events:auto; display:inline-flex; align-items:center; gap:8px;
+    padding:7px 14px; margin-bottom:30px; border-radius:999px;
+    background:rgba(238,241,246,.055); box-shadow:inset 0 0 0 1px rgba(238,241,246,.1);
+    font-size:11.5px; letter-spacing:.055em; text-transform:uppercase; font-weight:560;
+    color:rgba(238,241,246,.72); backdrop-filter:blur(10px)}
+  .badge i{width:5px;height:5px;border-radius:50%;background:var(--accent);font-style:normal;
+    box-shadow:0 0 10px 2px rgba(94,234,212,.75)}
+  h1{font-size:clamp(40px,6.8vw,104px); line-height:.95; letter-spacing:-.048em; font-weight:650;
+    max-width:19ch; text-wrap:balance}
+  h1 .g{background:linear-gradient(102deg,#5eead4 0%,#7dd3fc 42%,#a78bfa 78%,#f0abfc 100%);
+    -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent}
+  p.lead{margin-top:24px; max-width:46ch; font-size:clamp(14.5px,1.2vw,17px); line-height:1.6;
+    /* The particle core is bright, so a plain --muted sits under contrast minimums exactly where
+       the field is densest. A small dark halo behind the type keeps it readable without a panel. */
+    color:rgba(238,241,246,.78);
+    text-shadow:0 1px 18px rgba(8,9,13,.95), 0 0 42px rgba(8,9,13,.9);
+    text-wrap:pretty}
+  .ctas{pointer-events:auto; display:flex; gap:11px; margin-top:34px; flex-wrap:wrap;
+    justify-content:center}
+  .btn{display:inline-flex; align-items:center; gap:8px; min-height:46px; padding:0 22px;
+    border-radius:999px; font-size:14px; font-weight:550; text-decoration:none;
+    transition:transform .3s cubic-bezier(.2,.8,.3,1), background .3s, box-shadow .3s;
+    font-family:inherit; border:0; cursor:pointer}
+  .btn-p{background:var(--ink); color:#08090d}
+  .btn-p:hover{transform:translateY(-2px); box-shadow:0 12px 34px -14px rgba(238,241,246,.5)}
+  .btn-g{background:rgba(238,241,246,.06); color:var(--ink);
+    box-shadow:inset 0 0 0 1px rgba(238,241,246,.13); backdrop-filter:blur(10px)}
+  .btn-g:hover{background:rgba(238,241,246,.11)}
+
+  .stat{position:fixed; z-index:10; bottom:26px; font-size:11px; letter-spacing:.05em;
+    color:rgba(238,241,246,.34); display:flex; gap:16px}
+  .stat.l{left:clamp(22px,4vw,52px)}
+  .stat.r{right:clamp(22px,4vw,52px)}
+  .stat b{color:rgba(238,241,246,.6); font-weight:600; font-variant-numeric:tabular-nums}
+
+  @media (max-width:760px){
+    nav ul{display:none}
+    .stat.r{display:none}
+    html,body{overflow:auto}
+    main{position:relative; min-height:100svh; padding-top:96px}
+  }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="vignette"></div>
+
+<nav>
+  <div class="mark">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+      <circle cx="12" cy="12" r="3.2"/><ellipse cx="12" cy="12" rx="10" ry="4.4"/>
+      <ellipse cx="12" cy="12" rx="10" ry="4.4" transform="rotate(60 12 12)"/>
+    </svg>
+    Demo 03 — Particle Physics
+  </div>
+  <ul><li><a href="#">Work</a></li><li><a href="#">Writing</a></li><li><a href="#">Contact</a></li></ul>
+</nav>
+
+<main>
+  <span class="badge"><i></i><span id="badgeFps">Measuring</span> · 24,000 particles</span>
+  <h1>Data that <span class="g">behaves</span> like matter.</h1>
+  <p class="lead">Twenty-four thousand points, each following the same vector field. Move your cursor and you push the whole system — no per-particle JavaScript, one shader doing all of it.</p>
+  <div class="ctas">
+    <a class="btn btn-p" href="#">Explore the work</a>
+    <a class="btn btn-g" href="#">Read the method</a>
+  </div>
+</main>
+
+<div class="stat l"><span><b>24,000</b> particles</span><span><b>1</b> draw call</span></div>
+<div class="stat r"><span><b id="fps">60</b> fps</span><span>GPU only</span></div>
+
+<script type="module">
+import * as THREE from './vendor/three/three.module.js';
+
+const canvas = document.getElementById('c');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const isPhone = innerWidth <= 760;
+
+const renderer = new THREE.WebGLRenderer({ canvas, antialias:false, alpha:true,
+  powerPreference:'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.setClearColor(0x08090d, 1);
+
+const scene  = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(52, innerWidth/innerHeight, .1, 200);
+camera.position.z = 14;
+
+// A phone gets a third of the points. The visual difference at that size is small; the
+// battery and thermal difference is not.
+const COUNT = isPhone ? 8000 : 24000;
+
+const positions = new Float32Array(COUNT * 3);
+const seeds     = new Float32Array(COUNT);
+const sizes     = new Float32Array(COUNT);
+
+// Points seeded on a shell plus a scattered core: a uniform cube reads as noise, a shell with a
+// soft inner cloud reads as a structure with a centre.
+for (let i = 0; i < COUNT; i++) {
+  const onShell = i % 10 > 2;
+  let x, y, z;
+  if (onShell) {
+    const u = Math.random() * 2 - 1;
+    const th = Math.random() * Math.PI * 2;
+    const r = Math.sqrt(1 - u * u);
+    const rad = 5.2 + Math.random() * 1.5;
+    x = Math.cos(th) * r * rad;
+    y = u * rad * .82;
+    z = Math.sin(th) * r * rad;
+  } else {
+    x = (Math.random() - .5) * 7.5;
+    y = (Math.random() - .5) * 6.2;
+    z = (Math.random() - .5) * 7.5;
+  }
+  positions[i*3] = x; positions[i*3+1] = y; positions[i*3+2] = z;
+  seeds[i] = Math.random();
+  sizes[i] = 0.6 + Math.random() * 2.2;
+}
+
+const geo = new THREE.BufferGeometry();
+geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+geo.setAttribute('aSeed',    new THREE.BufferAttribute(seeds, 1));
+geo.setAttribute('aSize',    new THREE.BufferAttribute(sizes, 1));
+
+const uniforms = {
+  uTime:   { value: 0 },
+  uMouse:  { value: new THREE.Vector3(0, 0, 0) },
+  uPress:  { value: 0 },
+  uPixel:  { value: Math.min(devicePixelRatio || 1, 2) },
+  uAqua:   { value: new THREE.Color('#5eead4') },
+  uViolet: { value: new THREE.Color('#a78bfa') },
+  uPink:   { value: new THREE.Color('#f0abfc') },
+};
+
+const material = new THREE.ShaderMaterial({
+  uniforms,
+  transparent: true,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending,
+  vertexShader: /* glsl */`
+    uniform float uTime, uPress, uPixel;
+    uniform vec3 uMouse;
+    attribute float aSeed, aSize;
+    varying float vGlow;
+    varying float vSeed;
+
+    // The vector field: a slow curl around the Y axis plus a swirl that pulls toward the
+    // pointer. Read as motion, it looks like the cloud is breathing rather than spinning.
+    vec3 flow(vec3 p, float t, float seed){
+      float s = seed * 6.2831;
+      vec3 q = p;
+      q.x += sin(p.y * .35 + t * .55 + s) * .55;
+      q.y += cos(p.z * .32 + t * .48 + s) * .55;
+      q.z += sin(p.x * .30 + t * .52 + s) * .55;
+
+      // Orbital drift so the shell slowly turns without any object rotation.
+      float a = t * .07 + seed * .3;
+      float ca = cos(a), sa = sin(a);
+      q = vec3(q.x * ca - q.z * sa, q.y, q.x * sa + q.z * ca);
+
+      // Pointer influence: push away, with a soft falloff so there is no hard sphere of effect.
+      vec3 d = q - uMouse;
+      float dist = length(d);
+      float force = smoothstep(4.2, 0.0, dist) * (1.6 + uPress * 3.4);
+      q += normalize(d + 0.0001) * force;
+
+      return q;
+    }
+
+    void main(){
+      vec3 p = flow(position, uTime, aSeed);
+
+      vec4 mv = modelViewMatrix * vec4(p, 1.0);
+      gl_Position = projectionMatrix * mv;
+
+      // Size falls off with distance, which is the whole reason the field reads as 3D.
+      gl_PointSize = aSize * uPixel * (58.0 / -mv.z);
+
+      // Brightness keys off how close the point is to the pointer, so a cursor drag lights a
+      // trail through the cloud.
+      vGlow = smoothstep(5.5, 0.0, length(p - uMouse));
+      vSeed = aSeed;
+    }
+  `,
+  fragmentShader: /* glsl */`
+    uniform vec3 uAqua, uViolet, uPink;
+    varying float vGlow;
+    varying float vSeed;
+
+    void main(){
+      // Round sprite: cut a disc out of the point square, with a soft edge.
+      vec2 uv = gl_PointCoord - 0.5;
+      float d = length(uv);
+      if (d > 0.5) discard;
+      float soft = smoothstep(0.5, 0.06, d);
+
+      // Colour by seed so the cloud has three families instead of one flat hue.
+      vec3 col = mix(uAqua, uViolet, smoothstep(0.0, 0.55, vSeed));
+      col = mix(col, uPink, smoothstep(0.72, 1.0, vSeed) * 0.75);
+
+      // Points near the pointer run hotter and whiter.
+      col = mix(col, vec3(1.0), vGlow * 0.55);
+
+      float alpha = soft * (0.22 + vGlow * 0.75) * (0.45 + vSeed * 0.55);
+      gl_FragColor = vec4(col, alpha);
+    }
+  `,
+});
+
+const points = new THREE.Points(geo, material);
+scene.add(points);
+
+// Soft light disc behind the cloud: gives the field a centre of gravity so the middle of the
+// page is not a hole.
+const halo = new THREE.Mesh(
+  new THREE.SphereGeometry(9, 32, 32),
+  new THREE.ShaderMaterial({
+    transparent: true, side: THREE.BackSide, depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    vertexShader: `varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+    fragmentShader: `
+      uniform vec3 uA, uB;
+      varying vec3 vP;
+      void main(){
+        float r = length(vP) / 9.0;
+        vec3 c = mix(uA, uB, smoothstep(0.0, 1.0, r));
+        gl_FragColor = vec4(c, 0.10 * (1.0 - r) * (1.0 - r));
+      }
+    `,
+    uniforms: { uA:{value:new THREE.Color('#1b2a4a')}, uB:{value:new THREE.Color('#0a0d14')} },
+  })
+);
+scene.add(halo);
+
+// --- pointer, in world space -------------------------------------------------
+const ndc = new THREE.Vector2(0, 0);
+const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+const ray = new THREE.Raycaster();
+const mouse3 = new THREE.Vector3(0, 0, 0);
+
+addEventListener('pointermove', (e) => {
+  ndc.x = (e.clientX / innerWidth) * 2 - 1;
+  ndc.y = -(e.clientY / innerHeight) * 2 + 1;
+}, { passive:true });
+
+let press = 0;
+addEventListener('pointerdown', () => { press = 1; });
+addEventListener('pointerup',   () => {});
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+// --- fps readout --------------------------------------------------------------
+const fpsEl = document.getElementById('fps');
+const badgeEl = document.getElementById('badgeFps');
+let frames = 0, lastFps = performance.now();
+
+const clock = new THREE.Clock();
+const target = new THREE.Vector3(0, 0, 0);
+
+function frame(){
+  const t = clock.getElapsedTime();
+  uniforms.uTime.value = t;
+
+  // Project the cursor onto the cloud's own depth plane, so the influence is where the
+  // pointer looks like it is rather than on a fixed plane behind everything.
+  ray.setFromCamera(ndc, camera);
+  if (ray.ray.intersectPlane(plane, mouse3)) {
+    target.copy(mouse3);
+  }
+  uniforms.uMouse.value.lerp(target, 0.08);
+
+  press *= 0.94;
+  uniforms.uPress.value = press;
+
+  // A slow orbit of the camera; the particles do not move as a body, which is what keeps the
+  // whole thing reading as volumetric rather than as a spinning ball of dots.
+  const a = t * 0.045;
+  camera.position.x = Math.sin(a) * 1.6;
+  camera.position.y = Math.cos(a * .8) * 0.9;
+  camera.lookAt(0, 0, 0);
+
+  halo.position.copy(uniforms.uMouse.value).multiplyScalar(0.35);
+
+  renderer.render(scene, camera);
+
+  frames++;
+  const now = performance.now();
+  if (now - lastFps > 500) {
+    const fps = Math.round(frames * 1000 / (now - lastFps));
+    // The badge and the corner readout show the same measured number. Two different fps claims
+    // on one page is the kind of detail that makes a demo feel fake.
+    if (fpsEl) fpsEl.textContent = fps;
+    if (badgeEl) badgeEl.textContent = fps + ' fps';
+    frames = 0; lastFps = now;
+  }
+  requestAnimationFrame(frame);
+}
+
+if (reduce) {
+  uniforms.uTime.value = 2.0;
+  renderer.render(scene, camera);
+} else {
+  requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
