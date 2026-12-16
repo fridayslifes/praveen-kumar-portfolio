@@ -444,8 +444,13 @@
       const use3d = () => {
         if (settled) return;
         settled = true;
-        import('./stage3d-boot.js?v=7')
-          .then(({ bootStage3D }) => bootStage3D(stageCanvas, { stage }))
+        import('./stage3d-boot.js?v=8')
+          .then(({ bootStage3D }) => bootStage3D(stageCanvas, {
+            stage,
+            // The scene knobs are content, not engine code: data.js carries them, the engine
+            // merges them over its own defaults, and a missing block changes nothing.
+            scene: (window.PORTFOLIO && window.PORTFOLIO.hero && window.PORTFOLIO.hero.stage3d) || undefined,
+          }))
           .then((instance) => {
             if (!instance) { start2d(); return; }
             stage3d = instance;

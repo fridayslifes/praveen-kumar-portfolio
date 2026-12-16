@@ -1064,7 +1064,22 @@ assert(/if \(reduce \|\| !canWebGL\) start2d\(\)/.test(appJsCode),
   'reduced motion and missing WebGL must keep the lightweight fallback without importing 3D');
 assert(!/warmIdle\(warmOrbitPreviews/.test(appJsCode),
   'orbit previews must not all download while idle; hover/focus intent warms them instead');
-console.log('✅ 6. 3D and orbit-preview downloads are deferred until needed.');
+
+// The scene itself is data-driven: hero.stage3d travels data.js -> app.js -> options.scene, where
+// the engine merges it over SCENE_DEFAULTS — so a data.js without the block renders the same
+// stage as before, and tuning the scene never means editing engine code.
+const stage3dJsSource = fs.readFileSync(path.join(ROOT, 'web/js/stage3d.js'), 'utf8');
+const dataJsSource = fs.readFileSync(path.join(ROOT, 'web/js/data.js'), 'utf8');
+assert(/"stage3d"/.test(dataJsSource),
+  'window.PORTFOLIO.hero must carry a stage3d config block');
+assert(/bootStage3D\(stageCanvas,[\s\S]{0,240}?scene:/.test(appJsCode),
+  'app.js must hand the stage3d data block to the engine');
+assert(/const SCENE_DEFAULTS = \{/.test(stage3dJsSource) && /\.\.\.\(options\.scene \|\| \{\}\)/.test(stage3dJsSource),
+  'stage3d.js must merge the caller-provided scene over its own defaults');
+assert(/countFor\(window\.innerWidth\) \* fieldDensity/.test(stage3dJsSource),
+  'fieldDensity must scale the point count');
+
+console.log('✅ 6. 3D and orbit-preview downloads are deferred until needed; the 3D scene is data-driven.');
 
 // Every raster renderer offers a WebP source while retaining the original image as the fallback.
 // Below-the-fold images are asynchronously decoded as well as lazily fetched.
