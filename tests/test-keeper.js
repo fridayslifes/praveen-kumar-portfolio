@@ -81,6 +81,26 @@ for (const name of ['--keeper-sky-a', '--keeper-sky-b', '--keeper-body', '--keep
 assert(/readPalette/.test(a) && /--keeper-body/.test(a), 'the scene must read the theme tokens live');
 console.log('✅ 6. Pearl Dawn and Moon Ink both flow through the token pipeline.');
 
+// 7. The dragon identity — so it reads dragon, never snake.
+assert(/headParts\.antlers/.test(a) && /headParts\.mane/.test(a) && /headParts\.whiskers/.test(a),
+  'the head must carry antlers, mane and whiskers');
+assert(/fins/.test(a) && /tailFan/.test(a) && /limbs/.test(a),
+  'the body must carry a dorsal ridge, small legs and a tail fan');
+assert(/headParts\.lids/.test(a) && /nextBlink/.test(a), 'the eyes must blink irregularly');
+assert(/pointermove/.test(a), 'the eyes and head must follow the cursor within limits');
+console.log('✅ 7. Antlers, mane, whiskers, ridge, legs, tail fan, blink and cursor are pinned.');
+
+// 8. The aura — glow, halo, dust, and the page-wide sky echoes.
+assert(/makeGlowTexture/.test(a) && /AdditiveBlending/.test(a), 'the body must carry a soft additive glow');
+assert(/nameHalo/.test(a) && /headHalo/.test(a), 'halos must breathe behind the name and the head');
+assert(/DUST/.test(a) && /THREE\.Points/.test(a), 'dust motes must drift through the sky');
+const cssAll = read('template/web/css/base.css') + read('template/web/css/sections.css');
+assert(/\.keeper-scene::before/.test(cssAll) && /\.keeper-scene::after/.test(cssAll),
+  'the hero needs its light shaft and vignette');
+assert(/\.contact::before/.test(cssAll) && /\.skills/.test(cssAll) && /\.stats/.test(cssAll),
+  'the sky motif must echo down the page (stats wash, skills stars, contact seam)');
+console.log('✅ 8. The aura and the page-wide sky echoes are pinned.');
+
 // 7. Import smoke: the module parses and links as ESM and exports its boot.
 //    (node treats .js as CommonJS here, so the module is imported through a
 //    temp .mjs copy; the DOM guard keeps it inert without a page.)
@@ -90,9 +110,9 @@ fs.copyFileSync(path.join(ROOT, 'template/web/js/keeper-scene.js'), tmp);
   const mod = await import(pathToFileURL(tmp).href);
   assert.strictEqual(typeof mod.bootKeeperScene, 'function', 'keeper-scene.js must export bootKeeperScene');
   fs.unlinkSync(tmp);
-  console.log('✅ 7. The module imports cleanly and exports its boot.');
+  console.log('✅ 9. The module imports cleanly and exports its boot.');
 
-  console.log('\n🎉 ALL KEEPER STEP-1 TESTS PASSED! 🎉\n');
+  console.log('\n🎉 ALL KEEPER STEP-2 TESTS PASSED! 🎉\n');
 })().catch((e) => {
   try { fs.unlinkSync(tmp); } catch {}
   console.error(e);

@@ -1272,3 +1272,35 @@ html[data-theme="dark"] .tile:not(.tile-cloud):not(.theme-dark) { --tile-bg: var
 .badge-name, .badge-date, .badge-detail-rows dd {
   overflow-wrap: anywhere;
 }
+
+/* The sky motif travels down the page -------------------------------------
+   The hero's atmosphere should not stop at the fold. A soft sky wash under the
+   statistics, a faint starfield in the dark skills band, and a glowing seam
+   where the contact band begins — quiet echoes of the keeper's sky. */
+.stats {
+  background:
+    radial-gradient(58% 130% at 50% -12%,
+      color-mix(in srgb, var(--keeper-sky-b) 30%, transparent), transparent 62%);
+}
+.skills {
+  background-image:
+    radial-gradient(1.6px 1.6px at 12% 18%, color-mix(in srgb, var(--keeper-accent) 55%, transparent), transparent 100%),
+    radial-gradient(1.4px 1.4px at 34% 62%, color-mix(in srgb, var(--keeper-accent) 40%, transparent), transparent 100%),
+    radial-gradient(1.8px 1.8px at 58% 28%, color-mix(in srgb, var(--keeper-accent) 50%, transparent), transparent 100%),
+    radial-gradient(1.3px 1.3px at 72% 74%, color-mix(in srgb, var(--keeper-accent) 38%, transparent), transparent 100%),
+    radial-gradient(1.6px 1.6px at 88% 40%, color-mix(in srgb, var(--keeper-accent) 48%, transparent), transparent 100%),
+    radial-gradient(1.2px 1.2px at 46% 88%, color-mix(in srgb, var(--keeper-accent) 32%, transparent), transparent 100%);
+}
+.contact::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent,
+    color-mix(in srgb, var(--keeper-accent) 55%, transparent), transparent);
+}
+.contact {
+  box-shadow: inset 0 40px 80px -46px color-mix(in srgb, var(--keeper-accent) 30%, transparent);
+}

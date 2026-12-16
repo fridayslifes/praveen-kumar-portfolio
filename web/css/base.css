@@ -2178,3 +2178,36 @@ html[data-theme="dark"] .hero.is-keeper .hero-title {
 .hero.is-keeper .orbit-aura,
 .hero.is-keeper .portrait,
 .hero.is-keeper .stage-credit { display: none; }
+
+/* Keeper aura — light shaft behind the scene, vignette over it. The sky feels
+   like a place, not a gradient: a soft shaft of dawn light falls across the
+   hero and the composition darkens gently at the edges. */
+.keeper-scene::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(112deg, transparent 32%, rgba(255, 255, 255, .13) 47%, transparent 62%);
+  mix-blend-mode: screen;
+}
+.keeper-scene::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(130% 95% at 50% 30%, transparent 52%, rgba(38, 44, 66, .17) 100%);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .keeper-scene::before {
+    background: linear-gradient(112deg, transparent 32%, rgba(201, 212, 240, .10) 47%, transparent 62%);
+  }
+  :root:not([data-theme="light"]) .keeper-scene::after {
+    background: radial-gradient(130% 95% at 50% 30%, transparent 48%, rgba(4, 8, 22, .42) 100%);
+  }
+}
+html[data-theme="dark"] .keeper-scene::before {
+  background: linear-gradient(112deg, transparent 32%, rgba(201, 212, 240, .10) 47%, transparent 62%);
+}
+html[data-theme="dark"] .keeper-scene::after {
+  background: radial-gradient(130% 95% at 50% 30%, transparent 48%, rgba(4, 8, 22, .42) 100%);
+}
