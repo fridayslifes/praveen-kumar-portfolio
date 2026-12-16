@@ -57,6 +57,15 @@ window.PORTFOLIO = {
       "label": "Get in touch",
       "href": "#contact"
     },
+    "stage3d": {
+      "palette": {
+        "cool": "#8fbde8",
+        "warm": "#ffd6a3",
+        "rim": "#fff7e8"
+      },
+      "amp": 0.032,
+      "fieldDensity": 1
+    },
     "orbit": [
       {
         "label": "Work",

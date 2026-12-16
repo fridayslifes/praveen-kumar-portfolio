@@ -13,10 +13,15 @@ against itself.
 Merging in either direction either leaks personal data into the public demo or overwrites real
 content with placeholder text.
 
-Design moves between the branches through tools only, run from `main`:
+Design moves between the branches through tools only. `sync-design.mjs` lives on `main` and
+copies main's design into this worktree (never `js/data.js` or `assets/badges/`), so the two
+halves run in their own checkouts:
 
 ```sh
+# on main:
 node tools/sync-design.mjs --to <path-to-this-worktree> --promote
+
+# back in this worktree:
 node tools/make-template.mjs
 bash tests/run.sh
 ```
@@ -27,7 +32,7 @@ delete the orphan here by hand and re-run the reference grep.
 ## Running it
 
 ```sh
-cd web && python3 -m http.server 8000
+cd web && python3 -m http.server 8798
 bash tests/run.sh
 ```
 

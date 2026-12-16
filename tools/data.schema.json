@@ -1,0 +1,276 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://fridayslifes.github.io/praveen-kumar-portfolio/tools/data.schema.json",
+  "title": "window.PORTFOLIO content contract",
+  "description": "The shape of web/js/data.js and template/web/js/data.js — the single content file both pages render from. Deliberately permissive: it pins the keys the renderers cannot work without and the type of every item field, and adds nothing else. additionalProperties is true everywhere on purpose: content may grow freely; the contract only names the load-bearing keys. Validated by tools/validate-data.mjs (dependency-free, supports the subset of JSON Schema this file uses: type, required, properties, items).",
+  "type": "object",
+  "required": [
+    "assetsVersion", "meta", "person", "static", "ribbon", "hero", "stats",
+    "badges", "stickers", "workNote", "sections", "process", "featured",
+    "caseStudies", "projects", "experience", "education", "skills", "tools",
+    "about", "testimonials", "references", "contact", "socials"
+  ],
+  "properties": {
+    "assetsVersion": { "type": "number" },
+    "meta": {
+      "type": "object",
+      "required": ["title", "description", "image", "url", "themeColor"],
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "image": { "type": "string" },
+        "url": { "type": "string" },
+        "themeColor": { "type": "object" }
+      }
+    },
+    "person": {
+      "type": "object",
+      "required": ["name", "initials", "role", "email", "available"],
+      "properties": {
+        "name": { "type": "string" },
+        "initials": { "type": "string" },
+        "role": { "type": "string" },
+        "location": { "type": "string" },
+        "email": { "type": "string" },
+        "photo": { "type": "string" },
+        "resume": { "type": "string" },
+        "github": { "type": "string" },
+        "available": { "type": "boolean" },
+        "availability": { "type": "string" }
+      }
+    },
+    "static": {
+      "type": "object",
+      "required": ["bio"],
+      "properties": {
+        "bio": { "type": "string" },
+        "caseStudyNote": { "type": "string" }
+      }
+    },
+    "ribbon": {
+      "type": "object",
+      "required": ["text", "href"],
+      "properties": {
+        "text": { "type": "string" },
+        "linkText": { "type": "string" },
+        "href": { "type": "string" }
+      }
+    },
+    "hero": {
+      "type": "object",
+      "required": ["greeting", "rotating", "primary", "secondary", "stage3d", "orbit"],
+      "properties": {
+        "greeting": { "type": "string" },
+        "rotating": { "type": "array", "items": { "type": "string" } },
+        "subtitle": { "type": "string" },
+        "primary": { "$ref": "#/definitions/link" },
+        "secondary": { "$ref": "#/definitions/link" },
+        "stage3d": {
+          "type": "object",
+          "required": ["palette", "amp", "fieldDensity"],
+          "properties": {
+            "palette": {
+              "type": "object",
+              "required": ["cool", "warm", "rim"],
+              "properties": {
+                "cool": { "type": "string" },
+                "warm": { "type": "string" },
+                "rim": { "type": "string" }
+              }
+            },
+            "amp": { "type": "number" },
+            "fieldDensity": { "type": "number" }
+          }
+        },
+        "orbit": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["label", "href", "icon"],
+            "properties": {
+              "label": { "type": "string" },
+              "href": { "type": "string" },
+              "icon": { "type": "string" },
+              "accent": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "stats": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["value", "label"],
+        "properties": {
+          "value": { "type": ["string", "number"] },
+          "suffix": { "type": "string" },
+          "label": { "type": "string" }
+        }
+      }
+    },
+    "badges": { "type": "array", "items": { "$ref": "#/definitions/credential" } },
+    "stickers": { "type": "array", "items": { "$ref": "#/definitions/credential" } },
+    "workNote": { "type": "string" },
+    "sections": { "type": "object" },
+    "process": {
+      "type": "object",
+      "required": ["eyebrow", "steps"],
+      "properties": {
+        "eyebrow": { "type": "string" },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["label", "title", "text"],
+            "properties": {
+              "index": { "type": "string" },
+              "label": { "type": "string" },
+              "title": { "type": "string" },
+              "text": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "featured": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "image", "primary"],
+        "properties": {
+          "id": { "type": "string" },
+          "title": { "type": "string" },
+          "subtitle": { "type": "string" },
+          "eyebrow": { "type": "string" },
+          "meta": { "type": ["string", "array"] },
+          "theme": { "type": "string" },
+          "accent": { "type": "string" },
+          "image": { "type": "string" },
+          "imageAlt": { "type": "string" },
+          "video": { "type": ["object", "string"] },
+          "primary": { "$ref": "#/definitions/link" },
+          "secondary": { "$ref": "#/definitions/link" }
+        }
+      }
+    },
+    "caseStudies": { "type": "object" },
+    "projects": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["title", "category"],
+        "properties": {
+          "title": { "type": "string" },
+          "category": { "type": "string" },
+          "year": { "type": ["string", "number"] },
+          "accent": { "type": "string" },
+          "image": { "type": "string" },
+          "description": { "type": "string" },
+          "tags": { "type": "array", "items": { "type": "string" } },
+          "link": { "type": ["object", "string"] }
+        }
+      }
+    },
+    "experience": { "type": "array", "items": { "$ref": "#/definitions/role" } },
+    "education": { "type": "array", "items": { "$ref": "#/definitions/role" } },
+    "skills": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["title", "items"],
+        "properties": {
+          "title": { "type": "string" },
+          "icon": { "type": "string" },
+          "description": { "type": "string" },
+          "items": { "type": "array" }
+        }
+      }
+    },
+    "tools": { "type": "array" },
+    "about": {
+      "type": "object",
+      "required": ["statement"],
+      "properties": {
+        "statement": { "type": "string" },
+        "caption": { "type": "string" },
+        "facts": { "type": "array" }
+      }
+    },
+    "testimonials": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["quote", "name"],
+        "properties": {
+          "quote": { "type": "string" },
+          "name": { "type": "string" },
+          "role": { "type": "string" }
+        }
+      }
+    },
+    "references": { "type": "string" },
+    "contact": {
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "subtitle": { "type": "string" }
+      }
+    },
+    "socials": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["label", "url"],
+        "properties": {
+          "label": { "type": "string" },
+          "url": { "type": "string" },
+          "icon": { "type": "string" }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "link": {
+      "type": "object",
+      "required": ["label", "href"],
+      "properties": {
+        "label": { "type": "string" },
+        "href": { "type": "string" }
+      }
+    },
+    "credential": {
+      "type": "object",
+      "required": ["id", "name", "img", "alt"],
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "issuer": { "type": "string" },
+        "img": { "type": "string" },
+        "href": { "type": "string" },
+        "alt": { "type": "string" },
+        "date": { "type": "string" },
+        "status": { "type": "string" },
+        "summary": { "type": "string" },
+        "detail": { "type": "string" },
+        "credentialId": { "type": "string" },
+        "verifyUrl": { "type": "string" },
+        "earned": { "type": "boolean" }
+      }
+    },
+    "role": {
+      "type": "object",
+      "required": ["role", "company"],
+      "properties": {
+        "role": { "type": "string" },
+        "company": { "type": "string" },
+        "location": { "type": "string" },
+        "period": { "type": "string" },
+        "accent": { "type": "string" },
+        "summary": { "type": "string" },
+        "points": { "type": "array" },
+        "tags": { "type": "array" }
+      }
+    }
+  }
+}
