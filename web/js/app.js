@@ -411,7 +411,7 @@
      that runs only once the engine has definitively declined. */
   let stage3d = null;
   let stage2d = null;
-  if (stageCanvas && stage) {
+  if (stageCanvas && stage && !document.querySelector('.keeper-scene')) {
     const start2d = () => {
       if (stage2d || stage3d || !window.ParticleField) return;
       stage2d = window.ParticleField(stageCanvas, {
