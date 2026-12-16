@@ -73,7 +73,10 @@ All suites must be green. Do not weaken tests to make them pass.
 
 ## 7. Hidden real/demo switch
 
-The live Pages site includes a hidden owner switch (revealed with `?dev`, `Shift+D`, or 5 clicks on footer copyright). On the demo it shows "View real"; on the real it shows "View demo". The Pages deploy workflow assembles both branches together.
+The live Pages site includes a hidden owner switch, wired by `web/js/dev-switch.js` on both pages.
+Reveal it with `?dev` (or `?dev=1`), `Shift+D`, or 5 clicks on the footer copyright; `?dev=0` hides
+it again and clears the stored state. On the demo it shows "View real"; on the real it shows "View
+demo". The Pages deploy workflow assembles both branches together.
 
 ## 8. Do not
 

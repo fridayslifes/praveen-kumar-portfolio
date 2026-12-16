@@ -413,7 +413,7 @@
     const nextSec = $('#specs .cs-next');
     if (nextSec) {
       if (nextProject) {
-        const nextHref = nextProject.href || `case-study.html?id=${encodeURIComponent(nextProject.id)}`;
+        const nextHref = safeUrl(nextProject.href || `case-study.html?id=${encodeURIComponent(nextProject.id)}`);
         nextSec.innerHTML = `
           <p class="eyebrow">Next project</p>
           <a class="cs-next-card" href="${esc(nextHref)}">
@@ -620,8 +620,10 @@
   /* Film dialog --------------------------------------------------------- */
   const dialog = $('#film');
   const openFilm = () => {
-    if (cs && cs.filmUrl && cs.filmUrl !== '#') {
-      window.open(cs.filmUrl, '_blank', 'noopener,noreferrer');
+    // safeUrl first: filmUrl is data, and data must never be able to hand a script URL to window.open.
+    const film = cs && cs.filmUrl && cs.filmUrl !== '#' ? safeUrl(cs.filmUrl) : '';
+    if (film && film !== '#') {
+      window.open(film, '_blank', 'noopener,noreferrer');
       return;
     }
     if (!dialog) return;
