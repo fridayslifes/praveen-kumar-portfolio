@@ -1006,6 +1006,15 @@ export function createStage3D(canvas, options = {}) {
 export async function bootStage3D(canvas, options = {}) {
   if (!canvas) return null;
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
+  /* The sculptural scene — the chrome knot, the tilted rails caged around it, the plinth and the
+     shell of points — is removed on request: the assembly read as a borrowed, lock-shaped
+     ornament instead of something of this site's own. Until the living-sky rebuild lands its
+     replacement scene, no 3D scene renders and the engine is not fetched at all; app.js takes the
+     null result to the lightweight 2D ambient field. The scene implementation above is kept as
+     the rebuild's reference (and its config contract — SCENE_DEFAULTS, options.scene — stays
+     wired through data.js). */
+  return null;
+
   try {
     const THREE = await import(THREE_URL);
     return createStage3D(canvas, { ...options, three: THREE });

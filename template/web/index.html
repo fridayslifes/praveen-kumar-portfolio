@@ -48,6 +48,7 @@
   <script src="js/credential-floats.js?v=20" defer></script>
   <script src="js/dev-switch.js?v=1" defer></script>
   <script type="module" src="js/components/stat-band.js?v=1"></script>
+  <script src="js/keeper.js?v=1" defer></script>
   <script src="js/app.js?v=30" defer></script>
 </head>
 <body>
@@ -164,7 +165,8 @@
     <!-- @noscript:end -->
 
 
-    <section class="hero" id="top" aria-labelledby="hero-title">
+    <section class="hero is-keeper" id="top" aria-labelledby="hero-title">
+      <div class="keeper-scene" aria-hidden="true"><canvas id="keeper-canvas"></canvas></div>
       <div class="hero-glow" aria-hidden="true"></div>
       <div class="container hero-inner">
         <h1 class="hero-title" id="hero-title"></h1>

@@ -411,7 +411,7 @@
      that runs only once the engine has definitively declined. */
   let stage3d = null;
   let stage2d = null;
-  if (stageCanvas && stage) {
+  if (stageCanvas && stage && !document.querySelector('.keeper-scene')) {
     const start2d = () => {
       if (stage2d || stage3d || !window.ParticleField) return;
       stage2d = window.ParticleField(stageCanvas, {
@@ -444,7 +444,7 @@
       const use3d = () => {
         if (settled) return;
         settled = true;
-        import('./stage3d-boot.js?v=8')
+        import('./stage3d-boot.js?v=9')
           .then(({ bootStage3D }) => bootStage3D(stageCanvas, {
             stage,
             // The scene knobs are content, not engine code: data.js carries them, the engine

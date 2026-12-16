@@ -1,0 +1,55 @@
+{
+  "current_state": {
+    "what_is_being_worked_on_right_now": "HERO REDESIGN TASK (new user ask). Lock-removal DONE and pushed (503d47d). NEXT: the full hero rebuild — real theme-adaptive volumetric clouds (Three.js), one original sculptural anchor, redesigned quick-jump+hover-preview presentation (no glass/clone vocabulary). Design direction written and questions answered (bg-lock=static photo; anchor=one sculptural form; orbit=keep functionality new form; clouds=theme-adaptive). The AI concept study (design/concepts/hero-study.png) got NO user pick (dismissed) — must ask: proceed with written direction or rework the concept first. Awaiting user answer before any rebuild edits.",
+    "unfinished": "Hero rebuild not started (user's standing rule: tell me before doing anything — concept/plan approval needed). PR #3 now carries phases 2-4 + lock-removal + the user's merge of skeleton (incl. main's content).",
+    "immediate_next_steps": "Ask user: (1) proceed with written hero direction or iterate the concept art; (2) any more interim removals (portrait sphere/bubbles still on page pending redesign). Then rebuild hero per approved direction. Do NOT edit until they confirm."
+  },
+  "task": {
+    "requirements": [
+      "[DONE] Repo review, Phase 0 (PR #1 merged c830cc8), Phases 2-4 (PR #3 open vs skeleton).",
+      "[PARKED] Design sync to main (user instead merged main->skeleton->this branch on GitHub 2026-12-16; see Key Results for what that brought in).",
+      "[ACTIVE] Hero redesign: real clouds (JS library, Three.js), re-render whole hero, remove the static-photo 'background lock' (confirmed), remove the lock-shaped 3D assembly (DONE 503d47d), no cloned UI from reference sites (Apple-like etc.; stretchable-cloth ref already removed and must not return), premium + 'direct eye contact hold' = ONE original sculptural anchor (confirmed), keep quick-jump+hover-preview functionality in a fully original presentation (confirmed), clouds theme-adaptive (bright daylight light mode / dusk-moonlit dark mode)."
+    ],
+    "constraints_and_corrections": [
+      "TELL THE USER BEFORE DOING ANYTHING on the design work (standing instruction) — plan/concept first, edits after approval. Interim removals explicitly requested ('i want to remove this lock') are authorized as direct asks.",
+      "Do not change files/commit/push/PR unless asked — relaxed for: Phase 0, Phases 2-4 (PR #3), and the hero task's explicitly requested changes (lock removal asked+done). Default: nothing lands without a direct ask.",
+      "Never merge to main; do not clone the reference sites' UI elements (no glass bubbles, chrome knots, frosted avatar spheres, product-card frames as borrowed vocabulary).",
+      "Stretchable-cloth reference feature: already removed — do not bring it back.",
+      "List highest-value improvements first."
+    ]
+  },
+  "workspace": {
+    "files": [
+      "/home/user/praveen-kumar-portfolio — branch arena/43eaf69b-praveen-kumar-portfolio, pushed. History: ...0407ae0 (phases 2-4) <- 3a0a5a6 (USER's merge of skeleton, which includes 0242be7 merge of main into skeleton) <- 503d47d (lock removal, rebased on top). PR #3 open vs skeleton.",
+      "template/web/js/stage3d.js — bootStage3D has `return null` stub with explanation comment (scene NOT fetched/rendered; scene code kept above as rebuild reference; SCENE_DEFAULTS + options.scene contract intact — tests still pass). Refs: stage3d.js?v=9 chain (stage3d-boot -> v=9, app -> stage3d-boot v=9).",
+      "design/concepts/hero-study.png — does NOT exist (image pick was skipped/dismissed; nothing saved).",
+      "MERGED IN from main via user's merges: demos/ (index.html + demos/vendor/three/three.core.js + three.module.js ~80k lines), reviews/audit.md, tools/sync-design.mjs (main-only tool now present here), web/.deployinn.json, web/assets/badges/{aws-academy-cloud-foundations,qoder-*}.webp x6 (REAL credential art), web/case-study.html noscript lead + footer brand-mark YN->PK (static PK vs data-driven YN drift), tests/test-e2e.js +const cssCode=baseCss alias. Data.js STAYS placeholder ('Your Name', github:'', stage3d key present).",
+      "HERO anatomy (template/web/index.html ~168-205): section.hero > .hero-glow, .hero-inner (h1#hero-title, #hero-sub, #hero-ctas, #hero-status), .hero-stage > .stage-sky (.stage-photo PHOTO bg ../assets/sky/cloudscape.jpg + .stage-sun .stage-haze .stage-grain), canvas#stage-canvas, .orbit-scene (.orbit-aura soft radial glow, ul.orbit-apps#hero-orbit 7 bubbles, .portrait#hero-portrait), .stage-hint, #orbit-preview card, #orbit-toggle pause btn, .stage-credit (Famartin credit line). motion.css view-timeline --stage-exit scroll-animates stage layers.",
+      "Hero rebuild target per approved direction: photo+credit GONE -> real volumetric clouds (Three.js, theme-adaptive day/dusk); chrome knot/rails/plinth GONE (done); ONE original matte sculptural anchor; bubbles/preview -> original presentation keeping quick-jump+hover functionality; kill clone vocabulary (glass spheres, frosted YN avatar, product-card frame); premium restraint + focal hierarchy."
+    ]
+  },
+  "actions": [
+    "Phase plan text + ask_user (4 questions) — user answered: bg-lock=static-photo, eye-contact=sculpture, orbit-fate=redesign-later, cloud-mood=theme-adaptive.",
+    "generate_image offer_options hero concept study — user selected NONE (skipped; no file saved).",
+    "User message 'i want to remove this lock' + screenshot with scribbles around the knot+rings assembly.",
+    "bash reads — observatory wiring (createObservatory 126-210, use sites 509/696/716/875/980/995, createPedestal), .orbit-aura (soft glow, keep), no tests pin observatory/rails.",
+    "edit_file template/web/js/stage3d.js (bootStage3D `return null` stub + comment) + stage3d-boot.js v=8->9 + app.js stage3d-boot ref v=8->9.",
+    "promote + gates (14 suites + checks) green; commit 8a0ecaf; push REJECTED (non-fast-forward).",
+    "git fetch — remote had user's merges: 0242be7 (main->skeleton), 3a0a5a6 (skeleton->this branch), c830cc8, ae0dd93. Investigated merge content (real badges, demos/, sync-design.mjs, PK initials, cssCode alias; data.js untouched placeholder).",
+    "git rebase origin -> 503d47d on top of 3a0a5a6; gates re-run GREEN (14 + make-template + tokens); pushed 3a0a5a6..503d47d."
+  ],
+  "external_sources": [],
+  "errors_and_dead_ends": [
+    "git push non-fast-forward: the user moved the remote branch (merges) mid-task — fetch, inspect, rebase local commit on top, re-run ALL gates, then push. Never force-push.",
+    "offer_options image pick can come back 'selected none' — treat as 'not approved, do not proceed to build'; ask what they want instead of guessing.",
+    "Earlier misc: edit_file old_text must match exactly (grep first); `cmd | tail; echo $?` lies about cmd's status; string .replace() on data.js hits wrong keys (mutate objects instead); CSS extraction needs brace-counting + comment state machine + tail/gap counts."
+  ],
+  "key_results": [
+    "LOCK REMOVED (503d47d, pushed): the chrome knot + three tilted ring-rails (observatory-rig) + plinth + shell point field no longer render; bootStage3D returns null -> app.js falls to the 2D ambient field (particles.js) over the photo sky; three.js (644KB) is NOT fetched at all. Reversible: scene code kept above the stub. Module ref chain now ?v=9. All 14 suites + make-template --check + tokens --check GREEN on the merged state.",
+    "USER MERGED main->skeleton->this branch on GitHub (0242be7, 3a0a5a6). Brought: demos/ + demos/vendor/three (~80k lines), reviews/audit.md, tools/sync-design.mjs, web/.deployinn.json, 6 real badge images (aws-academy-cloud-foundations, qoder-x5) into web/assets/badges/, case-study.html noscript lead + static PK initials (vs data-driven YN), test-e2e cssCode alias. data.js stayed placeholder. Per the repo's own README this mixes the two content worlds — FLAGGED to user, not reverted (their merge).",
+    "HERO REBUILD DIRECTION (approved via answers; concept art NOT approved): full-bleed living sky (no rounded product card), photo+credit deleted, theme-adaptive volumetric clouds (bright cumulus light mode / dusk-moonlit dark) rendered with vendored Three.js + cloud shader (raymarched fbm), ONE original matte sculptural anchor (not type-only, not portrait), quick-jump+hover-preview kept as functionality but original non-glass presentation, clone vocabulary removed (glass bubbles, chrome knot, frosted avatar sphere), premium restraint. Priorities: eye-contact-hold focal hierarchy, bespoke palette, cinematic slow motion.",
+    "STAT-BAND/LIT/TOKENS/SCHEMA from Phases 2-4 all intact after merges (gates green). PR #3 (base skeleton) carries everything.",
+    "Remaining skipped review leftovers: theme DRY (app.js vs case-study.js), github.js:92 unused `maintained`, CI on skeleton pushes, asset check web/ only.",
+    "DESIGN->MAIN SYNC: user's merges replaced the tool-based recipe in practice; tools/sync-design.mjs now also exists on this branch (came from main). Never merge branches myself."
+  ]
+}
