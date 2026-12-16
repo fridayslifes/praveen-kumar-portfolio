@@ -1,0 +1,82 @@
+{
+  "current_state": {
+    "what_is_being_worked_on_right_now": "Phases 2-4 DELIVERED as 5 commits on arena/43eaf69b-praveen-kumar-portfolio, pushed, PR #3 OPEN against skeleton (https://github.com/fridayslifes/praveen-kumar-portfolio/pull/3). All local gates green: 14 suites passed 0 failed + make-template --check + tokens.mjs --check. PR not merged — user's sentence 'create a PR and' was cut off; merge needs explicit ask (PR #1 pattern: user authorized squash-merge separately). CI 'no checks reported' when last peeked (may just need a moment; PR #1 CI was green). Parked alongside: main design sync (needs user; recipe in Key Results).",
+    "unfinished": "PR #3 awaiting user decision (merge into skeleton? follow-ups?). If merged, note squash SHA into memory. CI status on PR #3 unverified beyond 'no checks reported' at first peek.",
+    "immediate_next_steps": "Report completion to user with PR link + commit table. Await merge instruction (or follow-up work). Do NOT merge without explicit ask. If CI fails on the PR, fix forward on this branch."
+  },
+  "task": {
+    "requirements": [
+      "1. [DONE] Review repo -> 15 ranked improvements.",
+      "2. [DONE] Phase 0 fixes -> PR #1 squash-merged into skeleton (c830cc8).",
+      "3. [PARKED] Design must also update to main — never merge; manual sync recipe in Key Results.",
+      "4. [DONE-PR-OPEN] 'Now continue with phase 234 and will create a PR' — Phases 2-4 delivered on arena/43eaf69b-praveen-kumar-portfolio as 5 commits (cf1d89d review leftovers, 18ee4dd tokens, 97784ca data-driven 3D, 6bf2995 Lit+stat-band, 0407ae0 content contract), pushed, PR #3 open vs skeleton. Merge awaits explicit user ask."
+    ],
+    "constraints_and_corrections": [
+      "Do not change files, commit, or open PRs unless asked — relaxed for: Phase 0 (done), and Phases 2-4 edits/commits/push/PR (done, PR #3 open). Default remains: nothing lands without a direct ask; merging PR #3 needs an ask.",
+      "Never merge skeleton->main or this branch->main (repo rule; main sync parked — do not offer merge-to-main PRs).",
+      "Design must also update to main eventually (parked by 'skip main for now'; resume via manual recipe in Key Results).",
+      "List highest-value improvements first."
+    ]
+  },
+  "workspace": {
+    "files": [
+      "/home/user/praveen-kumar-portfolio — repo; branch arena/43eaf69b-praveen-kumar-portfolio (pushed, tracking origin); base 688d735 of skeleton. Commits: 2342812 (Phase 0, in squash c830cc8) + this phase's cf1d89d, 18ee4dd, 97784ca, 6bf2995, 0407ae0. Remote github.com/fridayslifes/praveen-kumar-portfolio; skeleton head c830cc8 after PR #1; PR #3 open (base skeleton).",
+      "design/tokens.json — NEW: source of truth for base.css theme blocks (root: 167 tokens, dark: 60 + tail note; entries {name,value,note?,gap?}).",
+      "tools/tokens.mjs — NEW: compiles /* @tokens:start|end */ regions in web/css/base.css + template twin (3 regions in document order: root, media-dark, explicit-dark; both darks render from ONE dark list). --check mode for CI. tests/test-tokens.js gates it.",
+      "web/vendor/lit/ + template/web/vendor/lit/ — NEW: Lit 3.3.3 vendored (index.js, lit-html.js, lit-element.js, reactive-element.js, css-tag.js, is-server.js); bare specifiers rewritten to relative (@lit/reactive-element->./reactive-element.js, lit-html->./lit-html.js).",
+      "web/js/components/stat-band.js + template twin — NEW: <stat-band> Lit exemplar (light DOM via createRenderRoot(){return this}, stats prop, performUpdate sync). Host <stat-band class=\"stats-grid\" id=\"stats\" role=\"list\"> in index.html (both trees), module script before app.js.",
+      "template/web/js/render.js renderStats() — rows built once ({n,display,suffix,label,delay}); Lit path (customElements.get probe + performUpdate?.()) or innerHTML fallback with same div.stat role=listitem rows.",
+      "template/web/js/stage3d.js — SCENE_DEFAULTS {palette:{cool:'#8fbde8',warm:'#ffd6a3',rim:'#fff7e8'},amp:0.032,fieldDensity:1} + knobs merge from options.scene; fieldDensity scales COUNT. app.js passes scene: window.PORTFOLIO.hero.stage3d. stage3d-boot.js -> stage3d.js?v=8, app.js -> stage3d-boot.js?v=8 (manual — JS-internal refs promote can't bump).",
+      "tools/make-template.mjs — hero.stage3d added to manifest (palette/amp/fieldDensity).",
+      "tools/data.schema.json + tools/validate-data.mjs + tests/test-schema.js + docs/content-contract.md — NEW: permissive JSON Schema contract for window.PORTFOLIO (24 required top-level keys; subset evaluator: type/required/properties/items/$ref; vm-loads data.js; negative-tested).",
+      "docs/figma-tokens.md + docs/lit-migration.md — NEW pipeline docs.",
+      "tests/test-lit.js — NEW contract suite (vendor parity, no bare imports, light DOM, fallback path, script order, count-up). tests/test-tokens.js NEW. tests/test-e2e.js Suite 6 extended (stage3d data-driven asserts). tests/test-filter.js: join('|') + test 6B multi-word tag.",
+      "README.md — port 8798 + sync-design two-checkout note; docs/superpowers/plans/2026-11-02-...md — status banner added."
+    ]
+  },
+  "actions": [
+    "bash sed/grep — test-filter.js 470-680 read (sections 4-7 structure).",
+    "edit_file tests/test-filter.js x3 — expectedTags join('|'), custom-project tag 'Design Tokens', test 6B multi-word tag filter asserts (one edit retried with real quotes).",
+    "bash — promote + run.sh mid-order hiccup (standalone test-filter failed pre-promote, then 11 passed); node tests/test-filter.js green; commit cf1d89d.",
+    "bash node -e extractor x3 — base.css block parse (brace-counting fix, comment state machine fix, tail+gapCount) -> /tmp/extract.json + extract2.json; dark twins agree on names+values; note conflicts exactly --chip-on-bg/--chip-wall-opacity.",
+    "bash node -e builder — design/tokens.json (sections {tokens,tail?}, gap int, notes relative); round-trip exact for root; dark decls match both twins.",
+    "write_file tools/tokens.mjs (x2 — second adds section shape + tail) + insert markers script (closing-brace indent fix) -> pure-additive diff: 13 insertions/file (6 markers + 3 comment normalizations).",
+    "write_file tests/test-tokens.js (rewritten to house plain-assert style) + docs/figma-tokens.md; edit required-token list (drop --surface-2 — no dark override exists); promote + run.sh 12 green; commit 18ee4dd.",
+    "bash reads — make-template data manifest (hero shape), stage3d.js createStage3D/bootStage3D/U-block/countFor, app.js use3d(), bumpVersions (HTML refs only!), test-e2e Suite 6 (1057-1063), test-badges.js:138 order (6-path indexOf, new scripts safe).",
+    "edit_file tools/make-template.mjs (hero.stage3d) + template/web/js/stage3d.js (SCENE_DEFAULTS+num+knobs merge+U block+COUNT scale) + template/web/js/app.js (scene hand-off + v=8) + template/web/js/stage3d-boot.js (v=8) + tests/test-e2e.js Suite 6 asserts (regex widened for comment gap).",
+    "bash — make-template + promote + run.sh (e2e failed once on tight regex, fixed); 12 green + checks green; commit 97784ca.",
+    "bash npm pack lit lit-html lit-element @lit/reactive-element in /tmp/lit-vendor (lit@3.3.3, lit-html@3.3.3, lit-element@4.2.2, @lit/reactive-element@2.1.2; tarball for @lit/reactive-element is lit-reactive-element-*.tgz). Entrypoints inspected: lit-html.js self-contained; reactive-element.js imports ./css-tag.js; lit-element.js imports @lit/reactive-element + lit-html (minified double-quote specifiers).",
+    "bash — assembled web/vendor/lit + template copy (6 files, rewrites verified: only ./ specifiers remain); index.js hand-written relative re-export.",
+    "write_file template/web/js/components/stat-band.js + edit renderStats (rows + two paths) + template/web/index.html (stat-band host + module script before app.js).",
+    "write_file tests/test-lit.js (stray placeholder line removed) + docs/lit-migration.md; lit test false positive (doc-comment matched import regex + '../x' not './x') fixed via startsWith('.'); 13 green; commit 6bf2995.",
+    "bash — PORTFOLIO keys enumerated via vm (24 top-level keys listed in Key Results); README 8000->8798, sync-design note, plan-doc banner.",
+    "write_file tools/data.schema.json + tools/validate-data.mjs + tests/test-schema.js + docs/content-contract.md; schema test 4 fixed (string replace hit caseStudies — switched to object mutation + JSON.stringify); 14 green; commit 0407ae0.",
+    "bash — final gates (14 suites + make-template --check + tokens --check) green; git push -u origin; gh pr create --base skeleton -> PR #3; gh pr checks 3 -> 'no checks reported' (first peek)."
+  ],
+  "external_sources": [],
+  "errors_and_dead_ends": [
+    "edit_file old_text must match EXACTLY — escaped \\\" in my old_text didn't exist in file (real quotes); also stage3d.js comment wording differed from memory ('visible as battery, not as beauty'). Always bash-grep the exact line first.",
+    "bash `cmd | tail; echo $?` reports tail's status, NOT cmd's — a failing node test looked green. Chain with && on the real command or check output text.",
+    "CSS block extraction: brace-count chars (not '\\n  }' string — nested blocks); comment accumulation needs an inComment state machine; trailing block comments (tails) and multi-blank gaps (gap COUNT not bool) must be captured or regeneration silently drops them.",
+    "Marker insertion must keep the closing-brace's own indent OUTSIDE the region or compile corrupts the close.",
+    "tools/tokens.mjs import-regex escape: /[*/]/g -> '\\$&' works for marker strings.",
+    "test-e2e regex for app.js hand-off broke on a comment between {stage, scene: — use [\\s\\S]{0,240}? gaps in source-shape regexes.",
+    "tests/test-lit.js import-scan regex matched a doc comment mentioning an import path — accept any dotted specifier (startsWith('.')) as relative; comments can false-positive but bare specifiers still get caught.",
+    "tests/test-schema.js negative case via string .replace() hit the wrong occurrence (caseStudies holds a 'category' key the permissive schema doesn't walk) — mutate the parsed object + JSON.stringify instead.",
+    "node:test style works under run.sh (exit-code based) but house style is plain assert scripts + '🎉 ALL ... PASSED' endings — match it.",
+    "npm pack @lit/reactive-element produces lit-reactive-element-*.tgz (scope stripped) — glob carefully in loops.",
+    "My test-tokens.js initially required --surface-2 in dark list — it has NO dark override (test-theme's pin list is mixed root+dark). Check extract reality before pinning.",
+    "promote-design.mjs stderr 'fatal: path ... not in HEAD' remains harmless for new files. Its 'cache-busting raised for' list is verbose but git diff showed only base.css?v=65->66 — trust git diff over the message."
+  ],
+  "key_results": [
+    "PHASES 2-4 COMPLETE — 5 commits on arena/43eaf69b-praveen-kumar-portfolio (pushed): cf1d89d (renderFeatured authored-href + multi-word tags '|'), 18ee4dd (tokens pipeline), 97784ca (data-driven 3D), 6bf2995 (Lit vendor + stat-band), 0407ae0 (content contract + doc fixes). PR #3 open vs skeleton: https://github.com/fridayslifes/praveen-kumar-portfolio/pull/3. Final gates: '14 passed, 0 failed', 'template is up to date (11 files)', 'token regions up to date (167 root + 60 dark tokens, 2 files)'. Suites now 14: +tokens, +lit.",
+    "TOKENS: design/tokens.json root=167 tokens dark=60; 3 /* @tokens:start|end */ regions in base.css (both trees byte-identical); both dark blocks generated from ONE dark list; web/index.html base.css ?v=66. Normalization accepted: --chip-on-bg and --chip-wall-opacity comments + the media-dark tail comment now render in both dark blocks (declarations unchanged).",
+    "3D KNOBS: hero.stage3d = { palette:{cool:'#8fbde8',warm:'#ffd6a3',rim:'#fff7e8'}, amp:0.032, fieldDensity:1 } in make-template manifest -> data.js -> app.js `scene:` -> SCENE_DEFAULTS merge in stage3d.js (amp clamped 0-0.2, fieldDensity 0.25-2, scales COUNT). Ref chain at ?v=8 inside JS files (manual bumps: stage3d-boot->stage3d.js?v=8, app->stage3d-boot.js?v=8).",
+    "LIT: vendored lit@3.3.3 set = index.js (hand-written relative re-export) + lit-html.js + is-server.js (lit-html pkg), reactive-element.js + css-tag.js (@lit/reactive-element pkg), lit-element.js (rewritten specifiers). stat-band: light DOM, static properties {stats:{attribute:false}}, render() rows -> div.stat role=listitem with span.count data-to. renderStats rows = {n: Number(value)||0, display: n.toLocaleString(), suffix, label, delay: i*0.08} — shared by both paths; fallback markup div-based (host is <stat-band role=list>).",
+    "SCHEMA: 24 required top-level keys: assetsVersion, meta, person, static, ribbon, hero, stats, badges, stickers, workNote, sections, process, featured, caseStudies, projects, experience, education, skills, tools, about, testimonials, references, contact, socials. Item-required sets in tools/data.schema.json (permissive, additionalProperties true). validator supports type/required/properties/items/$ref only; CLI accepts file args (tests use tmp files).",
+    "WEB ?v= table after phase (from git diff of web/index.html): base.css 66 / sections.css 103 / motion.css 3 / data.js 32 / particles.js 3 / render.js 27 / github.js 2 / badges.js 5 / credential-floats.js 22 / dev-switch.js 1 / stat-band.js 1 / app.js 33 (exact numbers: verify via grep before reusing).",
+    "DESIGN->MAIN SYNC (parked, recipe preserved): main-only sync-design.mjs is ONE-WAY main->skeleton into --to <worktree>/template/web, never js/data.js or assets/badges/*, --promote runs promote in target. Reverse (skeleton work -> main) is manual on main checkout: hand-apply diffs (main's make-template/static-copy blobs DIVERGED), then make-template, promote-design, tests/run.sh, commit on main. Until done, next main->skeleton sync REVERTS skeleton-side work. Never merge branches (scrub commit 688d735 deleted real badge art + replaced real data.js).",
+    "TOOL MECHANICS: promote-design copies template/web->web except js/data.js + assets/badges/, refills page regions, bumpVersions scans HTML ?v= refs only (JS-internal refs like stage3d-boot.js's './stage3d.js?v=N' must be bumped by hand). make-template writes 11 generated files from its manifest (the content source). run.sh runs each tests/test-*.js trusting exit codes.",
+    "Remaining skipped review leftovers: theme DRY (app.js vs case-study.js — test entanglement), web/js/github.js:92 unused `maintained`, CI on skeleton pushes, asset check web/ only."
+  ]
+}

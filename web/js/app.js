@@ -444,7 +444,7 @@
       const use3d = () => {
         if (settled) return;
         settled = true;
-        import('./stage3d-boot.js?v=8')
+        import('./stage3d-boot.js?v=9')
           .then(({ bootStage3D }) => bootStage3D(stageCanvas, {
             stage,
             // The scene knobs are content, not engine code: data.js carries them, the engine
