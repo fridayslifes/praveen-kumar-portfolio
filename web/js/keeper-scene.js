@@ -32,6 +32,7 @@
    ============================================================================ */
 
 const THREE_URL = new URL('../vendor/three/three.module.js', import.meta.url).href;
+const GSAP_URL = new URL('../vendor/gsap/gsap-core.js', import.meta.url).href;
 
 const REDUCED = typeof matchMedia === 'function'
   && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -281,6 +282,39 @@ export async function bootKeeperScene(canvas) {
   const rim = new THREE.DirectionalLight(0xffffff, 0.62); // the soft rim light
   rim.position.set(0.2, 0.6, -1.5);
   scene.add(ambient, key, fill, rim);
+
+  /* ---- the directed camera ----------------------------------------------
+     Shots are directed with GSAP — the vendored animation library, its first
+     real job in this scene. Hard cuts between angles inside a flurry, animated
+     zoom-ins within each cut (the Sakuga U.T.), and a reset to wide before the
+     finishing beat. The shot list lives in docs/shot-direction.md. */
+  const BASE_Z = (1 / 2) / Math.tan((19 * Math.PI) / 180);
+  const camState = { x: 0, y: 0, z: BASE_Z, fov: 38, roll: 0, tx: 0, ty: 0 };
+  let gsap = null;
+  try { ({ gsap } = await import(GSAP_URL)); } catch (e) { gsap = null; }
+  let camTween = null;
+  const camTimers = [];
+  function clearShot() {
+    if (camTween && camTween.kill) camTween.kill();
+    camTween = null;
+    while (camTimers.length) {
+      const c = camTimers.pop();
+      if (c && c.kill) c.kill();
+    }
+  }
+  function cutTo(shot) { // the hard cut
+    if (!gsap) { Object.assign(camState, shot); return; }
+    gsap.set(camState, shot);
+  }
+  function moveShot(to) { // the animated zoom-in inside a shot
+    if (!gsap) { Object.assign(camState, to); return; }
+    if (camTween && camTween.kill) camTween.kill();
+    camTween = gsap.to(camState, to);
+  }
+  function later(delay, fn) {
+    if (!gsap) return;
+    camTimers.push(gsap.delayedCall(delay, fn));
+  }
 
   // -- the body: one lean tube, thin outline underneath, belly and shade ----
   const SEG = 140, RAD = 12;
@@ -981,14 +1015,15 @@ export async function bootKeeperScene(canvas) {
     }
     dustGeo.attributes.position.needsUpdate = true;
 
-    // Camera: gentle parallax; the animated zoom-in of a flurry (the Sakuga
-    // U.T. — the camera pushes in while the figure keeps moving); its shake.
+    // Camera: the directed shot (GSAP) plus gentle parallax and its shake.
     const shakeAmp = shake * shake * 0.012;
-    const baseZ = (1 / 2) / Math.tan((19 * Math.PI) / 180);
-    camera.position.x += ((pointer.has ? pointer.x * 0.075 : 0) + (Math.random() * 2 - 1) * shakeAmp - camera.position.x) * 0.08;
-    camera.position.y += ((pointer.has ? pointer.y * 0.05 : 0) + (Math.random() * 2 - 1) * shakeAmp - camera.position.y) * 0.08;
-    camera.position.z += (baseZ - camPush * 0.24 - camera.position.z) * 0.05;
-    camera.lookAt(0, 0, 0);
+    camera.position.x += (camState.x + (pointer.has ? pointer.x * 0.05 : 0) + (Math.random() * 2 - 1) * shakeAmp - camera.position.x) * 0.09;
+    camera.position.y += (camState.y + (pointer.has ? pointer.y * 0.035 : 0) + (Math.random() * 2 - 1) * shakeAmp - camera.position.y) * 0.09;
+    camera.position.z += (camState.z - camera.position.z) * 0.09;
+    camera.fov += (camState.fov - camera.fov) * 0.1;
+    camera.updateProjectionMatrix();
+    camera.lookAt(camState.tx, camState.ty, 0);
+    camera.rotateZ(camState.roll);
   }
 
   // -- loop, pause and lifecycle ------------------------------------------
@@ -997,7 +1032,6 @@ export async function bootKeeperScene(canvas) {
   const S = { phase: 'calm', t: 0, next: 15 };
   let dustKick = 1;
   let shake = 0;
-  let camPush = 0;
   if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('burst')) S.next = 1.2;
   if (typeof window !== 'undefined') window.__keeperBurst = () => { S.next = 0; };
 
@@ -1006,24 +1040,52 @@ export async function bootKeeperScene(canvas) {
     switch (S.phase) {
       case 'calm':
         MO.speedT = 1; MO.ampT = 1; MO.smearT = 0; MO.trailT = 0.25; MO.linesT = 0;
-        if (t > S.next) { S.phase = 'windup'; S.t = 0; }
+        if (t > S.next) {
+          S.phase = 'windup'; S.t = 0;
+          clearShot();
+          moveShot({ z: BASE_Z - 0.10, duration: 0.6, ease: 'power2.in' }); // shot 2: the Look
+        }
         break;
       case 'windup': // anticipation — the breath before the burst
         MO.ampT = 0.72; MO.speedT = 0.72; MO.trailT = 0.4;
         if (Math.random() < dt * 5) spawnBolt(t);
-        if (S.t > 0.6) { S.phase = 'flurry'; S.t = 0; }
+        if (S.t > 0.6) {
+          S.phase = 'flurry'; S.t = 0;
+          clearShot();
+          // shot 3: low-angle pass — cut low, look up, the body sweeps overhead.
+          cutTo({ x: 0, y: -0.30, z: BASE_Z - 0.18, fov: 42, roll: 0.07, tx: -0.1, ty: 0.12 });
+          moveShot({ y: -0.22, z: BASE_Z - 0.26, duration: 0.8, ease: 'none' });
+          // shot 4: tracking shot — hard cut, lateral track with the body.
+          later(0.8, () => {
+            cutTo({ x: -0.26, y: 0.05, z: BASE_Z - 0.12, fov: 38, roll: -0.05, tx: 0.16, ty: 0 });
+            moveShot({ x: 0.22, duration: 0.75, ease: 'none' });
+          });
+          // shot 5: head close — hard cut, push in on the face, narrow FOV.
+          later(1.55, () => {
+            cutTo({ x: 0.08, y: -0.02, z: BASE_Z - 0.42, fov: 30, roll: 0.02, tx: -0.22, ty: 0.16 });
+            moveShot({ z: BASE_Z - 0.52, duration: 0.75, ease: 'none' });
+          });
+        }
         break;
       case 'flurry': // rapid flurries — smears, speed lines, aura bolts
         MO.speedT = 2.15; MO.ampT = 1.9; MO.smearT = 1; MO.trailT = 1; MO.linesT = 1;
         if (Math.random() < dt * 14) spawnBolt(t);
         shake = Math.max(shake, 0.5);
-        camPush = 1;
-        if (S.t > 2.3) { S.phase = 'impact'; S.t = 0; triggerImpact(); }
+        if (S.t > 2.3) {
+          S.phase = 'impact'; S.t = 0; triggerImpact();
+          clearShot();
+          cutTo({ x: 0, y: 0.02, z: BASE_Z + 0.14, fov: 41, roll: 0, tx: 0, ty: 0 }); // shot 6: the beat, wide
+        }
         break;
       case 'impact': // the impact frame — a split second of pure beat
         MO.speedT = 1.7; MO.ampT = 1.5; MO.smearT = 0.6; MO.trailT = 0.85; MO.linesT = 0.65;
         shake = 1;
-        if (S.t > 0.14) { S.phase = 'settle'; S.t = 0; }
+        if (S.t > 0.14) {
+          S.phase = 'settle'; S.t = 0;
+          clearShot();
+          // shot 7: come home — ease back to the establishing shot.
+          moveShot({ x: 0, y: 0, z: BASE_Z, fov: 38, roll: 0, tx: 0, ty: 0, duration: 1.5, ease: 'power2.out' });
+        }
         break;
       case 'settle': { // follow-through — ease back to the long hold
         const k = smoothstep(0, 1.5, S.t);
@@ -1039,7 +1101,6 @@ export async function bootKeeperScene(canvas) {
     }
     tW += dt * MO.speed * 0.75;
     shake = Math.max(0, shake - dt * 3.2);
-    camPush = Math.max(0, camPush - dt * 0.55);
     dustKick += (1 - dustKick) * Math.min(1, dt * 2.4);
   }
 

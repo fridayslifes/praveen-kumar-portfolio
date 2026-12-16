@@ -108,7 +108,18 @@ assert(/spawnBolt/.test(a), 'aura bolts must pulse on their own timing cycle');
 assert(/shockRing/.test(a) && /triggerImpact/.test(a) && /flash/.test(a),
   'the impact frame needs its shock ring and flash');
 assert(/tW \+= dt \* MO\.speed/.test(a), 'the flurry must speed the wave clock itself');
-assert(/camPush/.test(a) && /shake/.test(a), 'the camera must push in and shake with the flurry');
+
+// 7c. The direction — the camera is directed like a sequence, with GSAP.
+assert(/GSAP_URL/.test(a) && /gsap\.to/.test(a) && /gsap\.delayedCall/.test(a),
+  'the camera must be directed with GSAP — the vendored animation library');
+assert(/cutTo/.test(a) && /camState/.test(a) && /roll/.test(a),
+  'hard cuts between directed angles must drive the flurry');
+assert(/low-angle pass/.test(a) && /tracking shot/.test(a) && /head close/.test(a),
+  'the flurry must cut through the low-angle, tracking and head-close shots');
+assert(/shake/.test(a), 'the camera must shake with the flurry');
+assert(fs.existsSync(path.join(ROOT, 'docs/shot-direction.md')),
+  "the director's shot list must exist");
+console.log('✅ 7c. The direction — shot list, hard cuts, GSAP choreography — is pinned.');
 console.log('✅ 7b. The sakuga layer — flurries, smears, speed lines, bolts, impact frames — is pinned.');
 console.log('✅ 7. Antlers, mane, whiskers, ridge, legs, tail fan, blink and cursor are pinned.');
 
