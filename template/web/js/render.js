@@ -286,8 +286,12 @@
         : t.image
         ? picture(t.image, `alt="${esc(t.imageAlt || `${t.title} screenshot`)}" width="1400" height="875" loading="lazy" decoding="async"`, [700, 1400], '(max-width: 734px) calc(100vw - 40px), 1200px')
         : `<div class="mock-body" aria-hidden="true"><span></span><span></span><span></span><span></span><small class="mock-label">Screenshot goes here</small></div><span class="sr-only">Placeholder screenshot for ${esc(t.title)}</span>`;
-      const isCaseStudy = t.primary && (t.primary.label.toLowerCase().includes('case study') || (t.primary.href && t.primary.href.includes('case-study.html')));
-      const primaryHref = isCaseStudy ? `case-study.html?id=${encodeURIComponent(t.id || 'project-one')}` : (t.primary ? t.primary.href : `case-study.html?id=${encodeURIComponent(t.id || 'project-one')}`);
+      /* An authored primary.href always wins. The renderer only synthesizes the case-study link
+         when data left it empty or '#' -- silently rewriting a real href (a tile whose case study
+         lives at another id, or one without an id) used to redirect readers to the wrong page. */
+      const primaryHref = (t.primary && t.primary.href && t.primary.href !== '#')
+        ? t.primary.href
+        : `case-study.html?id=${encodeURIComponent(t.id || 'project-one')}`;
       const ctas = [
         t.primary && `<a class="btn btn-blue btn-sm" ${linkAttrs(primaryHref)}>${esc(t.primary.label)}<span class="sr-only">: ${esc(t.title)}</span></a>`,
         t.secondary && `<a class="btn btn-ghost-blue btn-sm" ${linkAttrs(t.secondary.href)}>${esc(t.secondary.label)}<span class="sr-only">: ${esc(t.title)}</span></a>`,
@@ -341,7 +345,7 @@
       const media = p.image
         ? picture(p.image, 'alt="" width="1400" height="875" loading="lazy" decoding="async"', [700, 1400], '(max-width: 734px) 82vw, 380px')
         : `<span class="card-initial" aria-hidden="true">${esc((p.title || '?').trim().charAt(0))}</span>`;
-      return `<li class="card-item rail-item reveal" data-category="${esc(p.category || '')}" data-tags="${esc((p.tags || []).join(' '))}" style="--delay:${Math.min(i, 3) * 0.08}s"><article class="card">
+      return `<li class="card-item rail-item reveal" data-category="${esc(p.category || '')}" data-tags="${esc((p.tags || []).join('|'))}" style="--delay:${Math.min(i, 3) * 0.08}s"><article class="card">
         <div class="card-media" style="--accent:${accent(p.accent)}"><div class="card-parallax">${media}</div></div>
         <div class="card-body">
           <p class="card-eyebrow">${esc([p.category, p.year].filter(Boolean).join(' · '))}</p>

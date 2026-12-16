@@ -921,7 +921,9 @@
 
         cards.forEach((card) => {
           const cat = (card.dataset.category || '').trim();
-          const tags = (card.dataset.tags || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
+          // '|' separator: tags may contain spaces ("Machine Learning"), which a whitespace split
+          // would tear into two unmatchable tokens.
+          const tags = (card.dataset.tags || '').trim().toLowerCase().split('|').map((t) => t.trim()).filter(Boolean);
           const matchesCategory = cat.toLowerCase() === filterVal.toLowerCase();
           const matchesTag = tags.includes(filterVal.toLowerCase());
           const isMatch = isAll || matchesCategory || matchesTag;
