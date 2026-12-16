@@ -230,10 +230,21 @@
   function renderStats() {
     const list = D.stats || [];
     if (!list.length) { $('.stats').hidden = true; return; }
-    $('#stats').innerHTML = list.map((s, i) => {
+    /* One row shape feeds both render paths below: the <stat-band> Lit element (light DOM, update
+       forced synchronous so app.js's count-up sees .count[data-to] right away) and the plain
+       innerHTML fallback for when the element never defined. The rows carry raw text — the Lit
+       template escapes on its own, the fallback goes through esc(). */
+    const rows = list.map((s, i) => {
       const n = Number(s.value) || 0;
-      return `<li class="stat reveal" style="--delay:${i * 0.08}s"><span class="stat-value"><span class="count" data-to="${n}">${n.toLocaleString()}</span><span class="stat-suffix">${esc(s.suffix)}</span></span><span class="stat-label">${esc(s.label)}</span></li>`;
-    }).join('');
+      return { n, display: n.toLocaleString(), suffix: s.suffix || '', label: s.label || '', delay: i * 0.08 };
+    });
+    const host = $('#stats');
+    if (host && window.customElements && window.customElements.get('stat-band')) {
+      host.stats = rows;
+      host.performUpdate?.(); // synchronous: the count-up starts in the same tick
+      return;
+    }
+    host.innerHTML = rows.map((r) => `<div class="stat reveal" style="--delay:${r.delay}s"><span class="stat-value"><span class="count" data-to="${r.n}">${r.display}</span><span class="stat-suffix">${esc(r.suffix)}</span></span><span class="stat-label">${esc(r.label)}</span></div>`).join('');
   }
 
   function renderProcess() {

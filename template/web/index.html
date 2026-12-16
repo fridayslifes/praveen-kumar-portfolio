@@ -47,6 +47,7 @@
   <script src="js/badges.js?v=4" defer></script>
   <script src="js/credential-floats.js?v=20" defer></script>
   <script src="js/dev-switch.js?v=1" defer></script>
+  <script type="module" src="js/components/stat-band.js?v=1"></script>
   <script src="js/app.js?v=30" defer></script>
 </head>
 <body>
@@ -206,7 +207,7 @@
 
     <section class="stats" aria-label="Highlights">
       <div class="container">
-        <ul class="stats-grid" id="stats"></ul>
+        <stat-band class="stats-grid" id="stats" role="list"></stat-band>
       </div>
     </section>
 

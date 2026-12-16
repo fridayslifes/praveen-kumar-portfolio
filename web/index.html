@@ -42,11 +42,12 @@
   </script>
   <script src="js/data.js?v=32" defer></script>
   <script src="js/particles.js?v=3" defer></script>
-  <script src="js/render.js?v=27" defer></script>
+  <script src="js/render.js?v=28" defer></script>
   <script src="js/github.js?v=2" defer></script>
   <script src="js/badges.js?v=5" defer></script>
   <script src="js/credential-floats.js?v=22" defer></script>
   <script src="js/dev-switch.js?v=1" defer></script>
+  <script type="module" src="js/components/stat-band.js?v=1"></script>
   <script src="js/app.js?v=34" defer></script>
 </head>
 <body>
@@ -206,7 +207,7 @@
 
     <section class="stats" aria-label="Highlights">
       <div class="container">
-        <ul class="stats-grid" id="stats"></ul>
+        <stat-band class="stats-grid" id="stats" role="list"></stat-band>
       </div>
     </section>
 
