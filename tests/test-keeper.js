@@ -93,6 +93,11 @@ assert(/MeshToonMaterial/.test(a) && /gradientMap/.test(a), 'the shading must be
 assert(/outlineMat/.test(a) && /BackSide/.test(a), 'the body needs its thin clean outline');
 assert(/paintBelly/.test(a) && /vertexColors/.test(a), 'the contrasting underbelly must paint through vertex colours');
 assert(/Fox-like ears/.test(a), 'the head needs its fox-like ears');
+assert(/pulsePos/.test(a), 'a slow pulse of life must travel down the spine');
+assert(/headParts\.pupils/.test(a), 'the pupils must track the guest');
+assert(/doubleBlink/.test(a) && /glance/.test(a), 'idle glances and double-blinks keep it alive');
+assert(/makePuffTexture/.test(a) && /z: 0\.38/.test(a), 'cloud layers must sit at depths the body weaves through');
+assert(/camera\.position\.x \+=/.test(a), 'the camera must parallax gently with the guest');
 console.log('✅ 7. Antlers, mane, whiskers, ridge, legs, tail fan, blink and cursor are pinned.');
 
 // 8. The aura — glow, halo, dust, and the page-wide sky echoes.

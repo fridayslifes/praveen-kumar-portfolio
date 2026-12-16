@@ -2144,7 +2144,10 @@ html:not(.js) .contact {
   position: absolute;
   inset: 0;
   z-index: 0;
-  background: linear-gradient(180deg, var(--keeper-sky-a) 0%, var(--keeper-sky-b) 100%);
+  background:
+    radial-gradient(circle at 72% 16%,
+      color-mix(in srgb, var(--keeper-cloud-glow) 60%, transparent) 0%, transparent 24%),
+    linear-gradient(180deg, var(--keeper-sky-a) 0%, var(--keeper-sky-b) 100%);
 }
 #keeper-canvas { display: block; width: 100%; height: 100%; pointer-events: none; }
 

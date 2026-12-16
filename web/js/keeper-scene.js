@@ -10,14 +10,19 @@
    skulls, never a reptile; a soft mane of flowing hair down the crown, cheeks,
    chin and spine; small elegant antlers with one tine; very long tendril
    whiskers; fox-like ears; a contrasting underbelly; a fur tuft at the tail;
-   a long lean body. Bold simple shapes, cel-flat shading in three tones, a
+   a long lean body. Bold simple shapes, cel shading in three strong tones, a
    thin clean outline, a soft rim light.
 
-   The movement: a slow wave travels head to tail and grows toward the tail;
-   every rise is preceded by a small dip; a second, incommensurate sway keeps
-   the motion organic. The head leads; the mane, whiskers and ridge trail
-   after it with a delay. The eyes follow the cursor first, then the head
-   turns gently, within limits. Irregular blinking.
+   DEPTH: the curve weaves in z — the head drifts near, the loop coils, the
+   tail dives away — and cloud layers sit at different depths, so the body
+   passes behind some clouds and in front of others. The camera parallaxes
+   gently with the cursor. That is what makes it read as a place in 3D.
+
+   ALIVE: the wave travels head to tail and grows toward the tail with its
+   small preceding dip; a slow pulse of extra life travels down the body every
+   so often; the ribcage breathes; the eyes track the cursor before the head
+   turns; idle glances look around on their own; ears flick; the lids blink
+   irregularly, sometimes twice.
 
    Loaded as an ES module after the text. three.js is vendored (no CDN, no
    build step). The canvas is pointer-transparent so the name and quick-jumps
@@ -41,6 +46,8 @@ function readPalette() {
     shade: val('--keeper-body-shade', '#e2d4c2'),
     accent: val('--keeper-accent', '#c6a15b'),
     eye: val('--keeper-eye', '#b4762f'),
+    cloud: val('--keeper-cloud', '#fbf1e4'),
+    cloudGlow: val('--keeper-cloud-glow', '#f0d3ac'),
     skyA: val('--keeper-sky-a', '#f6e7dc'),
     skyB: val('--keeper-sky-b', '#bfd3e6'),
   };
@@ -53,22 +60,24 @@ const smoothstep = (a, b, x) => {
 
 /* ---- composition -------------------------------------------------------
    Head lead-in from the upper left, one ellipse loop around the name, then a
-   wide S across the bottom with the tail leaving the frame. Phones coil
-   tighter so it never covers content. */
+   wide S across the bottom with the tail leaving the frame. The keypoints
+   carry z: the head drifts near the camera, the loop coils through depth, the
+   tail dives away — the 3D weave. Phones coil tighter. */
 function keypoints(w, h, anchor, nameBox) {
   const ax = anchor.x, ay = anchor.y;
   const coil = w <= 734 ? 0.78 : 1;
   const rx = Math.max(nameBox.w * 0.62, Math.min(w, h) * 0.17, 150) * coil;
   const ry = Math.max(nameBox.h * 1.7, rx * 0.52);
   const pts = [];
-  pts.push([ax - rx * 1.42, ay - ry * 0.52], [ax - rx * 1.12, ay - ry * 0.92]);
+  pts.push([ax - rx * 1.42, ay - ry * 0.52, 0.16], [ax - rx * 1.12, ay - ry * 0.92, 0.12]);
   for (let i = 0; i <= 9; i++) {
     const a = Math.PI * (1.12 - (i / 9) * 2.16);
-    pts.push([ax + Math.cos(a) * rx * 1.16, ay + Math.sin(a) * ry * 1.12]);
+    pts.push([ax + Math.cos(a) * rx * 1.16, ay + Math.sin(a) * ry * 1.12,
+      0.08 * Math.cos(a + 0.6) - 0.02]);
   }
-  pts.push([ax + rx * 1.85, ay + ry * 1.15]);
-  pts.push([w * 0.90, h * 0.62], [w * 1.02, h * 0.80], [w * 0.68, h * 0.91],
-    [w * 0.32, h * 0.85], [w * 0.12, h * 0.96], [-w * 0.12, h * 1.04]);
+  pts.push([ax + rx * 1.85, ay + ry * 1.15, -0.10]);
+  pts.push([w * 0.90, h * 0.62, -0.18], [w * 1.02, h * 0.80, -0.30], [w * 0.68, h * 0.91, -0.38],
+    [w * 0.32, h * 0.85, -0.30], [w * 0.12, h * 0.96, -0.18], [-w * 0.12, h * 1.04, -0.10]);
   return pts;
 }
 
@@ -76,14 +85,14 @@ function buildSpine(w, h, anchor, nameBox) {
   const k = keypoints(w, h, anchor, nameBox);
   const dense = [];
   const steps = 26;
+  const cr = (arr, i, j, comp) => {
+    const p0 = arr[Math.max(0, i - 1)][comp], p1 = arr[i][comp], p2 = arr[i + 1][comp], p3 = arr[Math.min(arr.length - 1, i + 2)][comp];
+    const t = j / steps, t2 = t * t, t3 = t2 * t;
+    return 0.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (-p0 + 3 * p1 - 3 * p2 + p3) * t3);
+  };
   for (let i = 0; i < k.length - 1; i++) {
-    const p0 = k[Math.max(0, i - 1)], p1 = k[i], p2 = k[i + 1], p3 = k[Math.min(k.length - 1, i + 2)];
     for (let j = 0; j < steps; j++) {
-      const t = j / steps, t2 = t * t, t3 = t2 * t;
-      dense.push([
-        0.5 * ((2 * p1[0]) + (-p0[0] + p2[0]) * t + (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 + (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3),
-        0.5 * ((2 * p1[1]) + (-p0[1] + p2[1]) * t + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3),
-      ]);
+      dense.push([cr(k, i, j, 0), cr(k, i, j, 1), cr(k, i, j, 2)]);
     }
   }
   dense.push(k[k.length - 1]);
@@ -103,6 +112,7 @@ function buildSpine(w, h, anchor, nameBox) {
     spine.push({
       x: dense[j][0] + (dense[j + 1][0] - dense[j][0]) * t,
       y: dense[j][1] + (dense[j + 1][1] - dense[j][1]) * t,
+      z: dense[j][2] + (dense[j + 1][2] - dense[j][2]) * t,
     });
   }
   return spine;
@@ -112,18 +122,19 @@ function buildSpine(w, h, anchor, nameBox) {
    The wave travels head to tail (phase lags with s), amplitude growing toward
    the tail so the head stays composed and the tail swings. The 2nd harmonic
    gives each rise its small preceding dip. A slower, incommensurate sway keeps
-   the motion organic — no loop the eye can catch. */
+   the motion organic. And every so often a slow pulse of extra life travels
+   down the whole body — the whale's breath through the spine. */
 function waveAt(s, t, h) {
   const amp = h * (0.006 + 0.028 * Math.pow(s, 1.35));
   const th = t * 0.42 - s * 7.2;
   const shaped = (Math.sin(th) + 0.22 * Math.sin(2 * th + 0.9)) / 1.22;
   const sway = 0.55 * Math.sin(t * 0.23 - s * 2.1 + 1.7);
-  return amp * (shaped + sway);
+  const pulsePos = ((t * 0.11) % 1) * 1.5 - 0.25;
+  const pulse = 0.55 * Math.exp(-Math.pow((s - pulsePos) * 4.2, 2));
+  return amp * (shaped + sway + pulse);
 }
 
 /* ---- helpers ---------------------------------------------------------- */
-// A small utility that builds a smooth elliptical tube along an XY-plane curve
-// with a per-arc radius/width profile. Used for the body, the head and the jaw.
 function ellipticalTube(THREE, points, profile, radSeg = 12, smooth = 22) {
   const dense = [];
   for (let i = 0; i < points.length - 1; i++) {
@@ -169,15 +180,39 @@ function ellipticalTube(THREE, points, profile, radSeg = 12, smooth = 22) {
   return g;
 }
 
+// The cel ramp: three strong tones (occlusion, shade, light).
 function toonRamp(THREE) {
   const data = new Uint8Array([
-    148, 148, 148, 255,
-    208, 208, 208, 255,
+    118, 118, 118, 255,
+    196, 196, 196, 255,
     255, 255, 255, 255,
   ]);
   const tex = new THREE.DataTexture(data, 3, 1, THREE.RGBAFormat);
+  tex.minFilter = THREE.NearestFilter;
+  tex.magFilter = THREE.NearestFilter;
   tex.needsUpdate = true;
   return tex;
+}
+
+function makePuffTexture(THREE) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d');
+  const puff = (x, y, r) => {
+    const grad = g.createRadialGradient(x, y, r * 0.12, x, y, r);
+    grad.addColorStop(0, 'rgba(255,255,255,0.92)');
+    grad.addColorStop(0.55, 'rgba(255,255,255,0.52)');
+    grad.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = grad;
+    g.fillRect(x - r, y - r, r * 2, r * 2);
+  };
+  puff(128, 150, 78);
+  puff(78, 132, 56);
+  puff(180, 130, 58);
+  puff(110, 98, 52);
+  puff(158, 102, 48);
+  puff(128, 128, 92);
+  return new THREE.CanvasTexture(c);
 }
 
 export async function bootKeeperScene(canvas) {
@@ -197,14 +232,14 @@ export async function bootKeeperScene(canvas) {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 20);
-  camera.position.set(0, 0, (1 / 2) / Math.tan((15 * Math.PI) / 180));
+  const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 20);
+  camera.position.set(0, 0, (1 / 2) / Math.tan((19 * Math.PI) / 180));
 
   const pal = readPalette();
   const ramp = toonRamp(THREE);
 
-  // Cel shading in three tones. The body carries its underbelly as vertex
-  // colours (the Haku cue: a contrasting belly against the body).
+  // Cel shading in three strong tones. The body carries its underbelly and
+  // its shadow side as vertex colours (the Haku cue + real volume).
   const material = new THREE.MeshToonMaterial({ color: pal.body, gradientMap: ramp, vertexColors: true });
   const flatBody = new THREE.MeshToonMaterial({ color: pal.body, gradientMap: ramp });
   const maneMat = new THREE.MeshToonMaterial({ color: pal.accent, gradientMap: ramp });
@@ -212,16 +247,16 @@ export async function bootKeeperScene(canvas) {
   const eyeMat = new THREE.MeshToonMaterial({ color: pal.eye, gradientMap: ramp });
   const pupilMat = new THREE.MeshBasicMaterial({ color: 0x241a12 });
   const outlineMat = new THREE.MeshBasicMaterial({ color: 0x2c2318, side: THREE.BackSide });
-  const ambient = new THREE.AmbientLight(0xffffff, 0.58);
-  const key = new THREE.DirectionalLight(0xfff2e2, 0.85);
+  const ambient = new THREE.AmbientLight(0xffffff, 0.52);
+  const key = new THREE.DirectionalLight(0xfff2e2, 0.9);
   key.position.set(-0.6, 0.9, 1.2);
-  const fill = new THREE.DirectionalLight(0xbfd3e6, 0.26);
+  const fill = new THREE.DirectionalLight(0xbfd3e6, 0.22);
   fill.position.set(0.8, -0.4, 0.9);
-  const rim = new THREE.DirectionalLight(0xffffff, 0.42); // the soft rim light
+  const rim = new THREE.DirectionalLight(0xffffff, 0.62); // the soft rim light
   rim.position.set(0.2, 0.6, -1.5);
   scene.add(ambient, key, fill, rim);
 
-  // -- the body: one lean tube, thin outline underneath, belly below --------
+  // -- the body: one lean tube, thin outline underneath, belly and shade ----
   const SEG = 140, RAD = 12;
   const positions = new Float32Array(SEG * RAD * 3);
   const colors = new Float32Array(SEG * RAD * 3);
@@ -239,7 +274,6 @@ export async function bootKeeperScene(canvas) {
   geometry.setIndex(indices);
   scene.add(new THREE.Mesh(geometry, material));
 
-  // The thin clean outline: a second, slightly fatter tube drawn behind.
   const outPositions = new Float32Array(SEG * RAD * 3);
   const outGeometry = new THREE.BufferGeometry();
   outGeometry.setAttribute('position', new THREE.BufferAttribute(outPositions, 3));
@@ -275,6 +309,7 @@ export async function bootKeeperScene(canvas) {
     return {
       x: spine[i].x + (spine[i + 1].x - spine[i].x) * t,
       y: spine[i].y + (spine[i + 1].y - spine[i].y) * t,
+      z: spine[i].z + (spine[i + 1].z - spine[i].z) * t,
     };
   }
 
@@ -288,32 +323,35 @@ export async function bootKeeperScene(canvas) {
     const off = waveAt(s, t - lag, m.h);
     return {
       x: p.x - ty * off, y: p.y + tx * off,
+      z: p.z + off / m.h * 0.55,
       tx, ty,
       angle: Math.atan2(ty, tx),
       r: Math.min(m.w, m.h) * 0.043 * (1 - 0.62 * smoothstep(0.55, 1, s))
-        * (1 + 0.16 * (1 - smoothstep(0, 0.15, s))) // a touch more neck
+        * (1 + 0.16 * (1 - smoothstep(0, 0.15, s)))
         * (0.985 + 0.03 * Math.sin(t * 0.31 - s * 1.6)),
     };
   }
 
-  // Belly: the ring vertices facing down receive the shade colour. Painted
-  // against the base curve (the wave never flips the body's orientation).
+  // Three tones painted into the body: light on top, shade on the shadow side
+  // of the key light, and the pale belly below. Painted against the base curve.
   function paintBelly() {
     const body = new THREE.Color(pal.body);
     const shade = new THREE.Color(pal.shade);
     const mix = new THREE.Color();
+    const lightY = 0.72, lightX = -0.55; // matches the key light's direction
     for (let i = 0; i < SEG; i++) {
       const s = i / (SEG - 1);
       const pA = sampleSpine(s - 0.012);
       const pB = sampleSpine(s + 0.012);
       let tx = pB.x - pA.x, ty = pB.y - pA.y;
       const l = Math.hypot(tx, ty) || 1;
-      ty /= l;
+      tx /= l; ty /= l;
       for (let j = 0; j < RAD; j++) {
         const ang = (j / RAD) * Math.PI * 2;
-        const ny = -ty * Math.cos(ang); // world-ish y of the ring direction
+        const nx = -ty * Math.cos(ang), ny = tx * Math.cos(ang);
         const belly = Math.pow(Math.max(0, 0.5 - ny * 0.5), 1.4);
-        mix.copy(body).lerp(shade, Math.min(1, belly * 1.15));
+        const shadow = Math.max(0, -(nx * lightX + ny * lightY)) * 0.55;
+        mix.copy(body).lerp(shade, Math.min(1, belly * 1.15 + shadow));
         const o = (i * RAD + j) * 3;
         colors[o] = mix.r; colors[o + 1] = mix.g; colors[o + 2] = mix.b;
       }
@@ -333,10 +371,10 @@ export async function bootKeeperScene(canvas) {
         const o = (i * RAD + j) * 3;
         positions[o] = wx + nx * wr;
         positions[o + 1] = wy + ny * wr;
-        positions[o + 2] = Math.sin(a) * wr;
+        positions[o + 2] = f.z + Math.sin(a) * wr;
         outPositions[o] = wx + nx * wr * 1.045;
         outPositions[o + 1] = wy + ny * wr * 1.045;
-        outPositions[o + 2] = Math.sin(a) * wr * 1.045;
+        outPositions[o + 2] = f.z + Math.sin(a) * wr * 1.045;
       }
     }
     geometry.attributes.position.needsUpdate = true;
@@ -370,14 +408,12 @@ export async function bootKeeperScene(canvas) {
     jaw.position.y = -0.015;
     head.add(jaw);
 
-    // Nostrils.
     for (const side of [-1, 1]) {
       const nostril = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 8), pupilMat);
       nostril.position.set(0.955, -0.045, 0.062 * side);
       head.add(nostril);
     }
 
-    // Brow: the kindness of the face lives here.
     for (const side of [-1, 1]) {
       const brow = new THREE.Mesh(new THREE.SphereGeometry(0.115, 12, 10), flatBody);
       brow.position.set(0.34, 0.155, 0.185 * side);
@@ -385,8 +421,9 @@ export async function bootKeeperScene(canvas) {
       head.add(brow);
     }
 
-    // Eyes: large, almond, with a catchlight and lids that blink irregularly.
+    // Eyes: large, almond, with catchlights; the pupils track the guest.
     headParts.eyes = [];
+    headParts.pupils = [];
     headParts.lids = [];
     for (const side of [-1, 1]) {
       const eye = new THREE.Mesh(new THREE.SphereGeometry(0.115, 16, 14), eyeMat);
@@ -403,10 +440,12 @@ export async function bootKeeperScene(canvas) {
       lid.scale.set(1.18, 1, 0.9);
       head.add(eye, lid);
       headParts.eyes.push(eye);
+      headParts.pupils.push(pupil);
       headParts.lids.push(lid);
     }
 
     // Fox-like ears — the Haku cue.
+    headParts.ears = [];
     for (const side of [-1, 1]) {
       const ear = new THREE.Mesh(new THREE.ConeGeometry(0.105, 0.30, 8), flatBody);
       ear.position.set(-0.12, 0.36, 0.20 * side);
@@ -418,6 +457,7 @@ export async function bootKeeperScene(canvas) {
       inner.position.y += 0.015;
       inner.scale.set(1, 1, 0.3);
       head.add(ear, inner);
+      headParts.ears.push(ear);
     }
 
     // Antlers: small, elegant, one tine — "not yet fully pronged out".
@@ -455,8 +495,7 @@ export async function bootKeeperScene(canvas) {
       headParts.whiskers.push(whisker);
     }
 
-    // The mane: soft flowing hair — crown, cheeks, chin. Each lock is a thin
-    // curved strand that trails the head with its own delay.
+    // The mane: soft flowing hair — crown, cheeks, chin.
     headParts.mane = [];
     const locks = [
       [0.10, 0.30, 0, -1.15, 0.62], [0.00, 0.34, 0.11, -1.30, 0.72], [0.00, 0.34, -0.11, -1.30, 0.72],
@@ -479,9 +518,7 @@ export async function bootKeeperScene(canvas) {
   }
   scene.add(head);
 
-  /* ---- ridge, legs, tail tuft ------------------------------------------
-     The mane language continues down the spine: soft hair tufts instead of
-     hard fins, and a fur tuft at the tail. Small tucked legs beneath. */
+  /* ---- ridge, legs, tail tuft ------------------------------------------ */
   const fins = [];
   for (let i = 0; i < 11; i++) {
     const s = 0.11 + (i / 10) * 0.81;
@@ -517,9 +554,37 @@ export async function bootKeeperScene(canvas) {
     scene.add(strand);
   }
 
-  /* ---- the aura ---------------------------------------------------------
-     Soft additive glow riding the body, a breathing halo behind the head, a
-     wide luminous halo behind the name, dust motes drifting through the sky. */
+  /* ---- clouds at depths -------------------------------------------------
+     Three layers of soft matte puffs at different z: the body passes behind
+     some clouds and in front of others. This is where the 3D lives. */
+  const puffTex = makePuffTexture(THREE);
+  const clouds = [];
+  {
+    const rand = (() => { let s = 77712; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); })();
+    const layers = [
+      { z: -0.55, n: 6, scale: 0.62, opacity: 0.62, speed: 0.0075 },
+      { z: -0.12, n: 5, scale: 0.42, opacity: 0.78, speed: 0.012 },
+      { z: 0.38, n: 3, scale: 0.30, opacity: 0.9, speed: 0.019 },
+    ];
+    for (const layer of layers) {
+      for (let i = 0; i < layer.n; i++) {
+        const mat = new THREE.SpriteMaterial({
+          map: puffTex, color: pal.cloud, transparent: true,
+          opacity: layer.opacity, depthWrite: false,
+        });
+        const spr = new THREE.Sprite(mat);
+        const x = (rand() * 2 - 1) * 1.5;
+        const y = -0.62 + rand() * 1.24;
+        spr.position.set(x, y, layer.z);
+        const k = layer.scale * (0.72 + rand() * 0.55);
+        spr.scale.set(k * 1.9, k, 1);
+        clouds.push({ spr, speed: layer.speed * (0.7 + rand() * 0.6), bob: rand() * Math.PI * 2, baseY: y, x0: x });
+        scene.add(spr);
+      }
+    }
+  }
+
+  /* ---- the aura --------------------------------------------------------- */
   function makeGlowTexture() {
     const c = document.createElement('canvas');
     c.width = c.height = 128;
@@ -570,7 +635,7 @@ export async function bootKeeperScene(canvas) {
   }));
   scene.add(dust);
 
-  /* ---- cursor and blink ------------------------------------------------- */
+  /* ---- cursor, glances, blink ------------------------------------------ */
   const pointer = { x: 0, y: 0, has: false };
   window.addEventListener('pointermove', (e) => {
     const r = host.getBoundingClientRect();
@@ -581,6 +646,10 @@ export async function bootKeeperScene(canvas) {
 
   let blink = 0;
   let nextBlink = 3.2;
+  let doubleBlink = false;
+  // Idle glances: when the guest is still, the keeper looks around on its own.
+  let glance = { x: 0, y: 0, until: 3.5, at: 0 };
+  let earFlick = { side: 0, until: 6.5 };
 
   function layoutAttachments(t) {
     const f0 = framePoint(0.012, t);
@@ -588,26 +657,67 @@ export async function bootKeeperScene(canvas) {
     const [hx, hy] = toWorld(f0.x, f0.y);
     const headR = f0.r / m.h;
     head.position.set(hx + Math.cos(Math.PI - f0.angle) * headR * 1.15,
-      hy + Math.sin(Math.PI - f0.angle) * headR * 1.15, 0.02);
+      hy + Math.sin(Math.PI - f0.angle) * headR * 1.15, f0.z + 0.02);
     const baseAng = -(Math.PI - f0.angle) + (Math.PI - f1.angle);
-    let turn = 0, pitch = 0;
+
+    // Glances: gentle self-directed looks, incommensurate with everything else.
+    if (!REDUCED && t > glance.until) {
+      glance = {
+        x: (Math.random() * 2 - 1) * 0.10,
+        y: (Math.random() * 2 - 1) * 0.06,
+        until: t + 2.2 + Math.random() * 3.4,
+        at: t,
+      };
+    }
+    const gEase = glance.at ? smoothstep(0, 1.4, t - glance.at) * smoothstep(0, 1.2, glance.until - t) : 0;
+
+    let turn = glance.x * gEase, pitch = glance.y * gEase;
     if (pointer.has && !REDUCED) {
       const dx = pointer.x - head.position.x, dy = pointer.y - head.position.y;
       const want = Math.atan2(dy, dx) - (-(Math.PI - f0.angle));
-      turn = Math.max(-0.38, Math.min(0.38, want * 0.16));
-      pitch = Math.max(-0.14, Math.min(0.14, -dy * 0.22));
+      turn += Math.max(-0.38, Math.min(0.38, want * 0.16));
+      pitch += Math.max(-0.14, Math.min(0.14, -dy * 0.22));
     }
     head.rotation.z += (baseAng + turn - head.rotation.z) * 0.045;
     head.rotation.y += (pitch - head.rotation.y) * 0.045;
-    head.scale.setScalar(headR * 3.6);
+    const breathe = 1 + 0.012 * Math.sin(t * 0.31);
+    head.scale.setScalar(headR * 3.6 * breathe);
 
+    // Blink: close and open, irregular, sometimes twice.
     if (!REDUCED) {
       if (t > nextBlink && blink === 0) blink = 0.0001;
       if (blink > 0) blink += 0.062;
-      if (blink >= 1) { blink = 0; nextBlink = t + 3.4 + Math.random() * 3.2; }
+      if (blink >= 1) {
+        blink = 0;
+        if (doubleBlink) { doubleBlink = false; nextBlink = t + 0.32; }
+        else {
+          doubleBlink = Math.random() < 0.3;
+          nextBlink = t + 3.4 + Math.random() * 3.2;
+        }
+      }
     }
     const lidAngle = -0.92 + Math.sin(Math.min(1, blink) * Math.PI) * 1.02;
     for (const lid of headParts.lids) lid.rotation.x = lidAngle;
+
+    // Pupils track the guest before the head turns.
+    if (pointer.has && !REDUCED) {
+      const ex = Math.max(-0.028, Math.min(0.028, (pointer.x - head.position.x) * 0.02));
+      const ey = Math.max(-0.02, Math.min(0.02, (pointer.y - head.position.y) * 0.02));
+      for (const pupil of headParts.pupils) {
+        pupil.position.x += (0.075 + ex - pupil.position.x) * 0.08;
+        pupil.position.y += (0.012 + ey - pupil.position.y) * 0.08;
+      }
+    }
+
+    // Ear flicks — small, occasional, alive.
+    if (!REDUCED && t > earFlick.until) {
+      earFlick = { side: Math.random() < 0.5 ? -1 : 1, until: t + 6 + Math.random() * 5 };
+    }
+    headParts.ears.forEach((ear, i) => {
+      const side = i === 0 ? -1 : 1;
+      const flick = side === earFlick.side ? Math.max(0, Math.sin((earFlick.until - t) * 9)) * 0.22 : 0;
+      ear.rotation.z = -0.45 + Math.sin(t * 0.5 - i * 1.9) * 0.07 - flick;
+    });
 
     headParts.whiskers.forEach((w, i) => {
       w.rotation.x = Math.sin(t * 0.33 - i * 1.7) * 0.10 + turn * 0.5;
@@ -620,7 +730,7 @@ export async function bootKeeperScene(canvas) {
     for (const f of fins) {
       const p = framePoint(f.s, t, f.lag);
       const [x, y] = toWorld(p.x, p.y);
-      f.mesh.position.set(x, y, 0);
+      f.mesh.position.set(x, y, p.z);
       f.mesh.rotation.set(0, 0, p.angle - Math.PI / 2);
       const k = (f.r / m.h) * 2.2 * f.size;
       f.mesh.scale.set(k, k * 1.35, k * 0.14);
@@ -631,7 +741,7 @@ export async function bootKeeperScene(canvas) {
       const [x, y] = toWorld(p.x, p.y);
       const r = p.r / m.h;
       l.mesh.position.set(x + Math.sin(Math.PI - p.angle) * r * l.side * 1.35,
-        y + Math.cos(Math.PI - p.angle) * r * l.side * 1.35, r * 1.15 * l.side);
+        y + Math.cos(Math.PI - p.angle) * r * l.side * 1.35, p.z + r * 1.15 * l.side);
       l.mesh.rotation.set(0, 0, p.angle - Math.PI / 2 + Math.sin(t * 0.42 - l.s * 3) * 0.12);
       l.mesh.scale.setScalar(r * 3.0);
     }
@@ -639,7 +749,7 @@ export async function bootKeeperScene(canvas) {
     for (const f of tailFan) {
       const p = framePoint(f.s, t, f.lag);
       const [x, y] = toWorld(p.x, p.y);
-      f.mesh.position.set(x, y, 0);
+      f.mesh.position.set(x, y, p.z);
       f.mesh.rotation.set(0, 0, p.angle - Math.PI / 2 + f.tilt);
       const k = (p.r / m.h) * 3.2;
       f.mesh.scale.set(k, k * 1.6, k * 0.12);
@@ -648,11 +758,11 @@ export async function bootKeeperScene(canvas) {
     for (const g of bodyGlows) {
       const p = framePoint(g.s, t, 0.18);
       const [x, y] = toWorld(p.x, p.y);
-      g.spr.position.set(x, y, -0.12);
+      g.spr.position.set(x, y, p.z - 0.12);
       const k = (p.r / m.h) * (5.2 + 0.5 * Math.sin(t * 0.6 + g.s * 9));
       g.spr.scale.set(k, k, 1);
     }
-    headHalo.position.set(head.position.x, head.position.y, -0.16);
+    headHalo.position.set(head.position.x, head.position.y, head.position.z - 0.16);
     const hh = (f0.r / m.h) * 9.5 * (1 + 0.05 * Math.sin(t * 0.5));
     headHalo.scale.set(hh, hh, 1);
     const [nx, ny] = toWorld(m.anchor.x, m.anchor.y);
@@ -660,12 +770,26 @@ export async function bootKeeperScene(canvas) {
     nameHalo.scale.set(Math.max(m.w, m.nameBox.w * 1.9) / m.h * 1.15,
       Math.max(m.w, m.nameBox.w * 1.9) / m.h * 0.62, 1);
 
+    // Clouds drift; near clouds pass in front of the body.
+    for (const c of clouds) {
+      c.spr.position.x += c.speed * 0.016;
+      if (c.spr.position.x > 1.8) c.spr.position.x = -1.8;
+      c.spr.position.y = c.baseY + Math.sin(t * 0.12 + c.bob) * 0.012;
+    }
+
     for (let i = 0; i < DUST; i++) {
       dustPos[i * 3] += Math.sin(t * 0.11 + dustSeed[i * 2]) * 0.00042;
       dustPos[i * 3 + 1] += dustSeed[i * 2 + 1] * 0.016;
       if (dustPos[i * 3 + 1] > 0.8) dustPos[i * 3 + 1] = -0.8;
     }
     dustGeo.attributes.position.needsUpdate = true;
+
+    // Camera parallax: the scene leans gently with the guest — depth you feel.
+    if (pointer.has && !REDUCED) {
+      camera.position.x += (pointer.x * 0.075 - camera.position.x) * 0.03;
+      camera.position.y += (pointer.y * 0.05 - camera.position.y) * 0.03;
+      camera.lookAt(0, 0, 0);
+    }
   }
 
   // -- loop, pause and lifecycle ------------------------------------------
@@ -722,7 +846,7 @@ export async function bootKeeperScene(canvas) {
   });
 
   // Theme change: the token sky repaints itself (CSS); the body, the belly,
-  // the mane and the aura follow here.
+  // the clouds, the mane and the aura follow here.
   new MutationObserver(() => {
     const p = readPalette();
     material.color.set(p.body);
@@ -731,6 +855,7 @@ export async function bootKeeperScene(canvas) {
     accentMat.color.set(p.accent);
     eyeMat.color.set(p.eye);
     outlineMat.color.set(p.shade).multiplyScalar(0.35);
+    for (const c of clouds) c.spr.material.color.set(p.cloud);
     paintBelly();
     for (const s of [...bodyGlows.map((g) => g.spr), headHalo, nameHalo]) s.material.color.set(p.accent);
     dust.material.color.set(p.accent);
