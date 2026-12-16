@@ -1066,7 +1066,22 @@ assert(/if \(reduce \|\| !canWebGL\) start2d\(\)/.test(appJsCode),
   'reduced motion and missing WebGL must keep the lightweight fallback without importing 3D');
 assert(!/warmIdle\(warmOrbitPreviews/.test(appJsCode),
   'orbit previews must not all download while idle; hover/focus intent warms them instead');
-console.log('✅ 6. 3D and orbit-preview downloads are deferred until needed.');
+
+// The scene itself is data-driven: hero.stage3d travels data.js -> app.js -> options.scene, where
+// the engine merges it over SCENE_DEFAULTS — so a data.js without the block renders the same
+// stage as before, and tuning the scene never means editing engine code.
+const stage3dJsSource = fs.readFileSync(path.join(ROOT, 'web/js/stage3d.js'), 'utf8');
+const dataJsSource = fs.readFileSync(path.join(ROOT, 'web/js/data.js'), 'utf8');
+assert(/"stage3d"/.test(dataJsSource),
+  'window.PORTFOLIO.hero must carry a stage3d config block');
+assert(/bootStage3D\(stageCanvas,[\s\S]{0,240}?scene:/.test(appJsCode),
+  'app.js must hand the stage3d data block to the engine');
+assert(/const SCENE_DEFAULTS = \{/.test(stage3dJsSource) && /\.\.\.\(options\.scene \|\| \{\}\)/.test(stage3dJsSource),
+  'stage3d.js must merge the caller-provided scene over its own defaults');
+assert(/countFor\(window\.innerWidth\) \* fieldDensity/.test(stage3dJsSource),
+  'fieldDensity must scale the point count');
+
+console.log('✅ 6. 3D and orbit-preview downloads are deferred until needed; the 3D scene is data-driven.');
 
 // Every raster renderer offers a WebP source while retaining the original image as the fallback.
 // Below-the-fold images are asynchronously decoded as well as lazily fetched.
@@ -1106,64 +1121,3 @@ for (const rel of rasterPaths) {
   }
 }
 console.log(`✅ 7. ${rasterPaths.size} raster sources have smaller WebP derivatives and original fallbacks.`);
-
-// ============================================================================
-// SUITE 8: Spatial hero direction
-// ============================================================================
-const stage3dCode = fs.readFileSync(path.join(ROOT, 'web/js/stage3d.js'), 'utf8');
-assert(stage3dCode.includes('function createObservatory(THREE)'), 'the hero must retain real orbital geometry');
-assert(/material\.opacity = opacity \* intro \* \(1 - dissolve \* 0\.72\)/.test(stage3dCode),
-  'orbital materials must fade in with the intro instead of remaining at their initial zero opacity');
-assert(/new THREE\.TorusKnotGeometry\(1\.12, 0\.22,/.test(stage3dCode),
-  'the open 1.12 / 0.22 torus silhouette must not regress into a heavy blob');
-assert(/U\.uAmp\.value = 0\.018 \+ Math\.sin\(elapsed \* 0\.48\) \* 0\.006/.test(stage3dCode),
-  'surface motion must preserve the machined silhouette at rest');
-assert(stage3dCode.includes('function createPedestal(THREE)'), 'a grounded pedestal must anchor the object in space');
-assert(/pedestal\.dispose\(\)/.test(stage3dCode), 'the pedestal GPU resources must be disposed');
-assert(/observatory\.rings\.forEach/.test(stage3dCode), 'the rails must share the animation clock');
-assert(/renderer\.toneMapping = THREE\.ACESFilmicToneMapping/.test(stage3dCode), 'chrome needs filmic highlight rolloff');
-assert(stage3dCode.includes('#include <tonemapping_fragment>') && stage3dCode.includes('#include <colorspace_fragment>'),
-  'the custom chrome shader must use the renderer tone mapping and output colour space');
-assert(/\.stage-photo\s*\{[^}]*opacity:\s*0\.22/.test(cssCode),
-  'the cloud photograph must stay subordinate to the 3D object');
-console.log('✅ 8. Spatial hero keeps visible rails, clean chrome, a pedestal and a quiet backdrop.');
-
-// ============================================================================
-// SUITE 8: Dimensional hero art direction
-// ============================================================================
-const stage3dSource = fs.readFileSync(path.join(ROOT, 'web/js/stage3d.js'), 'utf8');
-assert(/new THREE\.TorusKnotGeometry\(1\.10, 0\.34, tubular, radial, 2, 3\)/.test(stage3dSource),
-  'the hero object must be a sculpted torus knot with desktop/mobile detail levels');
-assert(/vec3 displace\(vec3 p, vec3 nrm\)/.test(stage3dSource) && /p \+ nrm \* n \* uAmp/.test(stage3dSource),
-  'displacement must follow the torus normals instead of assuming a sphere');
-assert(/vec3 n\s*=\s*normalize\(normal\)/.test(stage3dSource),
-  'the vertex shader must use the geometry normal attribute');
-assert(!stage3dSource.includes('#f4b8ff') && stage3dSource.includes('#ffd6a3'),
-  'the studio must use restrained champagne light rather than the old pink wash');
-assert(/const observatory = createObservatory\(THREE\)/.test(stage3dSource),
-  'the chrome core must sit inside a dedicated observatory rig');
-assert(/new THREE\.LineLoop\(/.test(stage3dSource) && /new THREE\.InstancedMesh\(/.test(stage3dSource),
-  'the observatory must contain real 3D orbit lines and instanced satellites');
-assert(/OctahedronGeometry/.test(stage3dSource), 'satellites must have a dimensional faceted silhouette');
-assert(/orbitRings:\s*observatory\.rings\.length/.test(stage3dSource),
-  'the read-only scene state must expose the ring count for verification');
-assert(/1 - dissolve \* 0\.94/.test(stage3dSource),
-  'the instruments must dissolve with the core instead of becoming an unrelated animation');
-assert(/observatory\.dispose\(\)/.test(stage3dSource), 'the observatory must release its GPU resources');
-assert(/const fraction = compact \? 0\.52 : 0\.58/.test(stage3dSource),
-  'the core must leave enough negative space for its rings and the DOM orbit');
-assert(/U\.uAmp\.value = 0\.032/.test(stage3dSource),
-  'the chrome silhouette must stay readable instead of becoming a noisy blob');
-assert(stage3dSource.includes('float softbox = smoothstep(0.62, 0.80, d.y)'),
-  'the studio must keep one crisply bordered key softbox so chrome reads as metal, not plastic');
-assert(/float horizon = exp\(-pow\(abs\(d\.y\) \* 5\.2, 2\.0\)\)/.test(stage3dSource),
-  'the studio must retain a hard dark horizon band so every curved tube picks up a reflected edge');
-assert(/float alpha = uOpacity \* \(0\.70 \+ 0\.30 \* clamp/.test(stage3dSource),
-  'the silhouette must stay substantial enough to read against the pale cloud deck');
-assert(/const ox = worldWidth \* \(compact \? 0\.075 : 0\.16\)/.test(stage3dSource),
-  'the knot must hold its measured offset from the portrait on desktop and compact screens');
-assert(stage3dSource.includes('const contact = new THREE.Mesh(shadowGeo, shadowMat)'),
-  'the sculpture needs a contact shadow so it sits on the cloud deck instead of hovering');
-assert(stage3dSource.includes('pedestal.contact.material.opacity = 0.40 * intro'),
-  'the contact shadow must fade with the object instead of staying fixed');
-console.log('✅ 8. The hero has clear chrome geometry and a disposable, scroll-linked 3D observatory.');

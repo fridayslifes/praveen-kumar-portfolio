@@ -40,7 +40,7 @@ const data = {
     title: 'Your Name — Portfolio',
     description: 'Portfolio of Your Name — projects, experience and what I build.',
     image: 'assets/sky/cloudscape.jpg',
-    url: 'https://example.com',
+    url: 'https://fridayslifes.github.io/praveen-kumar-portfolio/demo',
     themeColor: { index: '#fbfbfd', 'case-study': '#05070c' },
   },
   person: {
@@ -70,6 +70,14 @@ const data = {
     subtitle: 'One sentence on what you do and where, with the two places you do it.',
     primary: { label: 'View my work', href: '#work' },
     secondary: { label: 'Get in touch', href: '#contact' },
+    // The 3D stage is engine work, but its scene is content: these knobs travel data.js -> app.js ->
+    // stage3d.js, where they are merged over the engine's own defaults. Drop the block entirely and
+    // the stage still renders exactly as before. palette = the three lights the metal reads by.
+    stage3d: {
+      palette: { cool: '#8fbde8', warm: '#ffd6a3', rim: '#fff7e8' },
+      amp: 0.032,
+      fieldDensity: 1,
+    },
     orbit: [
       { label: 'Work', href: '#work', icon: 'layers', accent: 'blue', preview: { tag: 'Selected work', line: 'Recent work, end to end.', thumb: 'assets/work/thumbs/project-one.jpg' } },
       { label: 'Projects', href: '#projects', icon: 'grid', accent: 'violet', preview: { tag: 'Archive', line: 'Side projects and tools.', thumb: 'assets/work/thumbs/project-four.jpg' } },
@@ -363,7 +371,9 @@ const HEADER = `/* GENERATED — do not edit by hand. The demo content of the te
 `;
 
 const files = new Map();
-files.set(path.join(TDIR, 'js', 'data.js'), `${HEADER}window.PORTFOLIO = ${JSON.stringify(data, null, 2)};\n`);
+const dataSource = `${HEADER}window.PORTFOLIO = ${JSON.stringify(data, null, 2)};\n`;
+files.set(path.join(TDIR, 'js', 'data.js'), dataSource);
+files.set(path.join(ROOT, 'web', 'js', 'data.js'), dataSource);
 for (const [rel, content] of Object.entries(discoveryFiles(data))) files.set(path.join(TDIR, rel), content);
 [...data.badges, ...data.stickers].forEach((row, i) => files.set(path.join(TDIR, row.img), plate(TINTS[i % TINTS.length])));
 

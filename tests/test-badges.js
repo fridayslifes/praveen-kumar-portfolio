@@ -1,4 +1,6 @@
-// Verification suite for the credentials band: real data only, no invented badges.
+// Verification suite for the credentials band.
+// On the skeleton branch the lists ship generated demo rows, so these are template contracts:
+// every row must read as an example, and nothing may pass for a credential somebody earned.
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
@@ -21,8 +23,12 @@ vm.createContext(sandbox);
 vm.runInContext(dataJs, sandbox);
 const P = sandbox.window.PORTFOLIO;
 assert(Array.isArray(P.badges), 'badges must be an array');
-assert(P.badges.length >= 1, 'the owner supplied a real badge, so the list must not be empty');
-assert(Array.isArray(P.stickers), 'stickers[] is the chip-only container: an array, filled from the owner\'s achievement wall');
+assert(Array.isArray(P.stickers), 'stickers[] is the chip-only container: an array, filled from your own achievement wall');
+assert(P.badges.length >= 1, 'the skeleton exists to show the band, so it ships demo rows rather than hiding it');
+assert(P.stickers.length >= 1, 'the chip layer needs a row to prove it drifts; the skeleton ships demos');
+[...P.badges, ...P.stickers].forEach((row) => {
+  assert(/Example/.test(row.name), `"${row.name}" must be labelled Example: on this branch no row may read as a credential somebody earned`);
+});
 P.stickers.forEach((st, i) => {
   assert(st.name && st.id, `stickers[${i}] needs an id and the real name — nothing is invented onto this page`);
   assert(!st.href, 'a sticker keeps its detail inside the chip, so it must not carry an href');
@@ -32,12 +38,9 @@ P.stickers.forEach((st, i) => {
   assert(st.alt && st.alt.length > 20, `stickers[${i}] artwork needs descriptive alt text`);
   assert(st.earned === true && st.date, `stickers[${i}] is published as earned, so it needs the date the card prints`);
 });
-assert(P.stickers.length >= 5, `the owner supplied five Qoder stickers, found ${P.stickers.length}`);
+assert(P.stickers.length >= 3, `the chip layer needs a few rows to prove it drifts, found ${P.stickers.length}`);
 assert(P.stickers.every((st) => !/Achievement number|QD-|No\.\d/.test(st.detail || '')),
   'achievement numbers differ between accounts, so they stay off the site');
-['Qoder Pioneer', 'Remote Control', 'Playtime', 'Qoder 1st Anniversary', 'Find your north'].forEach((name) => {
-  assert(P.stickers.some((st) => st.name === name), `the sticker set must include ${name}`);
-});
 const ids = P.stickers.map((st) => st.id);
 assert(new Set(ids).size === ids.length, 'sticker ids must be unique');
 assert(new Set(P.stickers.map((st) => st.img)).size === P.stickers.length,
@@ -62,10 +65,7 @@ P.badges.forEach((b, i) => {
   }
   if (b.verifyUrl) assert(/^https?:\/\//i.test(b.verifyUrl), `badges[${i}].verifyUrl must be http(s)`);
 });
-const aws = P.badges.find((b) => b.id === 'aws-cloud-foundations');
-assert(aws, 'the AWS Academy Cloud Foundations badge must be present');
-assert(/AWS Academy/.test(aws.issuer), 'the AWS badge must credit AWS Academy as issuer');
-assert(/Cloud Foundations/.test(aws.name), 'the AWS badge name must match the badge artwork');
+/* A named credential is checked by the shape rules above; a skeleton has none to name. */
 /* Artwork geometry. The canvases must be square and the artwork must fill them by roughly the
    same amount, or six stickers in identical plates render at six different apparent sizes -- the
    exact defect the die-cut crops shipped with. */
@@ -235,8 +235,8 @@ const mkNode = (tag = 'div') => {
 };
 
 const FIXTURE = [
-  { id: 'full', name: 'AWS Academy Graduate — Cloud Foundations', issuer: 'Amazon Web Services · AWS Academy', img: 'assets/badges/aws-academy-cloud-foundations.png', alt: 'AWS Academy Cloud Foundations badge with a Trained band.', date: 'January 2026', status: 'Trained', summary: 'Core cloud concepts course.', detail: 'Covered economics, architecture and security basics.', credentialId: 'BADGE-2026-0130', verifyUrl: 'https://credly.com/bades/abc', earned: true },
-  { id: 'second', name: 'Second Credential', issuer: 'Another Academy', img: 'assets/badges/second.png', alt: 'Second credential artwork.', date: 'March 2026', earned: true, summary: 'Another course badge.', detail: '', credentialId: '', verifyUrl: '' },
+  { id: 'full', name: 'Example Credential One', issuer: 'Issuer Name · Programme Name', img: 'assets/badges/example-badge-one.png', alt: 'Example credential artwork with a Trained band.', date: 'January 20XX', status: 'Trained', summary: 'Core concepts course.', detail: 'Covered the fundamentals of the subject.', credentialId: 'EXAMPLE-0000', verifyUrl: 'https://example.com/verify/abc', earned: true },
+  { id: 'second', name: 'Second Credential', issuer: 'Another Academy', img: 'assets/badges/second.png', alt: 'Second credential artwork.', date: 'March 20XX', earned: true, summary: 'Another course badge.', detail: '', credentialId: '', verifyUrl: '' },
   { id: 'bare', name: 'Badge Without Artwork', issuer: 'Some School', earned: false },
   { id: 'hostile', name: 'Injection Attempt', img: 'https://evil.example/x.png', verifyUrl: 'javascript:alert(1)', issuer: 'Nobody', earned: true },
 ];
@@ -288,14 +288,14 @@ assert(/aria-expanded="false" aria-controls="badge-detail"/.test(wall.innerHTML)
 assert(/<img class="badge-art" src="assets\/badges\//.test(wall.innerHTML), 'the crop must render as an img with alt');
 assert(/badge-art-missing/.test(wall.innerHTML), 'an entry with no artwork still gets a named placeholder');
 assert(!/evil\.example/.test(wall.innerHTML), 'a remote asset URL must never reach the DOM');
-assert(/January 2026/.test(wall.innerHTML) && /Not earned yet|Earned/.test(wall.innerHTML), 'the card must show the date or an honest earned state');
+assert(/January 20XX/.test(wall.innerHTML) && /Not earned yet|Earned/.test(wall.innerHTML), 'the card must show the date or an honest earned state');
 
 const first = openWith(on, 0);
 assert(panel.hidden === false && first.attrs['aria-expanded'] === 'true', 'clicking must open the panel and mark the card expanded');
-assert(/Cloud Foundations/.test(panel.innerHTML) && /Amazon Web Services/.test(panel.innerHTML), 'the panel must name the credential and its issuer');
-assert(/BADGE-2026-0130/.test(panel.innerHTML) && /Credential ID/.test(panel.innerHTML), 'a supplied credential ID must be shown');
-assert(/Trained/.test(panel.innerHTML) && /January 2026/.test(panel.innerHTML), 'status and date belong in the detail rows');
-assert(/Verify this credential/.test(panel.innerHTML) && /href="https:\/\/credly\.com/.test(panel.innerHTML), 'a real verify URL must become a link');
+assert(/Example Credential One/.test(panel.innerHTML) && /Issuer Name/.test(panel.innerHTML), 'the panel must name the credential and its issuer');
+assert(/EXAMPLE-0000/.test(panel.innerHTML) && /Credential ID/.test(panel.innerHTML), 'a supplied credential ID must be shown');
+assert(/Trained/.test(panel.innerHTML) && /January 20XX/.test(panel.innerHTML), 'status and date belong in the detail rows');
+assert(/Verify this credential/.test(panel.innerHTML) && /href="https:\/\/example\.com/.test(panel.innerHTML), 'a real verify URL must become a link');
 assert(panel.scrolled > 0, 'the panel should scroll into view so the click feels connected');
 
 openWith(on, 0);

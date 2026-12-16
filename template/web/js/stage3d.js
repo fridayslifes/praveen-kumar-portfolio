@@ -47,6 +47,17 @@ const THREE_URL = new URL('../vendor/three/three.module.js', import.meta.url).hr
 // visible as battery, not as beauty.
 const countFor = (w) => (w <= 734 ? 900 : w <= 1200 ? 1800 : 2800);
 
+/* Scene knobs (window.PORTFOLIO.hero.stage3d -> app.js -> options.scene). Anything the caller
+   omits falls back to these, so the engine always runs in a tuned state: palette is the three
+   lights the metal reads by (cool pane stage-left, warm strip stage-right, rim), amp is the
+   surface ripple, fieldDensity scales the point count for the viewport. */
+const SCENE_DEFAULTS = {
+  palette: { cool: '#8fbde8', warm: '#ffd6a3', rim: '#fff7e8' },
+  amp: 0.032,
+  fieldDensity: 1,
+};
+const num = (v, d, lo, hi) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
+
 const NOISE = /* glsl */`
   // Ashima's simplex noise, 3D. Inline rather than imported: this is the only shader that needs it,
   // and a second module would be a second request for two kilobytes of maths.
@@ -318,22 +329,27 @@ export function createStage3D(canvas, options = {}) {
   const camera = new THREE.PerspectiveCamera(46, 1, 0.1, 200);
   camera.position.set(0, 0, 9.2);
 
+  const knobs = { ...SCENE_DEFAULTS, ...(options.scene || {}) };
+  knobs.palette = { ...SCENE_DEFAULTS.palette, ...((options.scene && options.scene.palette) || {}) };
+  const amp = num(knobs.amp, SCENE_DEFAULTS.amp, 0, 0.2);
+  const fieldDensity = num(knobs.fieldDensity, SCENE_DEFAULTS.fieldDensity, 0.25, 2);
+
   /* ---- one uniform block, shared by both halves -------------------------
      The object and the field read the same clock, the same palette and the same breakup value.
      That is what makes the turn from metal to points feel like one material changing resolution
      instead of two effects cross-fading. */
   const U = {
     uTime:    { value: 0 },
-    uAmp:     { value: 0.032 },
+    uAmp:     { value: amp },
     uStir:    { value: 0 },
     uFade:    { value: 0 },   // 0 = solid object, 1 = gone
     uOpacity: { value: 1 },
-    uCool:    { value: new THREE.Color('#8fbde8') },
-    uWarm:    { value: new THREE.Color('#ffd6a3') },
-    uRim:     { value: new THREE.Color('#fff7e8') },
+    uCool:    { value: new THREE.Color(knobs.palette.cool) },
+    uWarm:    { value: new THREE.Color(knobs.palette.warm) },
+    uRim:     { value: new THREE.Color(knobs.palette.rim) },
   };
   // A small first-frame displacement gives the metal a surface before the clock has advanced.
-  U.uAmp.value = 0.032;
+  U.uAmp.value = amp;
 
   // A continuous 2,3 torus knot reads as an engineered object rather than a noisy ball. Mobile
   // keeps the same silhouette with fewer tubular/radial segments, so the upgrade does not cost
@@ -499,7 +515,7 @@ export function createStage3D(canvas, options = {}) {
      Same radius as the sphere, so most of the points are inside the silhouette from the first
      frame. When the surface fades they are not a new arrival -- they are the resolution the object
      was always made of. The rest scatter into the room so the frame never ends on an empty plane. */
-  const COUNT = countFor(window.innerWidth);
+  const COUNT = Math.round(countFor(window.innerWidth) * fieldDensity);
   const RADIUS = 1.42;
   const positions = new Float32Array(COUNT * 3);
   const seeds = new Float32Array(COUNT);

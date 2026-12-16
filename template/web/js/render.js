@@ -230,10 +230,21 @@
   function renderStats() {
     const list = D.stats || [];
     if (!list.length) { $('.stats').hidden = true; return; }
-    $('#stats').innerHTML = list.map((s, i) => {
+    /* One row shape feeds both render paths below: the <stat-band> Lit element (light DOM, update
+       forced synchronous so app.js's count-up sees .count[data-to] right away) and the plain
+       innerHTML fallback for when the element never defined. The rows carry raw text — the Lit
+       template escapes on its own, the fallback goes through esc(). */
+    const rows = list.map((s, i) => {
       const n = Number(s.value) || 0;
-      return `<li class="stat reveal" style="--delay:${i * 0.08}s"><span class="stat-value"><span class="count" data-to="${n}">${n.toLocaleString()}</span><span class="stat-suffix">${esc(s.suffix)}</span></span><span class="stat-label">${esc(s.label)}</span></li>`;
-    }).join('');
+      return { n, display: n.toLocaleString(), suffix: s.suffix || '', label: s.label || '', delay: i * 0.08 };
+    });
+    const host = $('#stats');
+    if (host && window.customElements && window.customElements.get('stat-band')) {
+      host.stats = rows;
+      host.performUpdate?.(); // synchronous: the count-up starts in the same tick
+      return;
+    }
+    host.innerHTML = rows.map((r) => `<div class="stat reveal" style="--delay:${r.delay}s"><span class="stat-value"><span class="count" data-to="${r.n}">${r.display}</span><span class="stat-suffix">${esc(r.suffix)}</span></span><span class="stat-label">${esc(r.label)}</span></div>`).join('');
   }
 
   function renderProcess() {
@@ -286,8 +297,12 @@
         : t.image
         ? picture(t.image, `alt="${esc(t.imageAlt || `${t.title} screenshot`)}" width="1400" height="875" loading="lazy" decoding="async"`, [700, 1400], '(max-width: 734px) calc(100vw - 40px), 1200px')
         : `<div class="mock-body" aria-hidden="true"><span></span><span></span><span></span><span></span><small class="mock-label">Screenshot goes here</small></div><span class="sr-only">Placeholder screenshot for ${esc(t.title)}</span>`;
-      const isCaseStudy = t.primary && (t.primary.label.toLowerCase().includes('case study') || (t.primary.href && t.primary.href.includes('case-study.html')));
-      const primaryHref = isCaseStudy ? `case-study.html?id=${encodeURIComponent(t.id || 'project-one')}` : (t.primary ? t.primary.href : `case-study.html?id=${encodeURIComponent(t.id || 'project-one')}`);
+      /* An authored primary.href always wins. The renderer only synthesizes the case-study link
+         when data left it empty or '#' -- silently rewriting a real href (a tile whose case study
+         lives at another id, or one without an id) used to redirect readers to the wrong page. */
+      const primaryHref = (t.primary && t.primary.href && t.primary.href !== '#')
+        ? t.primary.href
+        : `case-study.html?id=${encodeURIComponent(t.id || 'project-one')}`;
       const ctas = [
         t.primary && `<a class="btn btn-blue btn-sm" ${linkAttrs(primaryHref)}>${esc(t.primary.label)}<span class="sr-only">: ${esc(t.title)}</span></a>`,
         t.secondary && `<a class="btn btn-ghost-blue btn-sm" ${linkAttrs(t.secondary.href)}>${esc(t.secondary.label)}<span class="sr-only">: ${esc(t.title)}</span></a>`,
@@ -341,7 +356,7 @@
       const media = p.image
         ? picture(p.image, 'alt="" width="1400" height="875" loading="lazy" decoding="async"', [700, 1400], '(max-width: 734px) 82vw, 380px')
         : `<span class="card-initial" aria-hidden="true">${esc((p.title || '?').trim().charAt(0))}</span>`;
-      return `<li class="card-item rail-item reveal" data-category="${esc(p.category || '')}" data-tags="${esc((p.tags || []).join(' '))}" style="--delay:${Math.min(i, 3) * 0.08}s"><article class="card">
+      return `<li class="card-item rail-item reveal" data-category="${esc(p.category || '')}" data-tags="${esc((p.tags || []).join('|'))}" style="--delay:${Math.min(i, 3) * 0.08}s"><article class="card">
         <div class="card-media" style="--accent:${accent(p.accent)}"><div class="card-parallax">${media}</div></div>
         <div class="card-body">
           <p class="card-eyebrow">${esc([p.category, p.year].filter(Boolean).join(' · '))}</p>
@@ -486,7 +501,7 @@
       <p class="footer-note">${esc((D.footer && D.footer.note) || `Designed and built by ${p.name || 'me'}.`)}</p>
       <div class="footer-crumbs"><a class="brand-mark" href="#top" aria-label="Back to top">${esc(p.initials || initialsOf(p.name))}</a>${ICONS.chevronRight}<span>Portfolio</span></div>
       <div class="footer-cols">${cols.map(([title, items]) => `<div><h3>${title}</h3><ul>${items.join('')}</ul></div>`).join('')}</div>
-      <div class="footer-legal"><p>Copyright © ${new Date().getFullYear()} ${esc(p.name)}. All rights reserved.</p><a href="#top">Back to top</a></div>
+      <div class="footer-legal"><p class="footer-copy">Copyright © ${new Date().getFullYear()} ${esc(p.name)}. All rights reserved.</p><a href="#top">Back to top</a></div>
     </div>`;
   }
 

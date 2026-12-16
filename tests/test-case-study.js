@@ -181,10 +181,12 @@ function mockDOMEnvironment() {
 // 5. Test dynamic rendering in case-study.js across multiple cases
 const caseStudyCode = fs.readFileSync(caseStudyJsPath, 'utf8');
 
-function runCaseStudyTest(searchQuery) {
+function runCaseStudyTest(searchQuery, mutate) {
   const doc = mockDOMEnvironment();
+  const data = JSON.parse(JSON.stringify(portfolio));
+  if (mutate) mutate(data);
   const win = {
-    PORTFOLIO: JSON.parse(JSON.stringify(portfolio)),
+    PORTFOLIO: data,
     location: { search: searchQuery },
     matchMedia: () => ({ matches: false }),
     addEventListener() {},
@@ -229,7 +231,7 @@ function runCaseStudyTest(searchQuery) {
   assert(doc.title.includes('Project Two'), `doc.title should contain Project Two, got: "${doc.title}"`);
   assert(doc.getElementById('cs-title').innerHTML.includes('Project Two'), 'cs-title should contain Project Two');
   assert(doc.querySelector('.cs-hero-tag').innerHTML.includes('Real-time telemetry'), 'hero tag should match project two');
-  assert(doc.querySelector('#interface .cs-split-copy').innerHTML.includes('60fps'), 'interface should display 60fps stat');
+  assert(doc.querySelector('#interface .cs-split-copy').innerHTML.includes('42%'), 'interface should display 42% stat');
   assert(doc.querySelector('#specs .cs-next').innerHTML.includes('Project Three'), 'specs next should link to project three');
   console.log('✅ Test Case B (?id=project-two) passed.');
 }
@@ -239,8 +241,8 @@ function runCaseStudyTest(searchQuery) {
   const { doc } = runCaseStudyTest('?id=project-three');
   assert(doc.title.includes('Project Three'), `doc.title should contain Project Three, got: "${doc.title}"`);
   assert(doc.getElementById('cs-title').innerHTML.includes('Project Three'), 'cs-title should contain Project Three');
-  assert(doc.querySelector('.cs-hero-tag').innerHTML.includes('mobile companion'), 'hero tag should match project three');
-  assert(doc.querySelector('#interface .cs-split-copy').innerHTML.includes('4.9★'), 'interface should display 4.9★ stat');
+  assert(doc.querySelector('.cs-hero-tag').innerHTML.includes('companion'), 'hero tag should match project three');
+  assert(doc.querySelector('#interface .cs-split-copy').innerHTML.includes('42%'), 'interface should display 42% stat');
   assert(doc.querySelector('#specs .cs-next').innerHTML.includes('Project One'), 'specs next should link to project one');
   console.log('✅ Test Case C (?id=project-three) passed.');
 }
@@ -291,6 +293,27 @@ function runCaseStudyTest(searchQuery) {
   assert(featuredHtml.includes('case-study.html?id=project-two'), 'featured should render link to case-study.html?id=project-two');
   assert(featuredHtml.includes('case-study.html?id=project-three'), 'featured should render link to case-study.html?id=project-three');
   console.log('✅ renderFeatured dynamically generates correct case study URLs for all featured items.');
+}
+
+// Test Case F: URLs from data are scheme-checked -- javascript: must never reach an href or
+// window.open. This is the data-driven contract: the owner fills data.js, the renderer decides
+// what is safe to link (the same safeUrl allowlist the index renderers use).
+{
+  const { doc } = runCaseStudyTest('?id=project-one', (data) => {
+    const cs = data.caseStudies['project-one'];
+    cs.liveUrl = 'javascript:alert(1)';
+    cs.filmUrl = 'javascript:alert(2)';
+    cs.nextProject.href = 'javascript:alert(3)';
+  });
+  const heroLive = doc.querySelector('.cs-hero-ctas .btn-blue');
+  assert.strictEqual(heroLive.href, '#', 'a javascript: liveUrl must fall back to # in the hero CTA');
+  const endLive = doc.querySelector('.cs-end .btn-blue');
+  assert.strictEqual(endLive.href, '#', 'a javascript: liveUrl must fall back to # in the fin section');
+  const next = doc.querySelector('#specs .cs-next').innerHTML;
+  assert(!next.includes('javascript'), 'the next-project card must not carry a javascript: URL');
+  assert(next.includes('href="#"'), 'the next-project card must fall back to #');
+  assert(/safeUrl\(cs\.filmUrl\)/.test(caseStudyCode), 'filmUrl must pass through safeUrl before window.open');
+  console.log('✅ Test Case F (javascript: URLs are neutralised) passed.');
 }
 
 console.log('\n🎉 ALL TASK 1 TESTS PASSED SUCCESSFULLY! 🎉\n');
