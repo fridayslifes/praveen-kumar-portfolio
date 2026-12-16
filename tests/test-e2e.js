@@ -23,6 +23,8 @@ const caseStudyJsPath = path.join(ROOT, 'web/js/case-study.js');
 const indexHtml = fs.readFileSync(indexHtmlPath, 'utf8');
 const caseStudyHtml = fs.readFileSync(caseStudyHtmlPath, 'utf8');
 const baseCss = fs.readFileSync(baseCssPath, 'utf8');
+// Spatial-direction assertions use the same published base stylesheet as the theme checks.
+const cssCode = baseCss;
 const sectionsCss = fs.readFileSync(sectionsCssPath, 'utf8');
 const dataJsCode = fs.readFileSync(dataJsPath, 'utf8');
 const renderJsCode = fs.readFileSync(renderJsPath, 'utf8');
