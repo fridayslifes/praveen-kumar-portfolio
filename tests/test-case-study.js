@@ -181,10 +181,12 @@ function mockDOMEnvironment() {
 // 5. Test dynamic rendering in case-study.js across multiple cases
 const caseStudyCode = fs.readFileSync(caseStudyJsPath, 'utf8');
 
-function runCaseStudyTest(searchQuery) {
+function runCaseStudyTest(searchQuery, mutate) {
   const doc = mockDOMEnvironment();
+  const data = JSON.parse(JSON.stringify(portfolio));
+  if (mutate) mutate(data);
   const win = {
-    PORTFOLIO: JSON.parse(JSON.stringify(portfolio)),
+    PORTFOLIO: data,
     location: { search: searchQuery },
     matchMedia: () => ({ matches: false }),
     addEventListener() {},
@@ -291,6 +293,27 @@ function runCaseStudyTest(searchQuery) {
   assert(featuredHtml.includes('case-study.html?id=project-two'), 'featured should render link to case-study.html?id=project-two');
   assert(featuredHtml.includes('case-study.html?id=project-three'), 'featured should render link to case-study.html?id=project-three');
   console.log('✅ renderFeatured dynamically generates correct case study URLs for all featured items.');
+}
+
+// Test Case F: URLs from data are scheme-checked -- javascript: must never reach an href or
+// window.open. This is the data-driven contract: the owner fills data.js, the renderer decides
+// what is safe to link (the same safeUrl allowlist the index renderers use).
+{
+  const { doc } = runCaseStudyTest('?id=project-one', (data) => {
+    const cs = data.caseStudies['project-one'];
+    cs.liveUrl = 'javascript:alert(1)';
+    cs.filmUrl = 'javascript:alert(2)';
+    cs.nextProject.href = 'javascript:alert(3)';
+  });
+  const heroLive = doc.querySelector('.cs-hero-ctas .btn-blue');
+  assert.strictEqual(heroLive.href, '#', 'a javascript: liveUrl must fall back to # in the hero CTA');
+  const endLive = doc.querySelector('.cs-end .btn-blue');
+  assert.strictEqual(endLive.href, '#', 'a javascript: liveUrl must fall back to # in the fin section');
+  const next = doc.querySelector('#specs .cs-next').innerHTML;
+  assert(!next.includes('javascript'), 'the next-project card must not carry a javascript: URL');
+  assert(next.includes('href="#"'), 'the next-project card must fall back to #');
+  assert(/safeUrl\(cs\.filmUrl\)/.test(caseStudyCode), 'filmUrl must pass through safeUrl before window.open');
+  console.log('✅ Test Case F (javascript: URLs are neutralised) passed.');
 }
 
 console.log('\n🎉 ALL TASK 1 TESTS PASSED SUCCESSFULLY! 🎉\n');

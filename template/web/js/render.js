@@ -486,7 +486,7 @@
       <p class="footer-note">${esc((D.footer && D.footer.note) || `Designed and built by ${p.name || 'me'}.`)}</p>
       <div class="footer-crumbs"><a class="brand-mark" href="#top" aria-label="Back to top">${esc(p.initials || initialsOf(p.name))}</a>${ICONS.chevronRight}<span>Portfolio</span></div>
       <div class="footer-cols">${cols.map(([title, items]) => `<div><h3>${title}</h3><ul>${items.join('')}</ul></div>`).join('')}</div>
-      <div class="footer-legal"><p>Copyright © ${new Date().getFullYear()} ${esc(p.name)}. All rights reserved.</p><a href="#top">Back to top</a></div>
+      <div class="footer-legal"><p class="footer-copy">Copyright © ${new Date().getFullYear()} ${esc(p.name)}. All rights reserved.</p><a href="#top">Back to top</a></div>
     </div>`;
   }
 

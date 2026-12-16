@@ -57,14 +57,24 @@ const git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', maxB
   assert(!missing.length, `template is missing ${missing.join(', ')} -- web/ gained a field the generator did not follow. Add it to tools/make-template.mjs.`);
   console.log(`2. All ${sitePaths.length} key paths from web/data.js exist in template/data.js.`);
 
-  // 3. No personal data from main leaks into this skeleton branch.
+  // 3. No personal data from main leaks into this skeleton branch. main is read from a worktree when
+  // one exists, else from the local ref, else from origin/main (the ref GitHub Actions has even on a
+  // detached checkout). Only a local, non-CI machine may skip: in CI the guard is the whole point,
+  // so a missing ref is a failure, not a pass.
   const mainWorktree = guard.worktreeOf('main');
   let mainState = null;
   try {
     mainState = guard.load(mainWorktree ? null : 'main', mainWorktree);
   } catch (e) {
-    console.log(`3. SKIP personal-leak check: cannot read main (${e.message.split('\n')[0]}).`);
-    mainState = null;
+    try {
+      mainState = guard.load('origin/main', null);
+    } catch (e2) {
+      if (process.env.CI) {
+        throw new Error(`cannot read main or origin/main in CI (${e.message.split('\n')[0]}) -- the workflow must fetch the base branch (see .github/workflows/verify.yml), because the personal-leak guard cannot be allowed to skip itself here.`);
+      }
+      console.log(`3. SKIP personal-leak check: cannot read main (${e.message.split('\n')[0]}).`);
+      mainState = null;
+    }
   }
   if (mainState) {
     const collect = (P) => {
