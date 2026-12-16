@@ -88,6 +88,11 @@ assert(/fins/.test(a) && /tailFan/.test(a) && /limbs/.test(a),
   'the body must carry a dorsal ridge, small legs and a tail fan');
 assert(/headParts\.lids/.test(a) && /nextBlink/.test(a), 'the eyes must blink irregularly');
 assert(/pointermove/.test(a), 'the eyes and head must follow the cursor within limits');
+assert(/ellipticalTube/.test(a) && /jawGeo/.test(a), 'the face must be one smooth canine form — no primitive seams');
+assert(/MeshToonMaterial/.test(a) && /gradientMap/.test(a), 'the shading must be cel-flat in three tones');
+assert(/outlineMat/.test(a) && /BackSide/.test(a), 'the body needs its thin clean outline');
+assert(/paintBelly/.test(a) && /vertexColors/.test(a), 'the contrasting underbelly must paint through vertex colours');
+assert(/Fox-like ears/.test(a), 'the head needs its fox-like ears');
 console.log('✅ 7. Antlers, mane, whiskers, ridge, legs, tail fan, blink and cursor are pinned.');
 
 // 8. The aura — glow, halo, dust, and the page-wide sky echoes.
