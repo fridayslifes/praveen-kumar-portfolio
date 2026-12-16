@@ -134,6 +134,25 @@ function waveAt(s, t, h) {
   return amp * (shaped + sway + pulse);
 }
 
+/* ---- the sakuga layer ---------------------------------------------------
+   The quality goal is One Piece fight animation, and its grammar is known:
+   long holds punctuated by rapid flurries; smear ghosts and speed lines on
+   separate layers instead of redrawing everything; impact frames that flash
+   for a split second; auras pulsing on their own timing cycle; animated
+   zoom-ins where the camera pushes in while the figure keeps moving.
+
+   MO carries the motion state; tW is the wave's own clock, which speeds up
+   during a flurry. The keeper is gentle — the flurry is a joyful display for
+   the guest, never an attack. */
+const MO = {
+  speed: 1, speedT: 1,
+  amp: 1, ampT: 1,
+  smear: 0, smearT: 0,
+  trail: 0.25, trailT: 0.25,
+  lines: 0, linesT: 0,
+};
+let tW = 0;
+
 /* ---- helpers ---------------------------------------------------------- */
 function ellipticalTube(THREE, points, profile, radSeg = 12, smooth = 22) {
   const dense = [];
@@ -218,7 +237,14 @@ function makePuffTexture(THREE) {
 export async function bootKeeperScene(canvas) {
   const host = canvas.closest('.keeper-scene') || canvas.parentElement;
   const title = document.getElementById('hero-title');
-  const THREE = await import(THREE_URL);
+  let THREE;
+  try {
+    THREE = await import(THREE_URL);
+  } catch (e) {
+    // three.js unavailable — same graceful sky as no WebGL.
+    canvas.style.display = 'none';
+    return null;
+  }
 
   let renderer;
   try {
@@ -320,9 +346,13 @@ export async function bootKeeperScene(canvas) {
     let tx = pB.x - pA.x, ty = pB.y - pA.y;
     const len = Math.hypot(tx, ty) || 1;
     tx /= len; ty /= len;
-    const off = waveAt(s, t - lag, m.h);
+    // The wave runs on its own clock (tW) so a flurry can speed it up; the
+    // smear stretches the silhouette along its velocity, Gatling-gust style.
+    const off = waveAt(s, tW - lag, m.h) * MO.amp;
+    const vel = (waveAt(s, tW - lag + 0.02, m.h) - waveAt(s, tW - lag, m.h)) / 0.02;
+    const smear = vel * 0.012 * MO.smear;
     return {
-      x: p.x - ty * off, y: p.y + tx * off,
+      x: p.x - ty * off + tx * smear, y: p.y + tx * off + ty * smear,
       z: p.z + off / m.h * 0.55,
       tx, ty,
       angle: Math.atan2(ty, tx),
@@ -360,6 +390,7 @@ export async function bootKeeperScene(canvas) {
   }
 
   function updateTube(t) {
+    if (REDUCED) tW = T_STILL;
     for (let i = 0; i < SEG; i++) {
       const s = i / (SEG - 1);
       const f = framePoint(s, t);
@@ -635,6 +666,172 @@ export async function bootKeeperScene(canvas) {
   }));
   scene.add(dust);
 
+  /* ---- sakuga FX pools --------------------------------------------------
+     Ghost afterimages (three delayed copies of the body), speed lines on
+     their own layer, haki-style aura bolts on their own timing cycle, and
+     the impact frame's shock ring and full-screen flash. */
+  const GHOSTS = 3;
+  const ghostMats = [];
+  const ghostGeo = [];
+  const ghostPos = [];
+  for (let g = 0; g < GHOSTS; g++) {
+    const arr = new Float32Array(SEG * RAD * 3);
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(arr, 3));
+    geo.setIndex(indices);
+    const mat = new THREE.MeshBasicMaterial({
+      color: pal.accent, transparent: true, opacity: 0.05,
+      blending: THREE.AdditiveBlending, depthWrite: false,
+    });
+    scene.add(new THREE.Mesh(geo, mat));
+    ghostMats.push(mat);
+    ghostGeo.push(geo);
+    ghostPos.push(arr);
+  }
+  function updateGhosts() {
+    for (let g = 0; g < GHOSTS; g++) {
+      const lag = 0.055 * (g + 1);
+      const arr = ghostPos[g];
+      for (let i = 0; i < SEG; i++) {
+        const s = i / (SEG - 1);
+        const f = framePoint(s, 0, lag);
+        const [wx, wy] = toWorld(f.x, f.y);
+        const wr = (f.r / m.h) * (1.02 + g * 0.02);
+        for (let j = 0; j < RAD; j++) {
+          const a = (j / RAD) * Math.PI * 2;
+          const o = (i * RAD + j) * 3;
+          arr[o] = wx - f.ty * Math.cos(a) * wr;
+          arr[o + 1] = wy + f.tx * Math.cos(a) * wr;
+          arr[o + 2] = f.z + Math.sin(a) * wr;
+        }
+      }
+      ghostGeo[g].attributes.position.needsUpdate = true;
+      ghostMats[g].opacity = 0.035 + MO.trail * (0.24 - g * 0.06);
+    }
+  }
+
+  // Speed lines: streaks along the motion, on their own layer.
+  const LINES = 48;
+  const linePos = new Float32Array(LINES * 6);
+  const lineSeeds = new Float32Array(LINES * 2);
+  {
+    const rand = (() => { let s = 424242; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); })();
+    for (let i = 0; i < LINES; i++) {
+      lineSeeds[i * 2] = rand();           // s along the body
+      lineSeeds[i * 2 + 1] = 0.5 + rand(); // length factor
+    }
+  }
+  const lineGeo = new THREE.BufferGeometry();
+  lineGeo.setAttribute('position', new THREE.BufferAttribute(linePos, 3));
+  const lineMat = new THREE.LineBasicMaterial({
+    color: 0xffffff, transparent: true, opacity: 0,
+    blending: THREE.AdditiveBlending, depthWrite: false,
+  });
+  scene.add(new THREE.LineSegments(lineGeo, lineMat));
+  function updateSpeedLines() {
+    lineMat.opacity = MO.lines * 0.42;
+    if (MO.lines < 0.02) return;
+    for (let i = 0; i < LINES; i++) {
+      const s = lineSeeds[i * 2];
+      const f = framePoint(s, 0);
+      const [x, y] = toWorld(f.x, f.y);
+      const len = (0.05 + 0.09 * lineSeeds[i * 2 + 1]) * MO.lines;
+      const o = i * 6;
+      linePos[o] = x - f.tx * len;
+      linePos[o + 1] = y - f.ty * len;
+      linePos[o + 2] = f.z - 0.05;
+      linePos[o + 3] = x + f.tx * len * 0.35;
+      linePos[o + 4] = y + f.ty * len * 0.35;
+      linePos[o + 5] = f.z - 0.05;
+    }
+    lineGeo.attributes.position.needsUpdate = true;
+  }
+
+  // Aura bolts: haki-style lightning on its own timing cycle.
+  const BOLTS = 16, BOLT_SEGS = 5;
+  const boltPos = new Float32Array(BOLTS * BOLT_SEGS * 2 * 3);
+  const boltGeo = new THREE.BufferGeometry();
+  boltGeo.setAttribute('position', new THREE.BufferAttribute(boltPos, 3));
+  const boltMat = new THREE.LineBasicMaterial({
+    color: pal.accent, transparent: true, opacity: 0.85,
+    blending: THREE.AdditiveBlending, depthWrite: false,
+  });
+  scene.add(new THREE.LineSegments(boltGeo, boltMat));
+  const bolts = Array.from({ length: BOLTS }, () => ({ born: -1, s: 0, side: 1, seed: 0 }));
+  function spawnBolt(t) {
+    const b = bolts.find((x) => t - x.born > 0.14);
+    if (!b) return;
+    b.born = t;
+    b.s = 0.08 + Math.random() * 0.86;
+    b.side = Math.random() < 0.5 ? -1 : 1;
+    b.seed = Math.random() * 100;
+  }
+  function updateBolts(t) {
+    for (let i = 0; i < BOLTS; i++) {
+      const b = bolts[i];
+      const age = t - b.born;
+      const live = b.born > 0 && age < 0.14;
+      for (let j = 0; j < BOLT_SEGS; j++) {
+        const o = (i * BOLT_SEGS + j) * 6;
+        if (!live) {
+          for (let k = 0; k < 6; k++) boltPos[o + k] = 0;
+          continue;
+        }
+        const f = framePoint(b.s, 0);
+        const [x, y] = toWorld(f.x, f.y);
+        const t0 = j / BOLT_SEGS, t1 = (j + 1) / BOLT_SEGS;
+        const zig = (u) => (Math.sin(b.seed + u * 19) * 0.5 + b.side) * (0.02 + u * 0.075);
+        boltPos[o] = x - f.ty * zig(t0);
+        boltPos[o + 1] = y + f.tx * zig(t0);
+        boltPos[o + 2] = f.z + 0.02;
+        boltPos[o + 3] = x - f.ty * zig(t1);
+        boltPos[o + 4] = y + f.tx * zig(t1);
+        boltPos[o + 5] = f.z + 0.02;
+      }
+    }
+    boltGeo.attributes.position.needsUpdate = true;
+    boltMat.opacity = 0.85 * Math.min(1, MO.trail * 1.6);
+  }
+
+  // The impact frame: a shock ring and a full-screen flash.
+  const shockMat = new THREE.MeshBasicMaterial({
+    color: 0xffffff, transparent: true, opacity: 0,
+    blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+  });
+  const shockRing = new THREE.Mesh(new THREE.RingGeometry(0.92, 1, 48), shockMat);
+  shockRing.visible = false;
+  scene.add(shockRing);
+  const flash = new THREE.Mesh(
+    new THREE.PlaneGeometry(300, 200),
+    new THREE.MeshBasicMaterial({
+      color: 0xffffff, transparent: true, opacity: 0, depthTest: false,
+      blending: THREE.AdditiveBlending,
+    }),
+  );
+  flash.position.z = 0.8;
+  scene.add(flash);
+  let shockLife = 0;
+  function triggerImpact() {
+    shockLife = 1;
+    const f0 = framePoint(0.02, 0);
+    const [x, y] = toWorld(f0.x, f0.y);
+    shockRing.position.set(x, y, f0.z + 0.05);
+    flash.material.opacity = 0.5;
+    dustKick = 7;
+  }
+  function updateImpact(dt) {
+    if (shockLife > 0) {
+      shockLife = Math.max(0, shockLife - dt * 1.9);
+      shockRing.visible = true;
+      const k = 1 - shockLife;
+      shockRing.scale.setScalar(0.12 + k * 1.35);
+      shockMat.opacity = shockLife * 0.75;
+    } else {
+      shockRing.visible = false;
+    }
+    flash.material.opacity *= Math.pow(0.02, dt); // fast fade after the flash
+  }
+
   /* ---- cursor, glances, blink ------------------------------------------ */
   const pointer = { x: 0, y: 0, has: false };
   window.addEventListener('pointermove', (e) => {
@@ -764,7 +961,7 @@ export async function bootKeeperScene(canvas) {
     }
     headHalo.position.set(head.position.x, head.position.y, head.position.z - 0.16);
     const hh = (f0.r / m.h) * 9.5 * (1 + 0.05 * Math.sin(t * 0.5));
-    headHalo.scale.set(hh, hh, 1);
+    headHalo.scale.set(hh * (1 + MO.smear * 0.85), hh, 1); // the smear streak
     const [nx, ny] = toWorld(m.anchor.x, m.anchor.y);
     nameHalo.position.set(nx, ny, -0.5);
     nameHalo.scale.set(Math.max(m.w, m.nameBox.w * 1.9) / m.h * 1.15,
@@ -779,20 +976,73 @@ export async function bootKeeperScene(canvas) {
 
     for (let i = 0; i < DUST; i++) {
       dustPos[i * 3] += Math.sin(t * 0.11 + dustSeed[i * 2]) * 0.00042;
-      dustPos[i * 3 + 1] += dustSeed[i * 2 + 1] * 0.016;
+      dustPos[i * 3 + 1] += dustSeed[i * 2 + 1] * 0.016 * dustKick;
       if (dustPos[i * 3 + 1] > 0.8) dustPos[i * 3 + 1] = -0.8;
     }
     dustGeo.attributes.position.needsUpdate = true;
 
-    // Camera parallax: the scene leans gently with the guest — depth you feel.
-    if (pointer.has && !REDUCED) {
-      camera.position.x += (pointer.x * 0.075 - camera.position.x) * 0.03;
-      camera.position.y += (pointer.y * 0.05 - camera.position.y) * 0.03;
-      camera.lookAt(0, 0, 0);
-    }
+    // Camera: gentle parallax; the animated zoom-in of a flurry (the Sakuga
+    // U.T. — the camera pushes in while the figure keeps moving); its shake.
+    const shakeAmp = shake * shake * 0.012;
+    const baseZ = (1 / 2) / Math.tan((19 * Math.PI) / 180);
+    camera.position.x += ((pointer.has ? pointer.x * 0.075 : 0) + (Math.random() * 2 - 1) * shakeAmp - camera.position.x) * 0.08;
+    camera.position.y += ((pointer.has ? pointer.y * 0.05 : 0) + (Math.random() * 2 - 1) * shakeAmp - camera.position.y) * 0.08;
+    camera.position.z += (baseZ - camPush * 0.24 - camera.position.z) * 0.05;
+    camera.lookAt(0, 0, 0);
   }
 
   // -- loop, pause and lifecycle ------------------------------------------
+  // The sakuga tempo: long holds punctuated by rapid flurries. Calm is the
+  // limited-animation baseline; the flurry is the "on ones" moment.
+  const S = { phase: 'calm', t: 0, next: 15 };
+  let dustKick = 1;
+  let shake = 0;
+  let camPush = 0;
+  if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('burst')) S.next = 1.2;
+  if (typeof window !== 'undefined') window.__keeperBurst = () => { S.next = 0; };
+
+  function stepSakuga(t, dt) {
+    S.t += dt;
+    switch (S.phase) {
+      case 'calm':
+        MO.speedT = 1; MO.ampT = 1; MO.smearT = 0; MO.trailT = 0.25; MO.linesT = 0;
+        if (t > S.next) { S.phase = 'windup'; S.t = 0; }
+        break;
+      case 'windup': // anticipation — the breath before the burst
+        MO.ampT = 0.72; MO.speedT = 0.72; MO.trailT = 0.4;
+        if (Math.random() < dt * 5) spawnBolt(t);
+        if (S.t > 0.6) { S.phase = 'flurry'; S.t = 0; }
+        break;
+      case 'flurry': // rapid flurries — smears, speed lines, aura bolts
+        MO.speedT = 2.15; MO.ampT = 1.9; MO.smearT = 1; MO.trailT = 1; MO.linesT = 1;
+        if (Math.random() < dt * 14) spawnBolt(t);
+        shake = Math.max(shake, 0.5);
+        camPush = 1;
+        if (S.t > 2.3) { S.phase = 'impact'; S.t = 0; triggerImpact(); }
+        break;
+      case 'impact': // the impact frame — a split second of pure beat
+        MO.speedT = 1.7; MO.ampT = 1.5; MO.smearT = 0.6; MO.trailT = 0.85; MO.linesT = 0.65;
+        shake = 1;
+        if (S.t > 0.14) { S.phase = 'settle'; S.t = 0; }
+        break;
+      case 'settle': { // follow-through — ease back to the long hold
+        const k = smoothstep(0, 1.5, S.t);
+        MO.speedT = 1.7 - 0.7 * k; MO.ampT = 1.5 - 0.5 * k;
+        MO.smearT = 0.6 * (1 - k); MO.trailT = 0.85 - 0.6 * k; MO.linesT = 0.65 * (1 - k);
+        if (S.t > 1.5) { S.phase = 'calm'; S.t = 0; S.next = t + 11 + Math.random() * 7; }
+        break;
+      }
+    }
+    // Smooth tempo changes — the body never teleports between speeds.
+    for (const k of ['speed', 'amp', 'smear', 'trail', 'lines']) {
+      MO[k] += (MO[k + 'T'] - MO[k]) * Math.min(1, dt * 6);
+    }
+    tW += dt * MO.speed * 0.75;
+    shake = Math.max(0, shake - dt * 3.2);
+    camPush = Math.max(0, camPush - dt * 0.55);
+    dustKick += (1 - dustKick) * Math.min(1, dt * 2.4);
+  }
+
   let raf = 0;
   let running = false;
   let t0 = 0;
@@ -802,8 +1052,15 @@ export async function bootKeeperScene(canvas) {
     raf = requestAnimationFrame(frame);
     if (!t0) t0 = now;
     const t = (now - t0) / 1000;
+    const dt = Math.min(0.05, t - (frame.last || t));
+    frame.last = t;
+    stepSakuga(t, dt);
     updateTube(t);
     layoutAttachments(t);
+    updateGhosts();
+    updateSpeedLines();
+    updateBolts(t);
+    updateImpact(dt);
     renderer.render(scene, camera);
   }
 
@@ -822,6 +1079,9 @@ export async function bootKeeperScene(canvas) {
   measure();
   head.rotation.set(0, 0, 0);
   if (REDUCED) {
+    for (const gm of ghostMats) gm.opacity = 0;
+    lineMat.opacity = 0;
+    boltMat.opacity = 0;
     updateTube(T_STILL);
     layoutAttachments(T_STILL);
     renderer.render(scene, camera);
@@ -867,6 +1127,8 @@ export async function bootKeeperScene(canvas) {
 }
 
 // Auto-boot when the hero is on the page; safe to import without a DOM.
+// (?burst=1 starts a flurry early; window.__keeperBurst() triggers one live —
+//  the verification hooks for the sakuga layer.)
 if (typeof document !== 'undefined' && typeof requestAnimationFrame === 'function') {
   const c = document.getElementById('keeper-canvas');
   if (c) {

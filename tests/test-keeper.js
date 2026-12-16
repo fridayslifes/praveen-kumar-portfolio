@@ -98,6 +98,18 @@ assert(/headParts\.pupils/.test(a), 'the pupils must track the guest');
 assert(/doubleBlink/.test(a) && /glance/.test(a), 'idle glances and double-blinks keep it alive');
 assert(/makePuffTexture/.test(a) && /z: 0\.38/.test(a), 'cloud layers must sit at depths the body weaves through');
 assert(/camera\.position\.x \+=/.test(a), 'the camera must parallax gently with the guest');
+
+// 7b. The sakuga layer — the One Piece fight grammar.
+assert(/windup/.test(a) && /flurry/.test(a) && /impact/.test(a) && /settle/.test(a),
+  'the burst must follow the sakuga beats: anticipation, flurry, impact frame, settle');
+assert(/ghostMats/.test(a) && /updateGhosts/.test(a), 'smear ghosts must trail the body');
+assert(/speedLines|updateSpeedLines/.test(a), 'speed lines must sit on their own layer');
+assert(/spawnBolt/.test(a), 'aura bolts must pulse on their own timing cycle');
+assert(/shockRing/.test(a) && /triggerImpact/.test(a) && /flash/.test(a),
+  'the impact frame needs its shock ring and flash');
+assert(/tW \+= dt \* MO\.speed/.test(a), 'the flurry must speed the wave clock itself');
+assert(/camPush/.test(a) && /shake/.test(a), 'the camera must push in and shake with the flurry');
+console.log('✅ 7b. The sakuga layer — flurries, smears, speed lines, bolts, impact frames — is pinned.');
 console.log('✅ 7. Antlers, mane, whiskers, ridge, legs, tail fan, blink and cursor are pinned.');
 
 // 8. The aura — glow, halo, dust, and the page-wide sky echoes.
@@ -113,14 +125,36 @@ console.log('✅ 8. The aura and the page-wide sky echoes are pinned.');
 
 // 7. Import smoke: the module parses and links as ESM and exports its boot.
 //    (node treats .js as CommonJS here, so the module is imported through a
-//    temp .mjs copy; the DOM guard keeps it inert without a page.)
-const tmp = path.join(os.tmpdir(), `keeper-scene-smoke-${process.pid}.mjs`);
+//    temp .mjs copy INSIDE the js tree — so the vendored three.js URL resolves
+//    for real. The DOM guard keeps the module inert without a page.)
+const tmp = path.join(ROOT, 'template/web/js/.keeper-scene-smoke.mjs');
 fs.copyFileSync(path.join(ROOT, 'template/web/js/keeper-scene.js'), tmp);
 (async () => {
   const mod = await import(pathToFileURL(tmp).href);
   assert.strictEqual(typeof mod.bootKeeperScene, 'function', 'keeper-scene.js must export bootKeeperScene');
+  // Drive the no-WebGL path for real: three.js loads (vendored), the renderer
+  // cannot start against a dead canvas, and the boot must fall back cleanly.
+  const fakeCanvas = {
+    style: {},
+    closest: () => ({ getBoundingClientRect: () => ({ left: 0, top: 0, width: 1440, height: 900 }) }),
+    getContext: () => null,
+    addEventListener: () => {},
+  };
+  globalThis.document = {
+    getElementById: () => null,
+    documentElement: { getAttribute: () => null },
+    createElement: () => ({ width: 0, height: 0, getContext: () => ({ createRadialGradient: () => ({ addColorStop() {} }), fillRect() {}, fillStyle: '' }) }),
+  };
+  globalThis.getComputedStyle = () => ({ getPropertyValue: () => '' });
+  globalThis.matchMedia = () => ({ matches: false, addEventListener() {} });
+  globalThis.MutationObserver = class { observe() {} };
+  globalThis.IntersectionObserver = class { constructor(f) { this.f = f; } observe() {} };
+  globalThis.window = { addEventListener: () => {}, devicePixelRatio: 1 };
+  const result = await mod.bootKeeperScene(fakeCanvas);
+  assert.strictEqual(result, null, 'without WebGL the boot must fall back to the composed sky');
+  assert.strictEqual(fakeCanvas.style.display, 'none', 'without WebGL the canvas must hide itself');
   fs.unlinkSync(tmp);
-  console.log('✅ 9. The module imports cleanly and exports its boot.');
+  console.log('✅ 9. The module imports cleanly, three.js resolves, and the no-WebGL fallback is verified live.');
 
   console.log('\n🎉 ALL KEEPER STEP-2 TESTS PASSED! 🎉\n');
 })().catch((e) => {
