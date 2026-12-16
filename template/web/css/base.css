@@ -2140,7 +2140,12 @@ html:not(.js) .contact {
    The dragon preview owns the hero: a full-bleed canvas behind the name, with the legacy stage
    furniture hidden (kept in the DOM until the full rebuild re-cuts it). The canvas is
    pointer-transparent so the quick-jumps above it stay clickable. */
-.keeper-scene { position: absolute; inset: 0; z-index: 0; }
+.keeper-scene {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: linear-gradient(180deg, var(--keeper-sky-a) 0%, var(--keeper-sky-b) 100%);
+}
 #keeper-canvas { display: block; width: 100%; height: 100%; pointer-events: none; }
 
 .hero.is-keeper { min-height: clamp(560px, 92svh, 1040px); }

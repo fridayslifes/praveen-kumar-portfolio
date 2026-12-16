@@ -1,98 +1,100 @@
 /* ============================================================================
-   Keeper of the Sky — preview contract + render smoke
+   Keeper of the Sky — step 1: the scene scaffold and the swimming tube
    ============================================================================
-   The hero's living scene (the dragon) is canvas work no behavioral suite can
-   see, so this pins it the way stage3d is pinned: source-level contract plus a
-   stubbed render smoke that actually drives the frame loop and catches broken
-   palette keys and dead geometry before they reach the page.
+   The hero's living scene is WebGL work no behavioral suite can see, so this
+   pins the step's contract the way stage3d is pinned: source-level pins plus a
+   real import smoke. Steps 2–5 (head, cel shading, clouds, arrival) re-pin
+   this suite as they land.
    ============================================================================ */
 
-const { spawnSync } = require('node:child_process');
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
-const vm = require('node:vm');
+const { pathToFileURL } = require('node:url');
 const assert = require('node:assert');
 
 const ROOT = path.resolve(__dirname, '..');
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 
-// 1. The scene is wired into both pages, canvas before app.js.
+// 1. The scene is wired into both pages; the 2D interim engine is gone.
 for (const tree of ['web', 'template/web']) {
   const html = read(`${tree}/index.html`);
   assert(/<section class="hero is-keeper"[^>]*id="top"/.test(html), `${tree}: the hero must carry the is-keeper scene`);
   assert(/<canvas id="keeper-canvas">/.test(html), `${tree}: the scene needs its canvas`);
-  assert(/<script src="js\/keeper\.js\?v=\d+" defer><\/script>/.test(html), `${tree}: keeper.js must load`);
-  const at = html.indexOf('js/keeper.js');
-  const app = html.indexOf('js/app.js');
-  assert(at > -1 && app > -1 && at < app, `${tree}: keeper.js must load before app.js`);
+  assert(/<script type="module" src="js\/keeper-scene\.js\?v=\d+"><\/script>/.test(html), `${tree}: keeper-scene.js must load as a module`);
+  assert(!/keeper\.js/.test(html), `${tree}: the 2D interim engine must be gone from the page`);
   const appJs = read(`${tree}/js/app.js`);
   assert(/stageCanvas && stage && !document\.querySelector\('\.keeper-scene'\)/.test(appJs),
     `${tree}: the legacy stage must stand down when the keeper scene is present`);
+  const css = read(`${tree}/css/base.css`);
+  assert(/#keeper-canvas[^}]*pointer-events: none/s.test(css), `${tree}: the canvas must stay pointer-transparent`);
+  assert(/--keeper-sky-a/.test(css) && /\.keeper-scene[^}]*--keeper-sky-a/s.test(css),
+    `${tree}: the scene sky must paint from the theme tokens`);
 }
-const a = read('web/js/keeper.js');
-const b = read('template/web/js/keeper.js');
-assert.strictEqual(a, b, 'keeper.js must not drift between the trees');
-console.log('✅ 1. Both pages host the keeper scene and the legacy stage stands down.');
+const a = read('web/js/keeper-scene.js');
+const b = read('template/web/js/keeper-scene.js');
+assert.strictEqual(a, b, 'keeper-scene.js must not drift between the trees');
+console.log('✅ 1. Both pages host the three.js scene; the interim 2D engine is gone.');
 
-// 2. The palette is token-driven (design/tokens.json -> base.css -> getComputedStyle).
+// 2. Vendored libraries only — no CDN, no build step.
+assert(/new URL\('\.\.\/vendor\/three\/three\.module\.js', import\.meta\.url\)/.test(a),
+  'three.js must load from the vendored path via import.meta.url');
+assert(!/from\s+['"]https?:/.test(a) && !/(?:import|src=|href=)\s*[("'=]+\s*['"]https?:/.test(a),
+  'keeper-scene.js must not reference any CDN');
+for (const tree of ['web/vendor/gsap', 'template/web/vendor/gsap']) {
+  assert(fs.existsSync(path.join(ROOT, tree, 'gsap-core.js')), `${tree}/gsap-core.js must be vendored for the timing steps`);
+}
+assert(!/^\s*import\s/m.test(read('template/web/vendor/gsap/gsap-core.js'))
+  && !/require\(/.test(read('template/web/vendor/gsap/gsap-core.js')),
+  'gsap-core.js must be self-contained');
+console.log('✅ 2. three.js and GSAP are vendored; nothing loads from a CDN.');
+
+// 3. The guardrails: pixel-ratio cap, off-screen pause, reduced-motion still pose.
+assert(/Math\.min\(window\.devicePixelRatio \|\| 1, 1\.5\)/.test(a), 'pixel ratio must be capped at 1.5');
+assert(/IntersectionObserver/.test(a), 'the render loop must pause off-screen');
+assert(/prefers-reduced-motion/.test(a) && /T_STILL/.test(a), 'reduced motion must hold one still composed pose');
+assert(/visibilitychange/.test(a), 'the loop must stop when the tab is hidden');
+assert(/WebGLRenderer/.test(a) && /canvas\.style\.display = 'none'/.test(a), 'no WebGL must fall back to the composed token sky');
+console.log('✅ 3. Pixel cap, off-screen pause, reduced motion and the no-WebGL fallback are pinned.');
+
+// 4. The swim: traveling wave growing toward the tail, dip before rise, no mechanical loop.
+assert(/t \* 0\.42 - s \* 7\.2/.test(a), 'the wave must travel head to tail with a phase lag');
+assert(/Math\.pow\(s, 1\.35\)/.test(a), 'the wave amplitude must grow toward the tail');
+assert(/0\.22 \* Math\.sin\(2 \* th/.test(a), 'each rise must be preceded by its small dip');
+assert(/t \* 0\.23 - s \* 2\.1/.test(a), 'a second incommensurate sway must keep the motion organic');
+assert(/smoothstep\(0\.55, 1, s\)/.test(a), 'the body must taper toward the tail');
+console.log('✅ 4. The swim signature — wave, dip, taper and the incommensurate sway — is pinned.');
+
+// 5. Composition: one loop around the real HTML heading; tighter coil on phones.
+assert(/hero-title/.test(a) && /buildSpine/.test(a), 'the curve must loop around #hero-title');
+assert(/w <= 734 \? 0\.78 : 1/.test(a), 'phones must get the tighter coil');
+const html = read('template/web/index.html');
+assert(/<h1 class="hero-title" id="hero-title">/.test(html), 'the name must stay a real HTML heading');
+console.log('✅ 5. The composition loops around the real heading; mobile coils tighter.');
+
+// 6. The palette is token-driven in both themes.
 const tokens = JSON.parse(read('design/tokens.json'));
-for (const name of ['--keeper-sky-a', '--keeper-sky-b', '--keeper-body', '--keeper-accent', '--keeper-eye', '--keeper-cloud']) {
+for (const name of ['--keeper-sky-a', '--keeper-sky-b', '--keeper-body', '--keeper-body-shade', '--keeper-accent', '--keeper-eye']) {
   assert(tokens.root.tokens.some((e) => e.name === name), `root tokens must carry ${name}`);
-  assert(tokens.dark.tokens.some((e) => e.name === name), `dark tokens must carry ${name} (Moon Ink)`);
+  assert(tokens.dark.tokens.some((e) => e.name === name), `dark tokens must carry ${name}`);
 }
-assert(/getComputedStyle/.test(a) && /--keeper-sky-a/.test(a), 'keeper.js must read the theme tokens live');
-console.log('✅ 2. Pearl Dawn and Moon Ink both live in the token pipeline.');
+assert(/readPalette/.test(a) && /--keeper-body/.test(a), 'the scene must read the theme tokens live');
+console.log('✅ 6. Pearl Dawn and Moon Ink both flow through the token pipeline.');
 
-// 3. The brief's motions are present in the engine.
-for (const [needle, label] of [
-  ['arrival', 'arrival (clouds part, head first)'],
-  ['Math.sin(t * 0.42 - s * 7.2)', 'the swimming wave down the spine'],
-  ['blink', 'the blink'],
-  ['towards', 'the head-and-eyes cursor follow'],
-  ['scrollP', 'the scroll rise'],
-  ['sweep', 'the theme-switch light sweep'],
-  ['prefers-reduced-motion', 'the reduced-motion still pose'],
-  ['IntersectionObserver', 'the off-screen pause'],
-]) {
-  assert(a.includes(needle), `keeper.js must implement ${label}`);
-}
-console.log('✅ 3. All five motions and both guardrails are in the engine.');
+// 7. Import smoke: the module parses and links as ESM and exports its boot.
+//    (node treats .js as CommonJS here, so the module is imported through a
+//    temp .mjs copy; the DOM guard keeps it inert without a page.)
+const tmp = path.join(os.tmpdir(), `keeper-scene-smoke-${process.pid}.mjs`);
+fs.copyFileSync(path.join(ROOT, 'template/web/js/keeper-scene.js'), tmp);
+(async () => {
+  const mod = await import(pathToFileURL(tmp).href);
+  assert.strictEqual(typeof mod.bootKeeperScene, 'function', 'keeper-scene.js must export bootKeeperScene');
+  fs.unlinkSync(tmp);
+  console.log('✅ 7. The module imports cleanly and exports its boot.');
 
-// 4. Render smoke: drive the frame loop against a stubbed canvas. This is what
-//    caught a broken palette key on first write — dead colors must not reach the page.
-const grad = { addColorStop() {} };
-const ctx = new Proxy({ createLinearGradient: () => grad, createRadialGradient: () => grad }, {
-  get(t, k) { return k in t ? t[k] : () => {}; },
-  set() { return true; },
+  console.log('\n🎉 ALL KEEPER STEP-1 TESTS PASSED! 🎉\n');
+})().catch((e) => {
+  try { fs.unlinkSync(tmp); } catch {}
+  console.error(e);
+  process.exit(1);
 });
-const rect = { left: 0, top: 0, width: 1440, height: 900 };
-const el = {
-  getContext: () => ctx, clientWidth: 1440, clientHeight: 900, width: 0, height: 0,
-  getBoundingClientRect: () => rect, closest: () => ({ getBoundingClientRect: () => rect }),
-};
-const title = { getBoundingClientRect: () => ({ left: 400, top: 300, width: 640, height: 120 }) };
-const win = {
-  matchMedia: () => ({ matches: false, addEventListener() {} }),
-  addEventListener() {}, devicePixelRatio: 2,
-  requestAnimationFrame: (f) => { if (!win._frames) win._frames = 0; if (win._frames++ < 8) f(win._frames * 16); return 1; },
-  cancelAnimationFrame: () => {},
-};
-const sandbox = {
-  window: win,
-  document: {
-    getElementById: (id) => (id === 'keeper-canvas' ? el : id === 'hero-title' ? title : null),
-    documentElement: { getAttribute: () => null },
-  },
-  getComputedStyle: () => ({ getPropertyValue: () => '' }),
-  MutationObserver: class { observe() {} },
-  IntersectionObserver: class { constructor(f) { this.f = f; } observe() { this.f([{ isIntersecting: true }]); } },
-  requestAnimationFrame: win.requestAnimationFrame,
-  cancelAnimationFrame: win.cancelAnimationFrame,
-  performance: { now: () => 16 },
-  Math, parseInt,
-};
-vm.runInNewContext(a, sandbox);
-assert(win._frames >= 3, 'the frame loop must actually run against the stub');
-console.log(`✅ 4. Render smoke: ${win._frames} frames driven with no dead palette or geometry.`);
-
-console.log('\n🎉 ALL KEEPER OF THE SKY TESTS PASSED! 🎉\n');
