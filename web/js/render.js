@@ -440,9 +440,13 @@
     }).join(' ');
 
     const photo = $('#about-photo');
+    const initials = `<span class="portrait-initials" aria-hidden="true">${esc(p.initials || initialsOf(p.name))}</span>`;
+    const caption = a.caption ? `<figcaption>${esc(a.caption)}</figcaption>` : '';
+    // The initials sit underneath the photo. If the photo path is wrong or the file is missing,
+    // the image removes itself and the card falls back to initials instead of a broken icon.
     photo.innerHTML = p.photo
-      ? `<img src="${esc(safeUrl(p.photo))}" alt="Portrait of ${esc(p.name)}" loading="lazy">${a.caption ? `<figcaption>${esc(a.caption)}</figcaption>` : ''}`
-      : `<span class="portrait-initials" aria-hidden="true">${esc(p.initials || initialsOf(p.name))}</span>${a.caption ? `<figcaption>${esc(a.caption)}</figcaption>` : ''}`;
+      ? `${initials}<img src="${esc(safeUrl(p.photo))}" alt="Portrait of ${esc(p.name)}" loading="lazy" decoding="async" onerror="this.remove()">${caption}`
+      : `${initials}${caption}`;
 
     $('#facts').innerHTML = (a.facts || []).map((f) => `<div class="fact"><dt>${esc(f.label)}</dt><dd>${esc(f.value)}</dd></div>`).join('');
     $('#about-ctas').innerHTML = [

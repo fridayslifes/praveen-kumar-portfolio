@@ -41,6 +41,17 @@ so the fix is usually one line in the make-template manifest — not a hunt thro
 4. `node tools/make-template.mjs` to regenerate, `node tools/validate-data.mjs` to check,
    `bash tests/run.sh` before committing.
 
+## Recruiter-facing fields
+
+- `faq` is required: a list of `{ q, a }` rows for the home-page FAQ band. Keep each answer to
+  one or two plain sentences. An empty list hides the band, its nav links and its footer link.
+- `person.photo` is optional and holds a path under `assets/me/` (for example
+  `assets/me/portrait.jpg`). The About card shows it above the initials; the initials stay
+  underneath as the fallback when the file is missing. The folder is personal content and is
+  never copied to the template or the demo.
+- `person.resume` is optional: set it only when the PDF is safe to share in public.
+- Reading order, copy rules and the photo guide: `docs/content-system.md`.
+
 ## Related contracts
 
 - Theme tokens: `design/tokens.json` → `tools/tokens.mjs` (docs/figma-tokens.md).

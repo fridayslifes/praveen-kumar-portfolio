@@ -159,11 +159,11 @@
   const setScrolled = () => nav.classList.toggle('is-scrolled', window.scrollY > 4);
 
   if ('IntersectionObserver' in window) {
-    const map = { process: 'work', work: 'work', projects: 'work', 'open-source': 'work', credentials: 'work', experience: 'experience', skills: 'skills', about: 'about', testimonials: 'about', contact: 'contact' };
+    const map = { process: 'work', work: 'work', projects: 'work', 'open-source': 'work', credentials: 'work', experience: 'experience', skills: 'skills', about: 'about', testimonials: 'about', faq: 'faq', contact: 'contact' };
     const visible = new Set();
     const io = new IntersectionObserver((entries) => {
       entries.forEach((e) => (e.isIntersecting ? visible.add(e.target.id) : visible.delete(e.target.id)));
-      const order = ['process', 'work', 'projects', 'experience', 'skills', 'about', 'testimonials', 'contact'];
+      const order = ['process', 'work', 'projects', 'open-source', 'credentials', 'experience', 'skills', 'about', 'testimonials', 'faq', 'contact'];
       const id = order.find((s) => visible.has(s));
       const target = id ? map[id] : null;
       navLinks.forEach((a) => {
