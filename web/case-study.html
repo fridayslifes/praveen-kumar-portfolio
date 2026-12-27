@@ -24,9 +24,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Spectral:ital,wght@0,400;0,500;1,400&display=swap">
-  <link rel="stylesheet" href="css/base.css?v=62">
-  <link rel="stylesheet" href="css/sections.css?v=39">
-  <link rel="stylesheet" href="css/case-study.css?v=24">
+  <link rel="stylesheet" href="css/base.css?v=63">
+  <link rel="stylesheet" href="css/sections.css?v=40">
+  <link rel="stylesheet" href="css/case-study.css?v=25">
   <script>
     (() => {
       document.documentElement.classList.add('js');
@@ -39,10 +39,11 @@
       } catch (_) {}
     })();
   </script>
-  <script src="js/data.js?v=31" defer></script>
+  <script src="js/data.js?v=32" defer></script>
   <script src="js/particles.js?v=3" defer></script>
-  <script src="js/case-study.js?v=10" defer></script>
+  <script src="js/case-study.js?v=11" defer></script>
   <script src="js/credential-floats.js?v=22" defer></script>
+  <script src="js/dev-switch.js?v=1" defer></script>
 </head>
 <body class="cs-page">
   <a class="skip-link" href="#cs-main">Skip to content</a>
@@ -231,6 +232,12 @@
       </div>
     </nav>
 
+    <!-- Flexible project blocks: each project can choose its own chapters. Empty/hidden for the
+         classic fixed layout; filled by case-study.js when a project provides blocks[]. -->
+    <section class="cs-blocks" id="cs-blocks" aria-label="Project story" hidden>
+      <div class="cs-container cs-blocks-list" id="cs-blocks-inner"></div>
+    </section>
+
     <section class="cs-chapter" id="design" aria-labelledby="design-title">
       <div class="cs-container">
         <header class="cs-chapter-head reveal">
@@ -400,7 +407,7 @@
         <span>Project One · Case study</span>
       </div>
       <div class="footer-legal">
-        <p>Copyright © 2026 Your Name. All rights reserved.</p>
+        <p class="footer-copy">Copyright © 2026 Your Name. All rights reserved.</p>
         <a href="index.html#work">Back to work</a>
       </div>
     </div>

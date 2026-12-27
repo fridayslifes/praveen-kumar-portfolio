@@ -73,20 +73,36 @@
         return;
       }
 
+      const root = document.documentElement;
       const rect = originEl?.getBoundingClientRect?.();
       const x = rect ? rect.left + rect.width / 2 : window.innerWidth / 2;
       const y = rect ? rect.top + rect.height / 2 : 0;
-      // furthest corner from the origin: the circle must reach all four
+      // Furthest corner from the origin, plus a small margin so no stale edge survives.
       const radius = Math.hypot(
         Math.max(x, window.innerWidth - x),
         Math.max(y, window.innerHeight - y)
-      );
+      ) + 8;
+      // One calm breath: a little longer than the UI beat so the eye can follow the edge.
+      const duration = Math.max(620, tokenMs('--duration-slower', 550) + 140);
 
       themeTransitionRunning = true;
-      const transition = document.startViewTransition(() => applyTheme(next, true));
+      /* Freeze per-element colour transitions for the length of the wipe. Without this, controls
+         with their own `transition: color/background` finish halfway through the circle and the
+         incoming snapshot looks patched together. */
+      root.classList.add('theme-changing');
+
+      let transition;
+      try {
+        transition = document.startViewTransition(() => applyTheme(next, true));
+      } catch (_) {
+        root.classList.remove('theme-changing');
+        themeTransitionRunning = false;
+        applyTheme(next, true);
+        return;
+      }
 
       transition.ready.then(() => {
-        document.documentElement.animate(
+        root.animate(
           {
             clipPath: [
               `circle(0px at ${x}px ${y}px)`,
@@ -94,8 +110,9 @@
             ]
           },
           {
-            duration: tokenMs('--duration-slower', 550),
+            duration,
             easing: easeOut,
+            fill: 'both',
             pseudoElement: '::view-transition-new(root)'
           }
         );
@@ -103,7 +120,10 @@
 
       transition.finished
         .catch(() => {})
-        .finally(() => { themeTransitionRunning = false; });
+        .finally(() => {
+          root.classList.remove('theme-changing');
+          themeTransitionRunning = false;
+        });
     };
 
     if (toggleBtn) {
@@ -127,80 +147,10 @@
   };
   initThemeEngine();
 
-  /* Hidden dev switch: lets the owner compare real vs demo without exposing it to visitors.
-     Reveal with ?dev, Shift+D, or 5 quick clicks on the footer copyright. Persists in localStorage. */
-  const initDevSwitch = () => {
-    const KEY = 'portfolio:dev';
-    const sw = $('#dev-view-switch');
-    if (!sw) return;
-    const inDemo = /(^|\/)demo(\/|$)/.test((window.location && window.location.pathname) || '');
-    const params = (typeof URLSearchParams !== 'undefined') ? new URLSearchParams((window.location && window.location.search) || '') : { get: () => null };
-    if (params.get('dev') === '0') { try { localStorage.removeItem(KEY); } catch (_) {} }
-    const wantsDev = params.get('dev') === '1';
-    let stored = false;
-    try { stored = localStorage.getItem(KEY) === '1'; } catch (_) {}
-    if (wantsDev) { try { localStorage.setItem(KEY, '1'); } catch (_) {} }
-
-    const reveal = () => {
-      document.documentElement.setAttribute('data-dev', '1');
-      sw.hidden = false;
-    };
-    if (wantsDev || stored) reveal();
-
-    // Shift+D toggles reveal (outside editable fields).
-    document.addEventListener('keydown', (e) => {
-      if (!e.shiftKey || e.key !== 'D') return;
-      const tag = (e.target && e.target.tagName) || '';
-      if (/^(INPUT|TEXTAREA|SELECT)$/.test(tag) || e.target.isContentEditable) return;
-      e.preventDefault();
-      const on = document.documentElement.hasAttribute('data-dev');
-      if (on) {
-        document.documentElement.removeAttribute('data-dev');
-        sw.hidden = true;
-        try { localStorage.removeItem(KEY); } catch (_) {}
-      } else {
-        try { localStorage.setItem(KEY, '1'); } catch (_) {}
-        reveal();
-      }
-    });
-
-    // 5 quick clicks on footer copy reveals it (owner gesture, no visible hint).
-    const footerCopy = $('.footer-copy');
-    if (footerCopy) {
-      let taps = 0, timer = 0;
-      footerCopy.addEventListener('click', () => {
-        taps += 1;
-        clearTimeout(timer);
-        timer = setTimeout(() => { taps = 0; }, 1200);
-        if (taps >= 5) {
-          taps = 0;
-          try { localStorage.setItem(KEY, '1'); } catch (_) {}
-          reveal();
-        }
-      });
-    }
-
-    // Configure target based on where we are.
-    document.documentElement.setAttribute('data-view-mode', inDemo ? 'demo' : 'real');
-    const pathName = (window.location && window.location.pathname) || '';
-    const page = pathName.split('/').pop() || 'index.html';
-    const suffix = page.includes('case-study') ? 'case-study.html' + ((window.location && window.location.search) || '') : '';
-    if (inDemo) {
-      sw.href = '../' + suffix;
-      sw.textContent = 'View real';
-      sw.setAttribute('aria-label', 'View real site');
-      sw.title = 'View real site';
-    } else {
-      sw.href = 'demo/' + suffix;
-      sw.textContent = 'View demo';
-      sw.setAttribute('aria-label', 'View demo site');
-      sw.title = 'View demo site';
-    }
-  };
-  initDevSwitch();
-
-  if (!window.PORTFOLIO || !window.renderPortfolio) return;
-  window.renderPortfolio();
+  /* Content renders when it loaded; the page chrome (nav, menu, clipboard, accordion) must
+     stay alive even when data.js is missing or broken -- a content failure must not cost the
+     visitor navigation. The owner switch lives in js/dev-switch.js, on every page. */
+  if (window.PORTFOLIO && window.renderPortfolio) window.renderPortfolio();
 
   /* Nav state ------------------------------------------------------------ */
   const nav = $('#nav');
@@ -209,11 +159,11 @@
   const setScrolled = () => nav.classList.toggle('is-scrolled', window.scrollY > 4);
 
   if ('IntersectionObserver' in window) {
-    const map = { process: 'work', work: 'work', projects: 'work', 'open-source': 'work', credentials: 'work', experience: 'experience', skills: 'skills', about: 'about', testimonials: 'about', contact: 'contact' };
+    const map = { process: 'work', work: 'work', projects: 'work', 'open-source': 'work', credentials: 'work', experience: 'experience', skills: 'skills', about: 'about', testimonials: 'about', faq: 'faq', contact: 'contact' };
     const visible = new Set();
     const io = new IntersectionObserver((entries) => {
       entries.forEach((e) => (e.isIntersecting ? visible.add(e.target.id) : visible.delete(e.target.id)));
-      const order = ['process', 'work', 'projects', 'experience', 'skills', 'about', 'testimonials', 'contact'];
+      const order = ['process', 'work', 'projects', 'open-source', 'credentials', 'experience', 'skills', 'about', 'testimonials', 'faq', 'contact'];
       const id = order.find((s) => visible.has(s));
       const target = id ? map[id] : null;
       navLinks.forEach((a) => {
@@ -481,7 +431,7 @@
      that runs only once the engine has definitively declined. */
   let stage3d = null;
   let stage2d = null;
-  if (stageCanvas && stage) {
+  if (stageCanvas && stage && !document.querySelector('.data-sky')) {
     const start2d = () => {
       if (stage2d || stage3d || !window.ParticleField) return;
       stage2d = window.ParticleField(stageCanvas, {
@@ -514,8 +464,13 @@
       const use3d = () => {
         if (settled) return;
         settled = true;
-        import('./stage3d-boot.js?v=7')
-          .then(({ bootStage3D }) => bootStage3D(stageCanvas, { stage }))
+        import('./stage3d-boot.js?v=9')
+          .then(({ bootStage3D }) => bootStage3D(stageCanvas, {
+            stage,
+            // The scene knobs are content, not engine code: data.js carries them, the engine
+            // merges them over its own defaults, and a missing block changes nothing.
+            scene: (window.PORTFOLIO && window.PORTFOLIO.hero && window.PORTFOLIO.hero.stage3d) || undefined,
+          }))
           .then((instance) => {
             if (!instance) { start2d(); return; }
             stage3d = instance;
@@ -991,7 +946,9 @@
 
         cards.forEach((card) => {
           const cat = (card.dataset.category || '').trim();
-          const tags = (card.dataset.tags || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
+          // '|' separator: tags may contain spaces ("Machine Learning"), which a whitespace split
+          // would tear into two unmatchable tokens.
+          const tags = (card.dataset.tags || '').trim().toLowerCase().split('|').map((t) => t.trim()).filter(Boolean);
           const matchesCategory = cat.toLowerCase() === filterVal.toLowerCase();
           const matchesTag = tags.includes(filterVal.toLowerCase());
           const isMatch = isAll || matchesCategory || matchesTag;
@@ -1220,6 +1177,41 @@
       toast(email);
     }
   });
+
+  /* 3D tilt --------------------------------------------------------------- */
+  /* A small, pointer-led tilt on cards. It is a depth cue, not a toy: 3 degrees at most, only on
+     fine pointers, and never under reduced motion. The parent grid owns the perspective, the card
+     only supplies its rotation through the individual `rotate` property so it never fights a
+     reveal transform. */
+  const initTilt = () => {
+    if (reduce || !window.matchMedia?.('(hover: hover) and (pointer: fine)').matches) return;
+    const els = $$('.tile, .rail-item .card, .bento-card, .portrait-card, .work-deck, .archive-step');
+    if (!els.length) return;
+    document.documentElement.classList.add('tilt-ready');
+    els.forEach((el) => {
+      el.setAttribute('data-tilt', '');
+      let raf = 0;
+      let px = 0;
+      let py = 0;
+      el.addEventListener('pointermove', (e) => {
+        const r = el.getBoundingClientRect();
+        if (!r.width || !r.height) return;
+        px = (e.clientX - r.left) / r.width - 0.5;
+        py = (e.clientY - r.top) / r.height - 0.5;
+        if (raf) return;
+        raf = requestAnimationFrame(() => {
+          el.style.setProperty('--rx', `${(-py * 3).toFixed(2)}deg`);
+          el.style.setProperty('--ry', `${(px * 3.4).toFixed(2)}deg`);
+          raf = 0;
+        });
+      }, { passive: true });
+      el.addEventListener('pointerleave', () => {
+        el.style.setProperty('--rx', '0deg');
+        el.style.setProperty('--ry', '0deg');
+      });
+    });
+  };
+  initTilt();
 
   /* Placeholder links ---------------------------------------------------- */
   document.addEventListener('click', (e) => {

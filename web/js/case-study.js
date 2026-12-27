@@ -55,11 +55,66 @@
     const current = document.documentElement.getAttribute?.('data-theme') || getPreferredTheme();
     applyTheme(current, false);
 
+    /* Same theme wipe as the home page: a circle grows from the toggle so the case-study page
+       changes with the same calm motion instead of a hard flash. Falls back to an instant swap
+       where View Transitions are missing, and is skipped for reduced motion. */
+    let themeTransitionRunning = false;
+    const applyThemeAnimated = (next, originEl) => {
+      const canView = typeof document.startViewTransition === 'function';
+      if (!canView || reduce || themeTransitionRunning) {
+        applyTheme(next, true);
+        return;
+      }
+      const root = document.documentElement;
+      const rect = originEl?.getBoundingClientRect?.();
+      const x = rect ? rect.left + rect.width / 2 : window.innerWidth / 2;
+      const y = rect ? rect.top + rect.height / 2 : 0;
+      const radius = Math.hypot(
+        Math.max(x, window.innerWidth - x),
+        Math.max(y, window.innerHeight - y)
+      ) + 8;
+      const tokens = getComputedStyle(root);
+      const raw = tokens.getPropertyValue('--duration-slower').trim();
+      const parsed = parseFloat(raw);
+      const baseMs = Number.isFinite(parsed) ? (/ms$/.test(raw) ? parsed : parsed * 1000) : 550;
+      const duration = Math.max(620, baseMs + 140);
+      const easeOut = tokens.getPropertyValue('--ease-out').trim() || 'cubic-bezier(.16,1,.3,1)';
+
+      themeTransitionRunning = true;
+      root.classList.add('theme-changing');
+      let transition;
+      try {
+        transition = document.startViewTransition(() => applyTheme(next, true));
+      } catch (_) {
+        root.classList.remove('theme-changing');
+        themeTransitionRunning = false;
+        applyTheme(next, true);
+        return;
+      }
+      transition.ready.then(() => {
+        root.animate(
+          {
+            clipPath: [
+              `circle(0px at ${x}px ${y}px)`,
+              `circle(${radius}px at ${x}px ${y}px)`
+            ]
+          },
+          { duration, easing: easeOut, fill: 'both', pseudoElement: '::view-transition-new(root)' }
+        );
+      }).catch(() => {});
+      transition.finished
+        .catch(() => {})
+        .finally(() => {
+          root.classList.remove('theme-changing');
+          themeTransitionRunning = false;
+        });
+    };
+
     if (toggleBtn) {
       toggleBtn.addEventListener?.('click', () => {
         const active = document.documentElement.getAttribute?.('data-theme') || getPreferredTheme();
         const next = active === 'dark' ? 'light' : 'dark';
-        applyTheme(next, true);
+        applyThemeAnimated(next, toggleBtn);
       });
     }
 
@@ -159,6 +214,76 @@
 
     const footerNote = $('.footer-note');
     if (footerNote) footerNote.innerHTML = 'Case study not found. <a href="index.html#work">Back to all work</a>.';
+  }
+
+  /* Flexible blocks -------------------------------------------------------
+     A project may opt into its own chapter order with `blocks: [...]` instead of the fixed
+     design/craft/interface/motion/impact/specs layout. Every block type is optional and small:
+     text, split, media, quote, steps, stats, specs, callout, gallery. Sparse projects can use
+     two blocks; deeper ones can use ten. The classic chapters stay untouched for old data. */
+  function renderBlocks(cs, section) {
+    const host = $('#cs-blocks-inner') || section;
+    const list = (Array.isArray(cs.blocks) ? cs.blocks : []).filter((b) => b && typeof b === 'object' && b.type);
+    if (!host || !list.length) return;
+    const pad = (n) => String(n).padStart(2, '0');
+    const statsHtml = (items) => (Array.isArray(items) && items.length) ? `<div class="cs-stats">${items.map((s) => `<div class="cs-stat"><span class="cs-stat-value">${esc(s.value)}</span><span class="cs-stat-label">${esc(s.label)}</span></div>`).join('')}</div>` : '';
+    const pointsHtml = (pts) => (Array.isArray(pts) && pts.length) ? `<ul class="cs-points">${pts.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>` : '';
+    const linkHtml = (l) => l && l.label ? `<a class="link-more cs-link" ${linkAttrs(l.href)}>${esc(l.label)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>` : '';
+    const mediaHtml = (b) => b.image ? `<figure class="cs-block-media reveal"><img src="${esc(safeUrl(b.image))}" alt="${esc(b.alt || '')}" loading="lazy" decoding="async" width="1400" height="875">${b.caption ? `<figcaption class="cs-caption">${esc(b.caption)}</figcaption>` : ''}</figure>` : '';
+    const headHtml = (b, i) => {
+      if (!b.eyebrow && !b.title) return '';
+      return `<header class="cs-block-head reveal">
+        <p class="eyebrow"><span class="eyebrow-num" aria-hidden="true">${esc(b.number || pad(i + 1))}</span>${esc(b.eyebrow || 'Chapter')}</p>
+        ${b.title ? `<h2 class="cs-chapter-title">${rich(b.title)}</h2>` : ''}
+      </header>`;
+    };
+    const bodyHtml = (b) => b.body ? `<p class="cs-lead">${rich(b.body)}</p>` : '';
+    const html = list.map((b, i) => {
+      const type = String(b.type).toLowerCase();
+      const head = headHtml(b, i);
+      if (type === 'text') {
+        return `<section class="cs-block cs-block-text">${head}${bodyHtml(b)}${pointsHtml(b.points)}</section>`;
+      }
+      if (type === 'split') {
+        const flipped = b.side === 'left' || b.mediaSide === 'left' ? ' is-flipped' : '';
+        return `<section class="cs-block">${head}<div class="cs-block-split${flipped}"><div class="cs-block-copy reveal"><p class="cs-body">${rich(b.text || b.body || '')}</p>${pointsHtml(b.points)}${linkHtml(b.link)}${statsHtml(b.stats)}</div>${mediaHtml(b)}</div></section>`;
+      }
+      if (type === 'media') {
+        return `<section class="cs-block cs-block-media-block">${head}${bodyHtml(b)}${mediaHtml(b)}</section>`;
+      }
+      if (type === 'quote') {
+        return `<section class="cs-block cs-block-quote">${head}<blockquote class="cs-quote">${rich(b.quote || b.body || '')}</blockquote>${b.attribution ? `<p class="cs-attribution">${esc(b.attribution)}</p>` : ''}${statsHtml(b.stats || b.items)}</section>`;
+      }
+      if (type === 'steps') {
+        const steps = (Array.isArray(b.steps) ? b.steps : []).map((st, si) => {
+          const title = typeof st === 'string' ? st : (st.title || '');
+          const text = typeof st === 'string' ? '' : (st.body || st.text || '');
+          return `<li class="reveal"><span class="cs-step-num" aria-hidden="true">${esc(st.number || pad(si + 1))}</span><div>${title ? `<h3>${rich(title)}</h3>` : ''}${text ? `<p>${rich(text)}</p>` : ''}</div></li>`;
+        }).join('');
+        return `<section class="cs-block">${head}${bodyHtml(b)}<ol class="cs-block-steps">${steps}</ol></section>`;
+      }
+      if (type === 'stats' || type === 'specs') {
+        const items = b.items || b.stats || [];
+        const grid = type === 'specs'
+          ? `<dl class="cs-spec-grid reveal">${items.map((sp) => `<div class="cs-spec"><dt>${esc(sp.label)}</dt><dd>${esc(sp.value)}</dd></div>`).join('')}</dl>`
+          : statsHtml(items);
+        return `<section class="cs-block">${head}${bodyHtml(b)}${grid}</section>`;
+      }
+      if (type === 'callout') {
+        return `<section class="cs-block cs-block-callout reveal"><div class="cs-callout">${b.title ? `<h3>${rich(b.title)}</h3>` : ''}${b.body ? `<p>${rich(b.body)}</p>` : ''}${linkHtml(b.link)}</div></section>`;
+      }
+      if (type === 'gallery') {
+        const shots = (Array.isArray(b.images) ? b.images : []).map((im) => `<figure class="cs-block-media"><img src="${esc(safeUrl(im.src || im.image))}" alt="${esc(im.alt || '')}" loading="lazy" decoding="async" width="1400" height="875">${im.caption ? `<figcaption class="cs-caption">${esc(im.caption)}</figcaption>` : ''}</figure>`).join('');
+        return `<section class="cs-block">${head}${bodyHtml(b)}<div class="cs-block-gallery reveal">${shots}</div></section>`;
+      }
+      if (b.body || b.title) return `<section class="cs-block cs-block-text">${head}${bodyHtml(b)}${pointsHtml(b.points)}</section>`;
+      return '';
+    }).join('');
+
+    const next = cs.nextProject;
+    const nextHtml = next ? `<div class="cs-next reveal"><p class="eyebrow">Next project</p><a class="cs-next-card" href="${esc(safeUrl(next.href || `case-study.html?id=${encodeURIComponent(next.id)}`))}"><span class="cs-next-text"><strong>${esc(next.title)}</strong><span>${esc(next.category || '')}</span></span><span class="cs-next-arrow" aria-hidden="true">↗</span></a></div>` : '';
+    host.innerHTML = `${html}${nextHtml}`;
+    section.hidden = false;
   }
 
   function renderData(data, currentId = id) {
@@ -271,6 +396,28 @@
     }
 
     // Hero Frame URL & tag
+    // Flexible blocks: when a project provides blocks[], render them and retire the fixed legacy
+    // chapters for that project. Projects without blocks keep the classic seven-chapter layout.
+    const legacySections = ['design', 'interface', 'impact', 'specs'];
+    const blocksSection = $('#cs-blocks');
+    const customBlocks = Array.isArray(cs.blocks) && cs.blocks.length > 0;
+    if (blocksSection) {
+      if (customBlocks) {
+        renderBlocks(cs, blocksSection);
+        legacySections.forEach((sid) => {
+          const sec = document.getElementById(sid);
+          if (sec) sec.hidden = true;
+        });
+        const pillsBar = $('#cs-pills');
+        if (pillsBar) pillsBar.hidden = true;
+        $$('#cs-local-links a').forEach((a) => {
+          if (a.dataset.nav && legacySections.includes(a.dataset.nav)) (a.closest('li') || a).hidden = true;
+        });
+      } else {
+        blocksSection.hidden = true;
+      }
+    }
+
     const overviewChapter = cs.chapters?.overview || cs.overview || {};
     const heroFrameUrl = $('.cs-hero-media .cs-frame-url');
     if (heroFrameUrl) {
@@ -413,7 +560,7 @@
     const nextSec = $('#specs .cs-next');
     if (nextSec) {
       if (nextProject) {
-        const nextHref = nextProject.href || `case-study.html?id=${encodeURIComponent(nextProject.id)}`;
+        const nextHref = safeUrl(nextProject.href || `case-study.html?id=${encodeURIComponent(nextProject.id)}`);
         nextSec.innerHTML = `
           <p class="eyebrow">Next project</p>
           <a class="cs-next-card" href="${esc(nextHref)}">
@@ -474,9 +621,9 @@
   const local = $('#localnav');
   const localLinks = $$('#cs-local-links a');
   const pills = $$('.cs-pill');
-  const sections = ['overview', 'design', 'craft', 'interface', 'motion', 'impact', 'specs']
+  const sections = ['overview', 'blocks', 'design', 'craft', 'interface', 'motion', 'impact', 'specs']
     .map((id) => ({ id, el: document.getElementById(id) }))
-    .filter((s) => s.el);
+    .filter((s) => s.el && !s.el.hidden && !(s.el.closest && s.el.closest('section[hidden]')));
   const pillIds = ['design', 'craft', 'motion', 'impact', 'specs'];
   const parentOf = { craft: 'design', motion: 'interface' };
   const pillsBar = $('.cs-pills');
@@ -620,8 +767,10 @@
   /* Film dialog --------------------------------------------------------- */
   const dialog = $('#film');
   const openFilm = () => {
-    if (cs && cs.filmUrl && cs.filmUrl !== '#') {
-      window.open(cs.filmUrl, '_blank', 'noopener,noreferrer');
+    // safeUrl first: filmUrl is data, and data must never be able to hand a script URL to window.open.
+    const film = cs && cs.filmUrl && cs.filmUrl !== '#' ? safeUrl(cs.filmUrl) : '';
+    if (film && film !== '#') {
+      window.open(film, '_blank', 'noopener,noreferrer');
       return;
     }
     if (!dialog) return;

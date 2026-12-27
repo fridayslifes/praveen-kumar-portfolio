@@ -78,6 +78,7 @@ export const FEATURES = [
   { id: 'about.facts', from: (P) => len(P.about?.facts), cost: 'the fact list beside the portrait' },
   { id: 'testimonials.carousel', from: (P) => len(P.testimonials), cost: 'the quote cards, dot rail and autoplay' },
   { id: 'testimonials.references', from: (P) => truthy(P.references), cost: 'the note saying where a reference comes from' },
+  { id: 'faq.items', from: (P) => len(P.faq), cost: 'the FAQ accordion answers' },
   { id: 'contact.copy-email', from: (P) => P.person?.email, cost: 'the copy-email button and its toast' },
   { id: 'footer.socials', from: (P) => len(P.socials), cost: 'the icon row at the foot of the page' },
   { id: 'footer.resume', from: (P) => P.person?.resume, cost: 'the download-resume button' },

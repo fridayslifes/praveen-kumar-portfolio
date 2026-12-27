@@ -57,6 +57,15 @@ window.PORTFOLIO = {
       "label": "Get in touch",
       "href": "#contact"
     },
+    "stage3d": {
+      "palette": {
+        "cool": "#8fbde8",
+        "warm": "#ffd6a3",
+        "rim": "#fff7e8"
+      },
+      "amp": 0.032,
+      "fieldDensity": 1
+    },
     "orbit": [
       {
         "label": "Work",
@@ -254,12 +263,12 @@ window.PORTFOLIO = {
     "work": {
       "eyebrow": "Selected work",
       "title": "Featured projects.",
-      "lead": "A few projects I’m most proud of — what the problem was, what I did, and what changed."
+      "lead": "Selected projects, written around the problem, what I did and what changed."
     },
     "projects": {
       "eyebrow": "Archive",
       "title": "More projects.",
-      "lead": "Side projects, experiments and client work."
+      "lead": "Smaller builds, side experiments and client work."
     },
     "open-source": {
       "eyebrow": "Open source",
@@ -274,12 +283,12 @@ window.PORTFOLIO = {
     "experience": {
       "eyebrow": "Career",
       "title": "Experience.",
-      "lead": "Where I’ve worked, what I owned, and what I learned along the way."
+      "lead": "Where I’ve worked, what I was responsible for, and what I learned."
     },
     "skills": {
       "eyebrow": "Skills & tools",
-      "title": "What I *bring* to the table.",
-      "lead": "The craft, the stack, and the way I work with teams."
+      "title": "What I *work* with.",
+      "lead": "The languages, tools and habits I use to take data from a raw file to a decision."
     },
     "about": {
       "eyebrow": "About me"
@@ -287,6 +296,11 @@ window.PORTFOLIO = {
     "testimonials": {
       "eyebrow": "Kind words",
       "title": "What people say."
+    },
+    "faq": {
+      "eyebrow": "FAQ",
+      "title": "Questions, *answered*.",
+      "lead": "The short answers recruiters usually ask for. More detail is one email away."
     },
     "contact": {
       "eyebrow": "Contact"
@@ -1136,9 +1150,35 @@ window.PORTFOLIO = {
     }
   ],
   "references": "The people who can speak to my work are the teams I have worked with. Ask, and I will put you in touch — a reference should come from the person who gave it, so none are quoted here.",
+  "faq": [
+    {
+      "q": "Which roles are you applying for?",
+      "a": "One or two plain sentences naming the role family and the part of the work you want to do."
+    },
+    {
+      "q": "Where are you based, and can you work remotely?",
+      "a": "State your city and whether you have worked remotely or on hybrid teams — only what is true."
+    },
+    {
+      "q": "What are you studying?",
+      "a": "Name the degree, the institution and the dates. Add the previous degree if it helps the reader."
+    },
+    {
+      "q": "What have you worked on so far?",
+      "a": "Describe the real work in plain words. If the public write-up is not ready, say so and offer to talk it through."
+    },
+    {
+      "q": "Can I see your résumé?",
+      "a": "Say how to request it and why it is not posted publicly, if it carries private contact details."
+    },
+    {
+      "q": "How can I get in touch?",
+      "a": "Give the email address and any other route the reader should use. Keep it short."
+    }
+  ],
   "contact": {
     "title": "Let’s build something *great* together.",
-    "subtitle": "Have a project, a role or just a question? My inbox is always open."
+    "subtitle": "Have a role, a project or a question about my work? Email is the fastest way to reach me."
   },
   "socials": [
     {

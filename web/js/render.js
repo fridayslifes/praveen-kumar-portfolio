@@ -72,7 +72,7 @@
   };
 
   const sec = (key) => (D.sections || {})[key] || {};
-  const SECTION_NUM = { work: '01', projects: '02', 'open-source': '03', credentials: '04', experience: '05', skills: '06', about: '07', testimonials: '08', contact: '09' };
+  const SECTION_NUM = { work: '01', projects: '02', 'open-source': '03', credentials: '04', experience: '05', skills: '06', about: '07', testimonials: '08', faq: '09', contact: '10' };
   const numSpan = (key) => (SECTION_NUM[key] ? `<span class="eyebrow-num" aria-hidden="true">${SECTION_NUM[key]}</span>` : '');
   const eyebrow = (key, text) => (text ? `<p class="eyebrow">${numSpan(key)}${rich(text)}</p>` : '');
   const head = (key, id) => {
@@ -230,10 +230,21 @@
   function renderStats() {
     const list = D.stats || [];
     if (!list.length) { $('.stats').hidden = true; return; }
-    $('#stats').innerHTML = list.map((s, i) => {
+    /* One row shape feeds both render paths below: the <stat-band> Lit element (light DOM, update
+       forced synchronous so app.js's count-up sees .count[data-to] right away) and the plain
+       innerHTML fallback for when the element never defined. The rows carry raw text — the Lit
+       template escapes on its own, the fallback goes through esc(). */
+    const rows = list.map((s, i) => {
       const n = Number(s.value) || 0;
-      return `<li class="stat reveal" style="--delay:${i * 0.08}s"><span class="stat-value"><span class="count" data-to="${n}">${n.toLocaleString()}</span><span class="stat-suffix">${esc(s.suffix)}</span></span><span class="stat-label">${esc(s.label)}</span></li>`;
-    }).join('');
+      return { n, display: n.toLocaleString(), suffix: s.suffix || '', label: s.label || '', delay: i * 0.08 };
+    });
+    const host = $('#stats');
+    if (host && window.customElements && window.customElements.get('stat-band')) {
+      host.stats = rows;
+      host.performUpdate?.(); // synchronous: the count-up starts in the same tick
+      return;
+    }
+    host.innerHTML = rows.map((r) => `<div class="stat reveal" style="--delay:${r.delay}s"><span class="stat-value"><span class="count" data-to="${r.n}">${r.display}</span><span class="stat-suffix">${esc(r.suffix)}</span></span><span class="stat-label">${esc(r.label)}</span></div>`).join('');
   }
 
   function renderProcess() {
@@ -267,10 +278,45 @@
       /* No tiles, and no invented ones either. With a work note the band keeps its heading and
          says the write-ups are coming, so the page does not silently lose a section and a number. */
       if (!D.workNote) { hideSection('work'); return; }
+      $('#work').classList.add('is-no-work');
       $('#work-head').innerHTML = head('work', 'work-title');
-      $('#featured').innerHTML = `<p class="band-note">${rich(D.workNote)}</p>`;
+      /* The first case files are still being written. Show the shape of the work that is coming:
+         a small 3D case-file stack + the three questions every write-up will answer. Honest
+         about being empty, useful before it fills in. */
+      $('#featured').innerHTML = `<div class="work-empty reveal">
+        <div class="work-empty-stage" aria-hidden="true">
+          <div class="work-deck" data-tilt>
+            <span class="work-deck-glow"></span>
+            <span class="work-deck-orbit orbit-a"></span>
+            <span class="work-deck-orbit orbit-b"></span>
+            <span class="work-deck-card deck-back"></span>
+            <span class="work-deck-card deck-mid"></span>
+            <span class="work-deck-card deck-front">
+              <i class="deck-kicker"></i>
+              <i class="deck-title"></i>
+              <i class="deck-bar"></i>
+              <i class="deck-bar short"></i>
+              <span class="deck-chart"><i></i><i></i><i></i><i></i></span>
+            </span>
+          </div>
+        </div>
+        <div class="work-empty-copy">
+          <p class="work-empty-kicker"><span class="work-empty-dot"></span>Case files in progress</p>
+          <p class="band-note">${rich(D.workNote)}</p>
+          <ol class="work-empty-plan">
+            <li><span class="plan-num" aria-hidden="true">01</span><div><strong>The problem</strong><span>Why it mattered, and who it was for.</span></div></li>
+            <li><span class="plan-num" aria-hidden="true">02</span><div><strong>What I built</strong><span>The data, the model and the choices I made.</span></div></li>
+            <li><span class="plan-num" aria-hidden="true">03</span><div><strong>What changed</strong><span>The result in plain numbers, and what I learned.</span></div></li>
+          </ol>
+          <div class="work-empty-actions">
+            <a class="btn btn-dark btn-sm" href="#contact">Ask for a walkthrough</a>
+            <a class="btn btn-outline btn-sm" href="#experience">See my experience</a>
+          </div>
+        </div>
+      </div>`;
       return;
     }
+    $('#work').classList.remove('is-no-work');
     $('#work-head').innerHTML = head('work', 'work-title');
     $('#featured').innerHTML = list.map((t, i) => {
       const wide = i === 0 || (i === list.length - 1 && (list.length - 1) % 2 === 1);
@@ -286,8 +332,12 @@
         : t.image
         ? picture(t.image, `alt="${esc(t.imageAlt || `${t.title} screenshot`)}" width="1400" height="875" loading="lazy" decoding="async"`, [700, 1400], '(max-width: 734px) calc(100vw - 40px), 1200px')
         : `<div class="mock-body" aria-hidden="true"><span></span><span></span><span></span><span></span><small class="mock-label">Screenshot goes here</small></div><span class="sr-only">Placeholder screenshot for ${esc(t.title)}</span>`;
-      const isCaseStudy = t.primary && (t.primary.label.toLowerCase().includes('case study') || (t.primary.href && t.primary.href.includes('case-study.html')));
-      const primaryHref = isCaseStudy ? `case-study.html?id=${encodeURIComponent(t.id || 'project-one')}` : (t.primary ? t.primary.href : `case-study.html?id=${encodeURIComponent(t.id || 'project-one')}`);
+      /* An authored primary.href always wins. The renderer only synthesizes the case-study link
+         when data left it empty or '#' -- silently rewriting a real href (a tile whose case study
+         lives at another id, or one without an id) used to redirect readers to the wrong page. */
+      const primaryHref = (t.primary && t.primary.href && t.primary.href !== '#')
+        ? t.primary.href
+        : `case-study.html?id=${encodeURIComponent(t.id || 'project-one')}`;
       const ctas = [
         t.primary && `<a class="btn btn-blue btn-sm" ${linkAttrs(primaryHref)}>${esc(t.primary.label)}<span class="sr-only">: ${esc(t.title)}</span></a>`,
         t.secondary && `<a class="btn btn-ghost-blue btn-sm" ${linkAttrs(t.secondary.href)}>${esc(t.secondary.label)}<span class="sr-only">: ${esc(t.title)}</span></a>`,
@@ -310,11 +360,30 @@
       /* The pills, the rail and the paddles all have nothing to act on, so they go and the note
          sits under the heading instead. */
       $('#projects').classList.add('is-no-work');
-      $('#projects-head').innerHTML = head('projects', 'projects-title') + `<p class="band-note">${rich(D.workNote)}</p>`;
+      /* The archive carries its own short lede below; do not repeat the Work note here. */
+      $('#projects-head').innerHTML = head('projects', 'projects-title');
       $('#projects-filters').hidden = true;
       $('#rail').hidden = true;
+      /* The archive stays empty for now, but its reading pattern is set: every future entry will
+         answer the same three things, in whatever form the project needs. */
+      const archive = $('#archive-empty');
+      if (archive) {
+        archive.hidden = false;
+        archive.innerHTML = `<div class="archive-empty-inner reveal">
+          <p class="archive-empty-lede">Each archive entry follows one simple spine. The form changes with the project.</p>
+          <ol class="archive-steps">
+            <li class="archive-step" data-tilt><span class="archive-step-num" aria-hidden="true">01</span><h3>The question</h3><p>What we needed to know, and why it was hard.</p></li>
+            <li class="archive-step" data-tilt><span class="archive-step-num" aria-hidden="true">02</span><h3>The build</h3><p>The data, the approach, and the one choice that shaped it.</p></li>
+            <li class="archive-step" data-tilt><span class="archive-step-num" aria-hidden="true">03</span><h3>The proof</h3><p>What changed, what I measured, and what I would do next.</p></li>
+          </ol>
+          <p class="archive-empty-note">Nothing is public here yet. <a href="#contact">Ask me</a> and I will walk you through recent work.</p>
+        </div>`;
+      }
       return;
     }
+    $('#projects').classList.remove('is-no-work');
+    const archive = $('#archive-empty');
+    if (archive) { archive.hidden = true; archive.innerHTML = ''; }
     $('#projects-head').innerHTML = head('projects', 'projects-title');
 
     // Extract unique categories starting with 'All'
@@ -341,7 +410,7 @@
       const media = p.image
         ? picture(p.image, 'alt="" width="1400" height="875" loading="lazy" decoding="async"', [700, 1400], '(max-width: 734px) 82vw, 380px')
         : `<span class="card-initial" aria-hidden="true">${esc((p.title || '?').trim().charAt(0))}</span>`;
-      return `<li class="card-item rail-item reveal" data-category="${esc(p.category || '')}" data-tags="${esc((p.tags || []).join(' '))}" style="--delay:${Math.min(i, 3) * 0.08}s"><article class="card">
+      return `<li class="card-item rail-item reveal" data-category="${esc(p.category || '')}" data-tags="${esc((p.tags || []).join('|'))}" style="--delay:${Math.min(i, 3) * 0.08}s"><article class="card">
         <div class="card-media" style="--accent:${accent(p.accent)}"><div class="card-parallax">${media}</div></div>
         <div class="card-body">
           <p class="card-eyebrow">${esc([p.category, p.year].filter(Boolean).join(' · '))}</p>
@@ -425,9 +494,13 @@
     }).join(' ');
 
     const photo = $('#about-photo');
+    const initials = `<span class="portrait-initials" aria-hidden="true">${esc(p.initials || initialsOf(p.name))}</span>`;
+    const caption = a.caption ? `<figcaption>${esc(a.caption)}</figcaption>` : '';
+    // The initials sit underneath the photo. If the photo path is wrong or the file is missing,
+    // the image removes itself and the card falls back to initials instead of a broken icon.
     photo.innerHTML = p.photo
-      ? `<img src="${esc(safeUrl(p.photo))}" alt="Portrait of ${esc(p.name)}" loading="lazy">${a.caption ? `<figcaption>${esc(a.caption)}</figcaption>` : ''}`
-      : `<span class="portrait-initials" aria-hidden="true">${esc(p.initials || initialsOf(p.name))}</span>${a.caption ? `<figcaption>${esc(a.caption)}</figcaption>` : ''}`;
+      ? `${initials}<img src="${esc(safeUrl(p.photo))}" alt="Portrait of ${esc(p.name)}" loading="lazy" decoding="async" onerror="this.remove()">${caption}`
+      : `${initials}${caption}`;
 
     $('#facts').innerHTML = (a.facts || []).map((f) => `<div class="fact"><dt>${esc(f.label)}</dt><dd>${esc(f.value)}</dd></div>`).join('');
     $('#about-ctas').innerHTML = [
@@ -456,6 +529,18 @@
     $('#dots').innerHTML = list.map((q, i) => `<button class="dot" type="button" aria-label="Show testimonial ${i + 1} of ${list.length}" aria-controls="quote-${i}"${i === 0 ? ' aria-current="true"' : ''}><span class="dot-pill"></span></button>`).join('');
   }
 
+  function renderFaq() {
+    const section = $('#faq');
+    if (!section) return;
+    const list = D.faq || [];
+    if (!list.length) { hideSection('faq'); return; }
+    $('#faq-head').innerHTML = head('faq', 'faq-title');
+    $('#faq-list').innerHTML = list.map((item, i) => `<details class="faq-item" name="faq"${i === 0 ? ' open' : ''}>
+      <summary class="faq-q"><span class="faq-q-text">${rich(item.q)}</span><span class="faq-mark" aria-hidden="true"></span></summary>
+      <div class="faq-a"><p>${rich(item.a)}</p></div>
+    </details>`).join('');
+  }
+
   function renderContact(p) {
     const c = D.contact || {};
     $('#contact-eyebrow').innerHTML = `${numSpan('contact')}${rich(sec('contact').eyebrow || 'Contact')}`;
@@ -468,7 +553,7 @@
   }
 
   function renderFooter(p) {
-    const navItems = [['#work', 'Work'], ['#projects', 'Projects'], ['#open-source', 'Open source'], ['#credentials', 'Credentials'], ['#experience', 'Experience'], ['#skills', 'Skills'], ['#about', 'About'], ['#contact', 'Contact']]
+          const navItems = [['#work', 'Work'], ['#projects', 'Projects'], ['#open-source', 'Open source'], ['#credentials', 'Credentials'], ['#experience', 'Experience'], ['#skills', 'Skills'], ['#about', 'About'], ['#faq', 'FAQ'], ['#contact', 'Contact']]
       .filter(([href]) => { const s = $(href); return s && !s.hidden; });
     const li = (inner) => `<li>${inner}</li>`;
     const cols = [
@@ -486,7 +571,7 @@
       <p class="footer-note">${esc((D.footer && D.footer.note) || `Designed and built by ${p.name || 'me'}.`)}</p>
       <div class="footer-crumbs"><a class="brand-mark" href="#top" aria-label="Back to top">${esc(p.initials || initialsOf(p.name))}</a>${ICONS.chevronRight}<span>Portfolio</span></div>
       <div class="footer-cols">${cols.map(([title, items]) => `<div><h3>${title}</h3><ul>${items.join('')}</ul></div>`).join('')}</div>
-      <div class="footer-legal"><p>Copyright © ${new Date().getFullYear()} ${esc(p.name)}. All rights reserved.</p><a href="#top">Back to top</a></div>
+      <div class="footer-legal"><p class="footer-copy">Copyright © ${new Date().getFullYear()} ${esc(p.name)}. All rights reserved.</p><a href="#top">Back to top</a></div>
     </div>`;
   }
 
@@ -504,6 +589,7 @@
     renderSkills();
     renderAbout(p);
     renderQuotes();
+    renderFaq();
     renderContact(p);
     renderOrbit();
     renderFooter(p);

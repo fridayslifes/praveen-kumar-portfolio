@@ -108,6 +108,15 @@
   .work,
   .more { position: relative; }
 }
+/* An empty band has one card, not a scrolling stack. A pinned heading would park on top of that
+   card and cover its top, so the empty states keep their head in normal flow. */
+.work.is-no-work .section-head,
+.more.is-no-work .section-head {
+  position: static;
+  padding-block: 0;
+  background: transparent;
+}
+
 /* On a phone a pinned head would eat a third of the viewport, and the technique is a desktop idiom
    anyway: the mobile layout is a single column where the title scrolls away naturally. */
 
@@ -455,9 +464,24 @@ html:not(.js) .bento-card {
   z-index: 2;
 }
 
+/* Per-element colour transitions pause while the wipe runs (js toggles .theme-changing), so the
+   incoming snapshot lands as one finished theme and the circle edge is the only motion on screen. */
+html.theme-changing *,
+html.theme-changing *::before,
+html.theme-changing *::after {
+  transition: none !important;
+}
+
 /* A theme change is not a page navigation; keep it off the compositor's navigation budget and
    out of the printed page. */
 @media print {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) { animation: none !important; }
+}
+
+/* Reduced motion: the script already swaps without View Transitions; this is the CSS backstop. */
+@media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*),
   ::view-transition-old(*),
   ::view-transition-new(*) { animation: none !important; }

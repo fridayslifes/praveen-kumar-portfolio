@@ -1,4 +1,5 @@
 :root {
+  /* @tokens:start */
   --font-display: "SF Pro Display", -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-text: "SF Pro Text", -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-serif: "Spectral", Georgia, "Times New Roman", serif;
@@ -213,6 +214,22 @@
   --duration-shine: 4.5s;
   --duration-pulse: 2.2s;
   --duration-study: 4.8s;
+
+
+  /* The Data Sky — the hero scene palette (docs/website-design.md). Light mode = Pearl Dawn (also the dark list, Moon Ink). */
+  --hero-sky-a: #f6e7dc;
+  --hero-sky-b: #bfd3e6;
+  /* Porcelain white in the dawn; the dark list swaps in deep slate jade. */
+  --hero-core: #f4efe8;
+  --hero-core-shade: #e2d4c2;
+  /* Antique gold by day, moon silver by night. */
+  --hero-accent: #c6a15b;
+  /* Warm amber by day, quiet ember by night. */
+  --hero-spark: #b4762f;
+  /* Cream, lit from below by day; indigo rimmed by moonlight by night. */
+  --hero-cloud: #fbf1e4;
+  --hero-cloud-glow: #f0d3ac;
+  /* @tokens:end */
 }
 
 /* Shared dark theme section modifier (e.g. #skills in light mode) */
@@ -281,6 +298,7 @@
 /* Theme Engine — Dark Mode Token Overrides -------------------------------- */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
+    /* @tokens:start */
     --ink: var(--tn-100);
     --ink-soft: var(--tn-300);
     --muted: var(--tn-450);
@@ -322,6 +340,8 @@
     --float-ink: var(--ink);
     --float-ink-hover: var(--n-white);
     --float-lift: rgba(0, 0, 0, .6);
+    /* On a near-black canvas the same artwork reads darker than it does on white, so the wall is
+       allowed more of its own strength here to sit at the same perceived depth. */
     --chip-wall-opacity: .55;
     --dot-track: rgba(255, 255, 255, .3);
     --dot-track-hover: rgba(255, 255, 255, .45);
@@ -343,9 +363,21 @@
     --success-ink: var(--ink);
     --success-tint: rgba(255, 255, 255, .1);
     --shadow-frame: 0 0 0 1px rgba(255, 255, 255, .1), 0 40px 80px -50px rgba(0, 0, 0, .9);
+
+
+    /* Data Sky night palette — Moon Ink. */
+    --hero-sky-a: #0b1024;
+    --hero-sky-b: #26325c;
+    --hero-core: #27434a;
+    --hero-core-shade: #17292e;
+    --hero-accent: #c9d4f0;
+    --hero-spark: #8f5b34;
+    --hero-cloud: #232e58;
+    --hero-cloud-glow: #c9d4f0;
     /* A tile's surface flips dark in this theme, so its eyebrow ramp has to flip with it or an
        11px label lands at 2.50:1 on the card. Both theme paths carry the same five ramps; the
        surface swap itself is a section rule. */
+    /* @tokens:end */
   }
   :root:not([data-theme="light"]) .tile:not(.theme-dark) { --eyebrow-grad: var(--eyebrow-on-dark-blue); }
   :root:not([data-theme="light"]) .tile:not(.theme-dark)[data-accent="teal"] { --eyebrow-grad: var(--eyebrow-on-dark-teal); }
@@ -356,6 +388,7 @@
 }
 
 html[data-theme="dark"] {
+  /* @tokens:start */
   --ink: var(--tn-100);
   --ink-soft: var(--tn-300);
   --muted: var(--tn-450);
@@ -377,6 +410,8 @@ html[data-theme="dark"] {
   --btn-blue-bg-hover: var(--blue-900);
   --btn-blue-bg-active: var(--blue-950);
   --btn-blue-ink: #fff;
+  /* On a near-black bar the light-mode tint disappears, so the "on" switch leans on a
+     visible blue edge and a bright glyph instead. */
   --chip-on-bg: rgba(82, 157, 252, .16);
   --chip-on-line: rgba(82, 157, 252, .42);
   --chip-on-ink: var(--blue-300);
@@ -418,6 +453,21 @@ html[data-theme="dark"] {
   --success-ink: var(--ink);
   --success-tint: rgba(255, 255, 255, .1);
   --shadow-frame: 0 0 0 1px rgba(255, 255, 255, .1), 0 40px 80px -50px rgba(0, 0, 0, .9);
+
+
+  /* Data Sky night palette — Moon Ink. */
+  --hero-sky-a: #0b1024;
+  --hero-sky-b: #26325c;
+  --hero-core: #27434a;
+  --hero-core-shade: #17292e;
+  --hero-accent: #c9d4f0;
+  --hero-spark: #8f5b34;
+  --hero-cloud: #232e58;
+  --hero-cloud-glow: #c9d4f0;
+  /* A tile's surface flips dark in this theme, so its eyebrow ramp has to flip with it or an
+     11px label lands at 2.50:1 on the card. Both theme paths carry the same five ramps; the
+     surface swap itself is a section rule. */
+  /* @tokens:end */
 }
 
 /* Tile eyebrows, explicit dark choice. Same five ramps as the system-preference block above:
@@ -1955,6 +2005,13 @@ html:not(.js) .contact {
   :root { --gutter: 20px; --nav-h: 48px; }
   .hero-title { letter-spacing: -.03em; }
   .hero-title .line:last-child { display: grid; justify-items: center; }
+  .hero.is-data .hero-stage { height: auto; margin-top: 6px; padding: 18px 16px 22px; }
+  .hero.is-data { padding-top: 18px; padding-bottom: 6px; }
+  .hero.is-data .hero-sub { margin-top: 16px; }
+  .hero.is-data .hero-ctas { margin-top: 18px; gap: 10px; }
+  .hero.is-data .status-pill { margin-top: 16px; }
+  .hero.is-data .orbit-apps { gap: 14px 4px; }
+  .hero.is-data .sky-slate { bottom: 8px; }
   .hero-ctas .btn { flex: 1 1 100%; max-width: 320px; }
   .hero-stage {
     height: auto;
@@ -2084,4 +2141,179 @@ html:not(.js) .contact {
 .eyebrow, .eyebrow-num, .stage-credit, .hero-sub, .section-lead,
 .float-pop-title, .float-pop-summary, .float-pop-rows dd, .float-pop-link {
   overflow-wrap: anywhere;
+}
+
+/* The Data Sky — the hero's living scene -------------------------------------
+   An abstract data-themed 3D scene owns the hero: a flowing field of data
+   points, a constellation graph looping the name, and a softly lit core. The
+   token sky below is the still fallback when WebGL or motion is unavailable.
+   The canvas is pointer-transparent so the quick-jumps above it stay clickable. */
+.data-sky {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background:
+    radial-gradient(circle at 72% 16%,
+      color-mix(in srgb, var(--hero-cloud-glow) 60%, transparent) 0%, transparent 24%),
+    linear-gradient(180deg, var(--hero-sky-a) 0%, var(--hero-sky-b) 100%);
+}
+#data-sky-canvas { display: block; width: 100%; height: 100%; pointer-events: none; }
+
+/* Shot slate — the camera plan in one quiet line. Decoration only (aria-hidden),
+   so it never competes with the name or the quick-jumps. */
+.sky-slate {
+  position: absolute;
+  left: clamp(16px, 3vw, 34px);
+  bottom: clamp(14px, 2.4vw, 26px);
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  opacity: .74;
+  pointer-events: none;
+}
+.sky-slate-rec {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--hero-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--hero-accent) 24%, transparent);
+}
+@media (max-width: 640px) {
+  .sky-slate { right: 16px; font-size: 9px; letter-spacing: .08em; }
+}
+
+.hero.is-data {
+  min-height: clamp(560px, 86svh, 1000px);
+  padding-top: clamp(20px, 3svh, 44px);
+  padding-bottom: 12px;
+}
+.hero.is-data .hero-glow { display: none; }
+/* One constrained grid column: without minmax(0, 1fr) the nowrap rotator widened the
+   track past the container and the title clipped at the right edge on phones. */
+.hero.is-data .hero-inner { position: relative; z-index: 2; grid-template-columns: minmax(0, 1fr); }
+.hero.is-data .hero-title,
+.hero.is-data .hero-sub,
+.hero.is-data .hero-ctas { max-width: 100%; min-width: 0; }
+.hero.is-data .hero-title {
+  text-shadow: 0 2px 26px rgba(255, 255, 255, .5), 0 1px 3px rgba(24, 28, 44, .12);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .hero.is-data .hero-title {
+    text-shadow: 0 2px 30px rgba(6, 10, 26, .6), 0 1px 3px rgba(6, 10, 26, .5);
+  }
+}
+html[data-theme="dark"] .hero.is-data .hero-title {
+  text-shadow: 0 2px 30px rgba(6, 10, 26, .6), 0 1px 3px rgba(6, 10, 26, .5);
+}
+/* The gradient word keeps a clean edge: a shadow behind it reads as muddy in Moon Ink. */
+.hero.is-data .hero-title .grad { text-shadow: none; }
+
+.hero.is-data .container-wide { position: relative; z-index: 2; }
+.hero.is-data .hero-stage {
+  background: none;
+  box-shadow: none;
+  border-radius: 0;
+  margin-top: clamp(12px, 2.4svh, 36px);
+  height: clamp(260px, 34svh, 420px);
+}
+.hero.is-data .stage-sky,
+.hero.is-data .stage-canvas,
+.hero.is-data .stage-hint,
+.hero.is-data .stage-toggle,
+.hero.is-data .orbit-preview,
+.hero.is-data .orbit-aura,
+.hero.is-data .portrait,
+.hero.is-data .stage-credit { display: none; }
+
+/* Data Sky frame — a volumetric light shaft behind the scene and a vignette
+   over it. The sky feels like a place, not a gradient: a soft shaft of light
+   falls across the hero and the composition darkens gently at the edges. */
+.data-sky::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(112deg, transparent 32%, rgba(255, 255, 255, .13) 47%, transparent 62%);
+  mix-blend-mode: screen;
+}
+.data-sky::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(130% 95% at 50% 30%, transparent 52%, rgba(38, 44, 66, .17) 100%);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .data-sky::before {
+    background: linear-gradient(112deg, transparent 32%, rgba(201, 212, 240, .10) 47%, transparent 62%);
+  }
+  :root:not([data-theme="light"]) .data-sky::after {
+    background: radial-gradient(130% 95% at 50% 30%, transparent 48%, rgba(4, 8, 22, .42) 100%);
+  }
+}
+html[data-theme="dark"] .data-sky::before {
+  background: linear-gradient(112deg, transparent 32%, rgba(201, 212, 240, .10) 47%, transparent 62%);
+}
+html[data-theme="dark"] .data-sky::after {
+  background: radial-gradient(130% 95% at 50% 30%, transparent 48%, rgba(4, 8, 22, .42) 100%);
+}
+
+/* ---- Theme wipe (shared by the home page and case studies) ------------- */
+/* The circle itself is animated from the toggle button in app.js / case-study.js with the View
+   Transitions API. While it runs, per-element colour transitions are frozen so the incoming
+   snapshot is one whole theme, not a patchwork of half-finished fades. The old snapshot stays
+   underneath, fully painted, until the growing circle uncovers the new one. */
+html.theme-changing *,
+html.theme-changing *::before,
+html.theme-changing *::after {
+  transition: none !important;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-old(root) { z-index: 1; }
+::view-transition-new(root) { z-index: 2; }
+
+@media print {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) { animation: none !important; }
+}
+
+/* ---- 3D tilt (progressive) -------------------------------------------- */
+/* The containers own the perspective; each card supplies a small rotation through the individual
+   `rotate` property, so it never fights the reveal transform. Pointer-led, fine-pointer only,
+   reduced motion gets the flat page. */
+.tiles,
+.rail,
+.bento,
+.about-grid,
+.work-empty,
+.archive-steps {
+  perspective: 1200px;
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .tilt-ready [data-tilt] {
+    rotate: x var(--rx, 0deg) y var(--ry, 0deg);
+    transition:
+      rotate .35s var(--ease-out),
+      translate .35s var(--ease-out),
+      opacity var(--duration-reveal) var(--ease),
+      transform var(--duration-reveal) var(--ease-out),
+      box-shadow .35s var(--ease);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-tilt] { rotate: none !important; }
 }

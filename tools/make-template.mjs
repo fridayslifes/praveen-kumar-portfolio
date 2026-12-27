@@ -29,7 +29,7 @@ const rows = (n) => Array.from({ length: n }, (_, i) => i);
 // tools/feature-guard.mjs -- if you add a band there, it has to be fed here.
 const COUNTS = {
   stats: 4, badges: 2, stickers: 4, featured: 3, projects: 4, experience: 2, education: 2,
-  skills: 4, tools: 10, testimonials: 3, facts: 5, steps: 3, orbit: 7, socials: 4,
+  skills: 4, tools: 10, testimonials: 3, faq: 6, facts: 5, steps: 3, orbit: 7, socials: 4,
 };
 
 const CASES = ['one', 'two', 'three'];
@@ -70,6 +70,13 @@ const data = {
     subtitle: 'One sentence on what you do and where, with the two places you do it.',
     primary: { label: 'View my work', href: '#work' },
     secondary: { label: 'Get in touch', href: '#contact' },
+    // The Data Sky scene knobs: palette lights and wave amplitude. Merged over the engine's own
+    // defaults by data-sky.js, so a data.js without this block renders the same scene.
+    stage3d: {
+      palette: { cool: '#8fbde8', warm: '#ffd6a3', rim: '#fff7e8' },
+      amp: 0.032,
+      fieldDensity: 1,
+    },
     orbit: [
       { label: 'Work', href: '#work', icon: 'layers', accent: 'blue', preview: { tag: 'Selected work', line: 'Recent work, end to end.', thumb: 'assets/work/thumbs/project-one.jpg' } },
       { label: 'Projects', href: '#projects', icon: 'grid', accent: 'violet', preview: { tag: 'Archive', line: 'Side projects and tools.', thumb: 'assets/work/thumbs/project-four.jpg' } },
@@ -116,14 +123,15 @@ const data = {
   })),
   workNote: 'The work is being written up now. Each entry will cover the problem, what I built and what changed. Until then, ask me and I will walk you through it.',
   sections: {
-    work: { eyebrow: 'Selected work', title: 'Featured projects.', lead: 'A few projects I’m most proud of — what the problem was, what I did, and what changed.' },
-    projects: { eyebrow: 'Archive', title: 'More projects.', lead: 'Side projects, experiments and client work.' },
+    work: { eyebrow: 'Selected work', title: 'Featured projects.', lead: 'Selected projects, written around the problem, what I did and what changed.' },
+    projects: { eyebrow: 'Archive', title: 'More projects.', lead: 'Smaller builds, side experiments and client work.' },
     'open-source': { eyebrow: 'Open source', title: 'What I *ship* in public.', lead: 'Straight from GitHub — the repos I keep alive, the languages I actually write, and where the commits landed this year.' },
     credentials: { eyebrow: 'Credentials', title: "What I've been *certified* on.", lead: 'Badges and certificates I have actually earned. Tap one for the issuer, the date and the credential ID.' },
-    experience: { eyebrow: 'Career', title: 'Experience.', lead: 'Where I’ve worked, what I owned, and what I learned along the way.' },
-    skills: { eyebrow: 'Skills & tools', title: 'What I *bring* to the table.', lead: 'The craft, the stack, and the way I work with teams.' },
+    experience: { eyebrow: 'Career', title: 'Experience.', lead: 'Where I’ve worked, what I was responsible for, and what I learned.' },
+    skills: { eyebrow: 'Skills & tools', title: 'What I *work* with.', lead: 'The languages, tools and habits I use to take data from a raw file to a decision.' },
     about: { eyebrow: 'About me' },
     testimonials: { eyebrow: 'Kind words', title: 'What people say.' },
+    faq: { eyebrow: 'FAQ', title: 'Questions, *answered*.', lead: 'The short answers recruiters usually ask for. More detail is one email away.' },
     contact: { eyebrow: 'Contact' },
   },
   process: {
@@ -309,7 +317,18 @@ const data = {
     role: 'Role, Company Name',
   })),
   references: 'The people who can speak to my work are the teams I have worked with. Ask, and I will put you in touch — a reference should come from the person who gave it, so none are quoted here.',
-  contact: { title: 'Let’s build something *great* together.', subtitle: 'Have a project, a role or just a question? My inbox is always open.' },
+  faq: rows(COUNTS.faq).map((i) => ({
+    q: ['Which roles are you applying for?', 'Where are you based, and can you work remotely?', 'What are you studying?', 'What have you worked on so far?', 'Can I see your résumé?', 'How can I get in touch?'][i],
+    a: [
+      'One or two plain sentences naming the role family and the part of the work you want to do.',
+      'State your city and whether you have worked remotely or on hybrid teams — only what is true.',
+      'Name the degree, the institution and the dates. Add the previous degree if it helps the reader.',
+      'Describe the real work in plain words. If the public write-up is not ready, say so and offer to talk it through.',
+      'Say how to request it and why it is not posted publicly, if it carries private contact details.',
+      'Give the email address and any other route the reader should use. Keep it short.',
+    ][i],
+  })),
+  contact: { title: 'Let’s build something *great* together.', subtitle: 'Have a role, a project or a question about my work? Email is the fastest way to reach me.' },
   // Every glyph the footer can draw, so the row shows the design at full width. A handle turns a
   // demo into a link; the guard fails if a row names art render.js cannot draw.
   socials: [
@@ -363,9 +382,7 @@ const HEADER = `/* GENERATED — do not edit by hand. The demo content of the te
 `;
 
 const files = new Map();
-const dataSource = `${HEADER}window.PORTFOLIO = ${JSON.stringify(data, null, 2)};\n`;
-files.set(path.join(TDIR, 'js', 'data.js'), dataSource);
-files.set(path.join(ROOT, 'web', 'js', 'data.js'), dataSource);
+files.set(path.join(TDIR, 'js', 'data.js'), `${HEADER}window.PORTFOLIO = ${JSON.stringify(data, null, 2)};\n`);
 for (const [rel, content] of Object.entries(discoveryFiles(data))) files.set(path.join(TDIR, rel), content);
 [...data.badges, ...data.stickers].forEach((row, i) => files.set(path.join(TDIR, row.img), plate(TINTS[i % TINTS.length])));
 

@@ -954,11 +954,25 @@ html {
 .cs-page .cs-pill[aria-current="true"] { background: var(--tn-100); color: var(--n-950); }
 .cs-page .cs-pills-film { color: var(--link); }
 
-/* Hero */
+/* Hero — shares the Data Sky palette (Pearl Dawn by day, Moon Ink by night).
+   The case-study page carries the same sky wash and accent seam as index so
+   both pages read as one studio piece. */
 .cs-page .cs-hero {
   background:
-    radial-gradient(64% 50% at 50% 0%, rgba(49, 110, 255, .16), transparent 70%),
-    var(--bg);
+    radial-gradient(64% 50% at 72% 0%,
+      color-mix(in srgb, var(--hero-cloud-glow) 48%, transparent), transparent 70%),
+    linear-gradient(180deg, var(--hero-sky-a) 0%, var(--hero-sky-b) 100%);
+}
+.cs-page .cs-hero::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent,
+    color-mix(in srgb, var(--hero-accent) 55%, transparent), transparent);
+  pointer-events: none;
 }
 .cs-page .cs-hero > .cs-container,
 .cs-page .cs-hero > .cs-wide,
@@ -1256,11 +1270,6 @@ html[data-theme="light"] .cs-page .cs-pill[aria-current="true"] {
 }
 html[data-theme="light"] .cs-page .cs-pills-film { color: var(--link); }
 
-html[data-theme="light"] .cs-page .cs-hero {
-  background:
-    radial-gradient(64% 50% at 50% 0%, rgba(49, 110, 255, .08), transparent 70%),
-    var(--bg);
-}
 html[data-theme="light"] .cs-page .cs-hero-eyebrow { color: var(--muted); }
 html[data-theme="light"] .cs-page .cs-hero-title { color: var(--ink); }
 html[data-theme="light"] .cs-page .cs-hero-tag { color: var(--muted); }
@@ -1361,4 +1370,96 @@ html[data-theme="light"] .cs-page .cs-end::before {
 
 .cs-pill, .cs-hero-meta, .cs-frame-url, .cs-spec dd, .cs-next-text strong, .cs-link {
   overflow-wrap: anywhere;
+}
+
+/* ============ Reading polish ========================================== */
+/* Calmer measures, clearer chapter seams and glassier cards. Every colour is a token, so
+   Pearl Dawn and Moon Ink both follow without a second block. */
+.cs-page { text-rendering: optimizeLegibility; }
+.cs-page .cs-lead { max-width: 54ch; text-wrap: pretty; }
+.cs-page .cs-body { max-width: 58ch; text-wrap: pretty; }
+.cs-page .cs-chapter + .cs-chapter { border-top: 1px solid var(--line-soft); }
+.cs-page .cs-chapter-head .eyebrow { color: var(--link); }
+.cs-page .cs-chapter-head .eyebrow-num::after { width: 32px; opacity: .5; }
+.cs-page .cs-points li::before { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent-blue) 18%, transparent); }
+.cs-page .cs-spec-grid { border-bottom: 1px solid var(--line); }
+.cs-page .cs-next-card {
+  background: color-mix(in srgb, var(--bg-soft) 72%, transparent);
+  box-shadow: inset 0 0 0 1px var(--line-soft);
+}
+.cs-page .cs-next-card:hover { background: var(--bg-soft); }
+.cs-page .cs-end::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent,
+    color-mix(in srgb, var(--hero-accent) 55%, transparent), transparent);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cs-page .cs-next-card { transition: none; }
+}
+
+/* ============ Flexible project blocks ================================= */
+/* A project can replace the fixed seven-chapter flow with its own block list. The blocks share the
+   same type scale and surfaces as the rest of the case study, so variety never looks off-system. */
+.cs-blocks { padding-top: clamp(48px, 7vw, 96px); }
+.cs-blocks[hidden] { display: none; }
+.cs-blocks-list { display: grid; gap: clamp(64px, 9vw, 120px); }
+.cs-block { position: relative; }
+.cs-block-head { max-width: 62ch; margin-bottom: clamp(22px, 3vw, 36px); }
+.cs-block-head .cs-chapter-title { margin-top: 12px; }
+.cs-block-text > .cs-lead,
+.cs-block-media-block > .cs-lead { max-width: 62ch; }
+.cs-block-text .cs-points,
+.cs-block-copy .cs-points { margin-top: 22px; }
+.cs-block-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  gap: clamp(28px, 5vw, 64px);
+  align-items: center;
+  perspective: 1200px;
+}
+.cs-block-split.is-flipped .cs-block-media { order: -1; }
+.cs-block-copy { min-width: 0; }
+.cs-block-media {
+  margin: 0;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: var(--bg-soft);
+  box-shadow: inset 0 0 0 1px var(--line-soft), 0 34px 70px -52px color-mix(in srgb, var(--ink) 40%, transparent);
+}
+.cs-block-media img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; }
+.cs-block-media .cs-caption,
+.cs-block-media figcaption { display: block; padding: 12px 16px; font-family: var(--font-mono); font-size: var(--fs-xs); letter-spacing: .06em; color: var(--muted); }
+.cs-block-media-block .cs-block-media { margin-top: 26px; }
+.cs-block-steps { list-style: none; margin: 0; padding: 0; display: grid; }
+.cs-block-steps li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 20px; padding: 20px 0; border-top: 1px solid var(--line-soft); }
+.cs-block-steps li:last-child { border-bottom: 1px solid var(--line-soft); }
+.cs-step-num { padding-top: 4px; font-family: var(--font-mono); font-size: var(--fs-xs); letter-spacing: .1em; color: var(--link); }
+.cs-block-steps h3 { margin: 0; font-family: var(--font-display); font-size: var(--fs-title-sm); font-weight: 600; letter-spacing: -.01em; }
+.cs-block-steps p { margin: 6px 0 0; color: var(--ink-soft); line-height: 1.6; max-width: 60ch; }
+.cs-block-quote { text-align: center; }
+.cs-block-quote .cs-block-head { margin-inline: auto; text-align: center; }
+.cs-block-quote .cs-quote { margin: 0 auto; max-width: 26ch; }
+.cs-block-callout .cs-callout {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  padding: clamp(24px, 3vw, 36px);
+  border-radius: var(--radius-lg);
+  background: var(--bg-soft);
+  box-shadow: inset 0 0 0 1px var(--line-soft);
+}
+.cs-callout h3 { margin: 0; font-family: var(--font-display); font-size: var(--fs-title); font-weight: 600; letter-spacing: -.015em; }
+.cs-callout p { margin: 0; color: var(--ink-soft); max-width: 62ch; line-height: 1.6; }
+.cs-block-gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 24px; }
+.cs-block .cs-next { margin-top: clamp(48px, 6vw, 72px); }
+@media (max-width: 860px) {
+  .cs-block-split { grid-template-columns: minmax(0, 1fr); }
+  .cs-block-split.is-flipped .cs-block-media { order: 0; }
+  .cs-block-gallery { grid-template-columns: minmax(0, 1fr); }
 }
