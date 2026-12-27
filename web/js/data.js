@@ -24,8 +24,10 @@ window.PORTFOLIO = {
     role: "Data Scientist · AI Engineer",
     location: "Pune, Maharashtra",
     email: "praveen.kumar@msds.christuniversity.in",
-    // photo and resume stay empty until you decide: your portrait and your PDF both carry your
-    // phone number and address, and a public page is forever. Say the word and I will wire them.
+    // Optional portrait. Put a square or 4:5 photo in web/assets/me/ (for example
+    // assets/me/portrait.jpg, about 800px wide) and set photo to that path. It appears in the
+    // About card, not in the hero. Empty shows your initials instead.
+    // The résumé stays off the public page until you decide: a PDF carries your phone number and address.
     photo: "",
     resume: "",
     // GitHub username only (e.g. "friday") — no URL. It switches on the open-source
@@ -62,6 +64,13 @@ window.PORTFOLIO = {
     subtitle: "M.Sc. Data Science student in Pune, with research and engineering internships at the India Meteorological Department and IntersectIQ.",
     primary: { label: "View my work", href: "#work" },
     secondary: { label: "Get in touch", href: "#contact" },
+    // The Data Sky scene knobs: palette lights and wave amplitude. Merged over the engine's own
+    // defaults by data-sky.js, so a data.js without this block renders the same scene.
+    stage3d: {
+      palette: { cool: "#8fbde8", warm: "#ffd6a3", rim: "#fff7e8" },
+      amp: 0.032,
+      fieldDensity: 1,
+    },
     // Section shortcuts orbiting the portrait (like the iCloud sign-in animation).
     // Icons: layers, grid, briefcase, sparkles, user, heart, mail.
     // Accents: blue, violet, teal, green, amber, pink, ink. Apps for hidden sections disappear.
@@ -187,14 +196,15 @@ window.PORTFOLIO = {
   workNote: "The work since 2025 is being written up now. Each entry will cover the problem, what I built and what changed. Until then, ask me and I will walk you through it.",
 
   sections: {
-    work: { eyebrow: "Selected work", title: "Featured projects.", lead: "A few projects I’m most proud of — what the problem was, what I did, and what changed." },
-    projects: { eyebrow: "Archive", title: "More projects.", lead: "Side projects, experiments and client work." },
+    work: { eyebrow: "Selected work", title: "Featured projects.", lead: "Selected projects, written around the problem, what I did and what changed." },
+    projects: { eyebrow: "Archive", title: "More projects.", lead: "Smaller builds, side experiments and client work." },
     'open-source': { eyebrow: "Open source", title: "What I *ship* in public.", lead: "Straight from GitHub — the repos I keep alive, the languages I actually write, and where the commits landed this year." },
     credentials: { eyebrow: "Credentials", title: "What I've been *certified* on.", lead: "Badges and certificates I have actually earned. Tap one for the issuer, the date and the credential ID." },
-    experience: { eyebrow: "Career", title: "Experience.", lead: "Where I’ve worked, what I owned, and what I learned along the way." },
-    skills: { eyebrow: "Skills & tools", title: "What I *bring* to the table.", lead: "The craft, the stack, and the way I work with teams." },
+    experience: { eyebrow: "Career", title: "Experience.", lead: "Where I’ve worked, what I was responsible for, and what I learned." },
+    skills: { eyebrow: "Skills & tools", title: "What I *work* with.", lead: "The languages, tools and habits I use to take data from a raw file to a decision." },
     about: { eyebrow: "About me" },
     testimonials: { eyebrow: "Kind words", title: "What people say." },
+    faq: { eyebrow: "FAQ", title: "Questions, *answered*.", lead: "The short answers recruiters usually ask for. More detail is one email away." },
     contact: { eyebrow: "Contact" },
   },
 
@@ -655,9 +665,39 @@ window.PORTFOLIO = {
   // the whole band hides.
   references: "The people who can speak to my work are the research scientists I work under at the *India Meteorological Department* and the engineers at *IntersectIQ*. Ask, and I will put you in touch — a reference should come from the person who gave it, so none are quoted here.",
 
+  // Short, honest answers to the questions a recruiter asks first. Keep each answer to one or
+  // two sentences, and only state facts that appear elsewhere on this page. The accordion hides
+  // itself while the list is empty.
+  faq: [
+    {
+      q: "What roles are you looking for?",
+      a: "Data science and AI engineering internships or early-career roles. Machine learning, forecasting and geospatial analysis are the areas I know best. I am open to roles in Pune and to remote teams.",
+    },
+    {
+      q: "Where are you based, and do you work remotely?",
+      a: "I am based in Pune, Maharashtra. My internship at IntersectIQ is remote and my research at the India Meteorological Department is in Pune, so I am used to both ways of working.",
+    },
+    {
+      q: "What are you studying?",
+      a: "M.Sc. Data Science at CHRIST University, Pune Lavasa (August 2025 — August 2027). Before that I completed a BCA at GGSIPU, Delhi.",
+    },
+    {
+      q: "What have you worked on so far?",
+      a: "Research with the climate science group at the India Meteorological Department, and development on production AI systems at IntersectIQ. The public project write-ups are still in progress — ask me and I will walk you through the work.",
+    },
+    {
+      q: "Can I see your résumé?",
+      a: "Yes. Email me and I will send the current PDF. I keep it off the public site because it carries my phone number and address.",
+    },
+    {
+      q: "Are references available?",
+      a: "Yes. I can introduce you to the research scientists I work with at the India Meteorological Department and the engineers at IntersectIQ.",
+    },
+  ],
+
   contact: {
     title: "Let’s build something *great* together.",
-    subtitle: "Have a project, a role or just a question? My inbox is always open.",
+    subtitle: "Have a role, a project or a question about my work? Email is the fastest way to reach me.",
   },
 
   // GitHub and X are left out rather than pointed at a bare domain. Add your GitHub username to

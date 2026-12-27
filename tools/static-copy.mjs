@@ -65,9 +65,9 @@ export function headRegion(P, page) {
   ].join('\n');
 }
 
-/* Discovery files are content generated from the target branch's own meta.url. The template uses
-   example.com, main uses the real portfolio and the demo uses /demo; no personal deployment URL is
-   hard-coded into the design. Only the root is listed while case-study routes are data-driven. */
+/* Discovery files are generated from the target branch's own meta.url, so the real and demo
+   deployments never overwrite one another's canonical origin. Only the root is listed while
+   case-study routes are data-driven. */
 export function discoveryFiles(P) {
   const base = String(P.meta?.url || '').replace(/\/+$/, '');
   const sitemap = [
@@ -82,13 +82,22 @@ export function discoveryFiles(P) {
 
 const handle = (url) => String(url || '').replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
 
+/* The same scheme allowlist the renderers use: a data.js href must never smuggle a script URL
+   into the no-JS card, which is the one place links are written straight into static HTML. */
+const safeUrl = (u) => {
+  const s = String(u ?? '').trim();
+  if (!s) return '#';
+  const scheme = s.match(/^([a-z][a-z0-9+.-]*):/i);
+  return scheme && !['http', 'https', 'mailto', 'tel'].includes(scheme[1].toLowerCase()) ? '#' : s;
+};
+
 export function noscriptRegion(P, page) {
   const p = P.person || {};
   const s = P.static || {};
   const name = p.name || 'Your Name';
   const role = [p.role, p.location].filter(Boolean).join(' · ');
-  const featured = (P.featured || []).map((f) => `                <li><a href="${esc(f.primary?.href || `case-study.html?id=${f.id}`)}" class="noscript-work-link"><strong>${esc(f.title)}</strong> — ${esc(f.subtitle || '')}</a></li>`).join('\n');
-  const socials = (P.socials || []).filter((x) => x.url && !/^mailto:/.test(x.url)).map((x) => `                <li><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(handle(x.url))}</a></li>`).join('\n');
+  const featured = (P.featured || []).map((f) => `                <li><a href="${esc(safeUrl(f.primary?.href || `case-study.html?id=${f.id}`))}" class="noscript-work-link"><strong>${esc(f.title)}</strong> — ${esc(f.subtitle || '')}</a></li>`).join('\n');
+  const socials = (P.socials || []).filter((x) => x.url && !/^mailto:/.test(x.url)).map((x) => `                <li><a href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener noreferrer">${esc(handle(x.url))}</a></li>`).join('\n');
   const bio = page === 'case-study'
     ? (s.caseStudyNote || 'This case study animates with JavaScript enabled. The list below is the same work, readable without it.')
     : (s.bio || [p.role, p.location].filter(Boolean).join(' — '));

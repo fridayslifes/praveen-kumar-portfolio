@@ -79,11 +79,11 @@ bash tests/run.sh -v       # per-suite output
 bash tests/run.sh theme    # one suite by name
 ```
 
-Current state: **9 passed, 0 failed.** This is the gate. Do not report work as done with a red
+Current state: **16 passed, 0 failed.** This is the gate. Do not report work as done with a red
 suite, and do not weaken an assertion to make it pass — the assertions encode real decisions.
 
-Suites: `badges`, `case-study`, `e2e`, `filter`, `github`, `responsive`, `seo`,
-`template-parity`, `theme`.
+Suites: `badges`, `case-study`, `data-sky`, `devswitch`, `e2e`, `filter`, `github`, `lit`,
+`responsive`, `schema`, `seo`, `syntax`, `template-parity`, `theme`, `tokens`.
 
 Also worth running:
 
@@ -138,10 +138,17 @@ html[data-theme="dark"] { /* ... */ }
 
 `.theme-dark` is **not** the site theme. It is an opt-in per-card variant. Do not conflate them.
 
-### 3D stage (`js/stage3d.js`, `js/stage3d-boot.js`)
+### Hero 3D scene (`js/data-sky.js`)
 
-WebGL2 via vendored three.js. Boots lazily and sets `.has-3d` on `.hero-stage`. If WebGL is
-unavailable it must degrade to a static image, not an empty box.
+The hero is the Data Sky: an abstract three.js scene (flow field, constellation graph, lit core)
+with a calm four-shot GSAP camera sequence. It reads the `--hero-*` tokens from `design/tokens.json`
+(compiled by `tools/tokens.mjs`), loads only vendored three.js and GSAP, pauses off-screen, and
+under reduced motion renders one still pose without loading GSAP. No WebGL falls back to the CSS
+token sky. `js/stage3d.js` is now a retired reference; `app.js` stands its stage down when
+`.data-sky` is present. The case-study page shares the Pearl Dawn / Moon Ink sky in
+`css/case-study.css`.
+
+See `docs/website-design.md` for the full scene and camera spec.
 
 ---
 

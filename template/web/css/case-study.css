@@ -954,11 +954,25 @@ html {
 .cs-page .cs-pill[aria-current="true"] { background: var(--tn-100); color: var(--n-950); }
 .cs-page .cs-pills-film { color: var(--link); }
 
-/* Hero */
+/* Hero — shares the Data Sky palette (Pearl Dawn by day, Moon Ink by night).
+   The case-study page carries the same sky wash and accent seam as index so
+   both pages read as one studio piece. */
 .cs-page .cs-hero {
   background:
-    radial-gradient(64% 50% at 50% 0%, rgba(49, 110, 255, .16), transparent 70%),
-    var(--bg);
+    radial-gradient(64% 50% at 72% 0%,
+      color-mix(in srgb, var(--hero-cloud-glow) 48%, transparent), transparent 70%),
+    linear-gradient(180deg, var(--hero-sky-a) 0%, var(--hero-sky-b) 100%);
+}
+.cs-page .cs-hero::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent,
+    color-mix(in srgb, var(--hero-accent) 55%, transparent), transparent);
+  pointer-events: none;
 }
 .cs-page .cs-hero > .cs-container,
 .cs-page .cs-hero > .cs-wide,
@@ -1256,11 +1270,6 @@ html[data-theme="light"] .cs-page .cs-pill[aria-current="true"] {
 }
 html[data-theme="light"] .cs-page .cs-pills-film { color: var(--link); }
 
-html[data-theme="light"] .cs-page .cs-hero {
-  background:
-    radial-gradient(64% 50% at 50% 0%, rgba(49, 110, 255, .08), transparent 70%),
-    var(--bg);
-}
 html[data-theme="light"] .cs-page .cs-hero-eyebrow { color: var(--muted); }
 html[data-theme="light"] .cs-page .cs-hero-title { color: var(--ink); }
 html[data-theme="light"] .cs-page .cs-hero-tag { color: var(--muted); }
@@ -1361,4 +1370,35 @@ html[data-theme="light"] .cs-page .cs-end::before {
 
 .cs-pill, .cs-hero-meta, .cs-frame-url, .cs-spec dd, .cs-next-text strong, .cs-link {
   overflow-wrap: anywhere;
+}
+
+/* ============ Reading polish ========================================== */
+/* Calmer measures, clearer chapter seams and glassier cards. Every colour is a token, so
+   Pearl Dawn and Moon Ink both follow without a second block. */
+.cs-page { text-rendering: optimizeLegibility; }
+.cs-page .cs-lead { max-width: 54ch; text-wrap: pretty; }
+.cs-page .cs-body { max-width: 58ch; text-wrap: pretty; }
+.cs-page .cs-chapter + .cs-chapter { border-top: 1px solid var(--line-soft); }
+.cs-page .cs-chapter-head .eyebrow { color: var(--link); }
+.cs-page .cs-chapter-head .eyebrow-num::after { width: 32px; opacity: .5; }
+.cs-page .cs-points li::before { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent-blue) 18%, transparent); }
+.cs-page .cs-spec-grid { border-bottom: 1px solid var(--line); }
+.cs-page .cs-next-card {
+  background: color-mix(in srgb, var(--bg-soft) 72%, transparent);
+  box-shadow: inset 0 0 0 1px var(--line-soft);
+}
+.cs-page .cs-next-card:hover { background: var(--bg-soft); }
+.cs-page .cs-end::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent,
+    color-mix(in srgb, var(--hero-accent) 55%, transparent), transparent);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cs-page .cs-next-card { transition: none; }
 }

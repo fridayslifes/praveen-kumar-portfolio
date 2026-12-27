@@ -1,11 +1,23 @@
 # Praveen Kumar — Portfolio
 
 A personal portfolio for a data science student, built as a static site with no build step and no
-dependencies. Hand-written HTML, CSS and vanilla JS; three.js is vendored. The only network requests
-at runtime are Google Fonts and the public GitHub API, which supplies live project stats.
+dependencies. Hand-written HTML, CSS and vanilla JS; three.js, GSAP and Lit are vendored. The only
+network requests at runtime are Google Fonts and the public GitHub API, which supplies live project
+stats.
 
 **Live:** https://fridayslifes.github.io/praveen-kumar-portfolio/
 **Demo (placeholder content):** https://fridayslifes.github.io/praveen-kumar-portfolio/demo/
+
+## The design — "The Data Sky"
+
+The hero is one calm, abstract 3D scene: a flowing field of data points, a constellation graph
+that loops the name, and a softly lit faceted core. A slow four-shot camera sequence moves through
+it — establishing, slow push-in, lateral track, return — named on a small shot slate. The palette
+is **Pearl Dawn** (light) and **Moon Ink** (dark), compiled from `design/tokens.json` into the
+`--hero-*` tokens. The same sky motif carries into the case-study page.
+
+Reduced motion keeps one still composed pose and never requests GSAP. No WebGL falls back to the
+token sky gradient. See `docs/website-design.md`.
 
 ## How it is built
 
@@ -21,45 +33,55 @@ tooling and tests, which run on stock `node` with nothing installed.
 ### Structure
 
 ```
-web/                  the site as deployed
+web/                  the site as deployed (real content)
   index.html          home
   case-study.html     project deep-dive
   css/                base tokens, sections, motion, case study
-  js/                 app, render, badges, credential floats, 3D stage
-  vendor/three/        vendored three.js (WebGL stage)
+  js/                 app, render, badges, credential floats, data-sky 3D scene
+  vendor/             vendored three.js, GSAP, Lit
   assets/             badges, project art, sky
 template/web/         design source — same layout, placeholder data
-tools/                design promotion, branch sync, template generation
+design/tokens.json    the token pipeline source (design/tokens.json -> tools/tokens.mjs -> base.css)
+tools/                design promotion, branch sync, template generation, token compile
+docs/                 website design, content contract, token and Lit notes
 tests/                plain-node test suites
 ```
 
-## Two branches, one design
+## Branches — what exists and how to use them
 
-`main` holds real content. `skeleton` holds the same design with placeholder data, and is published
-under `/demo/` so the design can be compared against itself.
+| Ref | What it holds | Status |
+|---|---|---|
+| local `main` | real content, old chrome-knot hero | superseded by this work |
+| local `skeleton` | placeholder demo mirror | design needs sync from main |
+| `github/main` | PR #4 merged the **skeleton** into main — placeholder data, demo README | real content was overwritten on the remote; do not use its data |
+| `github/skeleton` | placeholder demo + 2D dragon hero preview | older design |
+| `github/arena/...` | Pearl Dawn / Moon Ink tokens, 3D scene, camera direction, tests | design source merged here |
+| `ghbackup/*` | backup snapshots | reference only |
 
-Design moves between them through tools, never by merging:
+`main` holds real content. `skeleton` holds the same design with placeholder data, published under
+`/demo/`. Design moves between them through tools, never by merging:
 
 ```sh
-node tools/promote-design.mjs       # template/web -> web
+node tools/promote-design.mjs       # template/web -> web (never copies data.js or badges)
+node tools/make-template.mjs        # regenerate placeholder template data from the manifest
+node tools/tokens.mjs               # compile design/tokens.json into base.css token regions
 node tools/sync-design.mjs --to <path-to-skeleton-worktree> --promote
-node tools/make-template.mjs        # regenerate placeholder data
 ```
 
-Merging in either direction would overwrite real content with placeholders, or leak personal data
-into the public demo. The tools enforce the boundary; the branches are never merged.
+Do not merge `skeleton` into `main`: that is how the remote `main` lost its real data.
 
 ## Tests
 
 ```sh
-./tests/run.sh          # all suites, one exit code
+./tests/run.sh          # all 16 suites, one exit code
 ./tests/run.sh -v       # per-suite output
-./tests/run.sh theme    # only suites matching "theme"
+./tests/run.sh data-sky # only suites matching "data-sky"
 ```
 
-Nine suites cover badges, the case study, end-to-end markup, project filtering, GitHub integration,
-responsive CSS, SEO metadata, template parity, and the theme system. `test-template-parity.js` is
-the important one: it rejects data leaks and version drift between the branches.
+Suites cover badges, the case study, the Data Sky scene, the dev switch, end-to-end markup,
+project filtering, GitHub integration, Lit stats, responsive CSS, data schema, SEO metadata,
+syntax, template parity, the theme system and tokens. `test-template-parity.js` is the important
+one: it rejects data leaks and version drift between the trees.
 
 Tests read `web/`, so promote before running them.
 

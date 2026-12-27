@@ -46,6 +46,9 @@
   <script src="js/github.js?v=2" defer></script>
   <script src="js/badges.js?v=4" defer></script>
   <script src="js/credential-floats.js?v=20" defer></script>
+  <script src="js/dev-switch.js?v=1" defer></script>
+  <script type="module" src="js/components/stat-band.js?v=1"></script>
+  <script type="module" src="js/data-sky.js?v=1"></script>
   <script src="js/app.js?v=30" defer></script>
 </head>
 <body>
@@ -68,6 +71,7 @@
           <li><a href="#experience" data-section="experience">Experience</a></li>
           <li><a href="#skills" data-section="skills">Skills</a></li>
           <li><a href="#about" data-section="about">About</a></li>
+          <li><a href="#faq" data-section="faq">FAQ</a></li>
           <li><a href="#contact" data-section="contact">Contact</a></li>
         </ul>
       </nav>
@@ -116,6 +120,7 @@
       <li><a href="#experience">Experience</a></li>
       <li><a href="#skills">Skills</a></li>
       <li><a href="#about">About</a></li>
+      <li><a href="#faq">FAQ</a></li>
       <li><a href="#contact">Contact</a></li>
     </ul>
   </nav>
@@ -162,7 +167,8 @@
     <!-- @noscript:end -->
 
 
-    <section class="hero" id="top" aria-labelledby="hero-title">
+    <section class="hero is-data" id="top" aria-labelledby="hero-title">
+      <div class="data-sky" aria-hidden="true"><canvas id="data-sky-canvas"></canvas><p class="sky-slate"><span class="sky-slate-rec"></span><span id="sky-shot">01 · Establishing — wide frame, soft key light</span></p></div>
       <div class="hero-glow" aria-hidden="true"></div>
       <div class="container hero-inner">
         <h1 class="hero-title" id="hero-title"></h1>
@@ -205,7 +211,7 @@
 
     <section class="stats" aria-label="Highlights">
       <div class="container">
-        <ul class="stats-grid" id="stats"></ul>
+        <stat-band class="stats-grid" id="stats" role="list"></stat-band>
       </div>
     </section>
 
@@ -333,6 +339,13 @@
             <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 6.2v11.6a.8.8 0 0 0 1.2.7l9.2-5.8a.8.8 0 0 0 0-1.4L9.7 5.5a.8.8 0 0 0-1.2.7Z"/></svg>
           </button>
         </div>
+      </div>
+    </section>
+
+    <section class="section faq" id="faq" aria-labelledby="faq-title">
+      <div class="container faq-layout">
+        <div class="section-head reveal" id="faq-head"></div>
+        <div class="faq-list reveal" id="faq-list"></div>
       </div>
     </section>
 

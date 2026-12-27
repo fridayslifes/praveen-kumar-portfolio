@@ -506,7 +506,7 @@ assert.strictEqual(cards.length, originalProjects.length, 'Should render all pro
 cards.forEach((card, idx) => {
   const p = originalProjects[idx];
   assert.strictEqual(card.getAttribute('data-category'), p.category, `Card ${idx} data-category must match ${p.category}`);
-  const expectedTags = (p.tags || []).join(' ');
+  const expectedTags = (p.tags || []).join('|');
   assert.strictEqual(card.getAttribute('data-tags'), expectedTags, `Card ${idx} data-tags must match "${expectedTags}"`);
 });
 
@@ -620,7 +620,7 @@ console.log('✅ 5C. Filter reset to "All" restored all project cards.');
 // 6. Test with Custom Category Dataset (Robustness & Edge cases)
 // ============================================================================
 const customProjects = [
-  { title: 'Alpha', category: 'Design System', tags: ['Figma', 'Tokens'] },
+  { title: 'Alpha', category: 'Design System', tags: ['Figma', 'Design Tokens'] },
   { title: 'Beta', category: 'Design System', tags: ['CSS'] },
   { title: 'Gamma', category: 'Mobile App', tags: ['SwiftUI'] },
   { title: 'Delta', category: 'Web App', tags: ['React'] }
@@ -655,7 +655,16 @@ assert.strictEqual(customCards[3].hidden, true, 'Delta (Web App) must be hidden'
 const customStatus = customEnv.document.querySelector('#filter-status');
 assert.strictEqual(customStatus.textContent, 'Showing 2 projects', 'Live region must announce "Showing 2 projects" for Design System in custom dataset');
 
+// 6B: a tag containing a space must survive the data-tags round trip and match as one token.
+customEnv.sandbox.window.filterProjects('Design Tokens');
+assert.strictEqual(customCards[0].hidden, false, 'Alpha (tag "Design Tokens") must be visible');
+assert.strictEqual(customCards[1].hidden, true, 'Beta must be hidden when filtering by the "Design Tokens" tag');
+assert.strictEqual(customCards[2].hidden, true, 'Gamma must be hidden when filtering by the "Design Tokens" tag');
+assert.strictEqual(customCards[3].hidden, true, 'Delta must be hidden when filtering by the "Design Tokens" tag');
+assert.strictEqual(customStatus.textContent, 'Showing 1 project', 'Live region must announce "Showing 1 project" for the multi-word tag');
+
 console.log('✅ 6. Custom category dataset and multi-match filtering passed.');
+console.log('✅ 6B. Multi-word tags survive data-tags and filter as one token.');
 
 // ============================================================================
 // 7. ARIA Accessibility & Keyboard Compatibility Verification
