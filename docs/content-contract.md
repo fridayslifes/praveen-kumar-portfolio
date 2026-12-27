@@ -50,6 +50,9 @@ so the fix is usually one line in the make-template manifest — not a hunt thro
   underneath as the fallback when the file is missing. The folder is personal content and is
   never copied to the template or the demo.
 - `person.resume` is optional: set it only when the PDF is safe to share in public.
+- Each case study may carry an optional `blocks` array (text, split, media, quote, steps, stats,
+  specs, callout, gallery) to choose its own chapters. Projects without it keep the classic fixed
+  layout. The block shapes and rules are in `docs/content-system.md`.
 - Reading order, copy rules and the photo guide: `docs/content-system.md`.
 
 ## Related contracts

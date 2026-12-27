@@ -1178,6 +1178,41 @@
     }
   });
 
+  /* 3D tilt --------------------------------------------------------------- */
+  /* A small, pointer-led tilt on cards. It is a depth cue, not a toy: 3 degrees at most, only on
+     fine pointers, and never under reduced motion. The parent grid owns the perspective, the card
+     only supplies its rotation through the individual `rotate` property so it never fights a
+     reveal transform. */
+  const initTilt = () => {
+    if (reduce || !window.matchMedia?.('(hover: hover) and (pointer: fine)').matches) return;
+    const els = $$('.tile, .rail-item .card, .bento-card, .portrait-card, .work-deck, .archive-step');
+    if (!els.length) return;
+    document.documentElement.classList.add('tilt-ready');
+    els.forEach((el) => {
+      el.setAttribute('data-tilt', '');
+      let raf = 0;
+      let px = 0;
+      let py = 0;
+      el.addEventListener('pointermove', (e) => {
+        const r = el.getBoundingClientRect();
+        if (!r.width || !r.height) return;
+        px = (e.clientX - r.left) / r.width - 0.5;
+        py = (e.clientY - r.top) / r.height - 0.5;
+        if (raf) return;
+        raf = requestAnimationFrame(() => {
+          el.style.setProperty('--rx', `${(-py * 3).toFixed(2)}deg`);
+          el.style.setProperty('--ry', `${(px * 3.4).toFixed(2)}deg`);
+          raf = 0;
+        });
+      }, { passive: true });
+      el.addEventListener('pointerleave', () => {
+        el.style.setProperty('--rx', '0deg');
+        el.style.setProperty('--ry', '0deg');
+      });
+    });
+  };
+  initTilt();
+
   /* Placeholder links ---------------------------------------------------- */
   document.addEventListener('click', (e) => {
     const ph = e.target.closest('a[href="#"]');

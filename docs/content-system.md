@@ -76,7 +76,40 @@ Good questions for a student portfolio:
 
 Avoid repeating the bio, adding keywords for search engines, or making promises you cannot keep.
 
-## 5. How the system works (where each thing lives)
+## 5. Project pages built from different blocks
+
+A case study does not have to use the fixed seven-chapter layout. In `web/js/data.js`, give the
+project a `blocks` list and the page renders only those blocks, in that order:
+
+```js
+blocks: [
+  { type: 'text', eyebrow: 'Context', title: 'A short, honest opening.', body: 'Why the work existed.' },
+  { type: 'split', eyebrow: 'Approach', title: 'What I chose.', text: 'The data and the trade-off.',
+    points: ['One decision per line.'], image: 'assets/work/my-chart.jpg', caption: 'What to notice.' },
+  { type: 'steps', eyebrow: 'Build', title: 'How it came together.', steps: [{ title: 'Step', body: 'What happened.' }] },
+  { type: 'quote', quote: 'A result in one line.', attribution: 'Where it comes from' },
+  { type: 'stats', items: [{ value: '0.91', label: 'What the number means' }] },
+  { type: 'callout', title: 'What I would do next.', body: 'One honest line.' },
+]
+```
+
+Supported types: `text`, `split`, `media`, `quote`, `steps`, `stats`, `specs`, `callout`, `gallery`.
+Every field except `type` is optional. A small project can use two blocks; a deep one can use ten.
+Projects without `blocks` keep the classic chapters (`design`, `craft`, `interface`, `motion`,
+`impact`, `specs`), and every one of those chapters is optional too.
+
+Rules: never invent metrics or quotes. Write the problem, your part in it, and the result. Put the
+decision and the rejected option next to each other; that is the part a hiring manager reads
+closest.
+
+## 6. Work and archive when nothing is published yet
+
+The Work band shows a 3D case-file stack and the three questions each future write-up will answer.
+The Archive band shows the three-step spine every future entry will follow. Both come from
+`workNote`; remove it and both bands hide themselves cleanly. When real projects arrive in
+`featured` or `projects`, the normal cards and rail take over automatically.
+
+## 7. How the system works (where each thing lives)
 
 - **Content:** `web/js/data.js` (`window.PORTFOLIO`). One file feeds every section on the site and
   the no-JavaScript card. Comments beside each key explain its shape.
@@ -91,10 +124,11 @@ Avoid repeating the bio, adding keywords for search engines, or making promises 
 - **Photo assets:** `web/assets/me/` is reserved for your own photo and is never copied to the
   public demo.
 
-## 6. The visual rules behind the layout
+## 8. The visual rules behind the layout
 
 - One calm accent, generous spacing, short measures (about 60–70 characters per line), and clear
   section labels. Light mode is Pearl Dawn, dark mode is Moon Ink — the same tokens on both pages.
 - Motion is feedback, never a wait: reduced-motion users get still frames and instant reveals.
+  Cards use a small pointer-led 3D tilt on fine pointers only, and never under reduced motion.
 - The Data Sky hero is a supporting depth cue. The headline, role, and buttons stay readable over
   it; clickable icons sit above the canvas.
