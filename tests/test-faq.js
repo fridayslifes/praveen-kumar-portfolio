@@ -59,6 +59,10 @@ assert(/<details class="faq-item" name="faq"/.test(renderJs), 'FAQ rows must be 
 assert(/if \(!list\.length\) \{ hideSection\('faq'\); return; \}/.test(renderJs), 'an empty FAQ must hide itself');
 assert(/\['#faq', 'FAQ'\]/.test(renderJs), 'the footer must list the FAQ when it is visible');
 assert(/faq: '09'/.test(renderJs) && /contact: '10'/.test(renderJs), 'FAQ takes section number 09; contact follows at 10');
+assert(/href="#faq" data-section="faq"/.test(indexHtml), 'the desktop FAQ nav link must carry data-section="faq"');
+const appJs = read('template/web/js/app.js');
+assert(/faq: 'faq'/.test(appJs), 'the nav observer map must map the FAQ section to its link');
+assert(/'faq', 'contact'\]/.test(appJs), 'the nav observer order must include FAQ before contact');
 console.log('✅ 3. The FAQ is wired into the page, the renderer, the footer and the section numbering.');
 
 // 4. Styling hooks — readable, token-driven and reduced-motion safe.
@@ -78,9 +82,14 @@ for (const key of ['web/js/data.js', 'template/web/js/data.js']) {
   assert(Object.prototype.hasOwnProperty.call(P.person, 'photo'), `${key}: person.photo must exist`);
   assert(typeof P.person.photo === 'string', `${key}: person.photo must be a string path`);
 }
-assert(/\$\('#about-photo'\)[\s\S]{0,180}p\.photo/.test(renderJs), 'renderAbout must place person.photo in the About card');
+assert(/\$\('#about-photo'\)/.test(renderJs) && /photo\.innerHTML = p\.photo/.test(renderJs),
+  'renderAbout must place person.photo in the About card');
 assert(/\.portrait-card img \{ position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; \}/.test(sectionsCss),
   'About portrait must crop with object-fit: cover');
+assert(/const initials = `<span class="portrait-initials"/.test(renderJs) && /onerror="this\.remove\(\)"/.test(renderJs),
+  'a missing or broken photo must fall back to the initials instead of a broken image');
+assert(/\(badges\|me\)/.test(read('tests/test-template-parity.js')),
+  'the parity guard must allow the personal assets/me photo folder');
 assert(!/class="portrait"[^>]*><img/.test(indexHtml), 'the hero must not hard-code a portrait image');
 assert(fs.existsSync(path.join(ROOT, 'docs', 'content-system.md')), 'docs/content-system.md must document the content and photo system');
 console.log('✅ 5. The photo system feeds the About card, and the guide documents where the file goes.');

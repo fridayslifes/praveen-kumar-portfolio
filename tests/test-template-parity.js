@@ -134,7 +134,9 @@ const MARKS = ['<!-- @head:start -->', '<!-- @head:end -->', '<!-- @noscript:sta
     if (e.isDirectory()) return e.name === 'badges' ? [] : list(dir, rel);
     // .deployinn.json is where this site is published, not how it looks: it names an account folder
     // and has no business in a template anybody can download.
-    if (e.name === '.DS_Store' || e.name === '.deployinn.json' || rel === 'js/data.js' || /^assets\/badges\//.test(rel)) return [];
+    // assets/me/ is the owner's own photo folder (docs/content-system.md): personal content, never
+    // a design file, and promote-design skips it too -- so it must not count as promotion debt.
+    if (e.name === '.DS_Store' || e.name === '.deployinn.json' || rel === 'js/data.js' || /^assets\/(badges|me)\//.test(rel)) return [];
     return [rel];
   });
   const tplFiles = new Set(list(TPL));
