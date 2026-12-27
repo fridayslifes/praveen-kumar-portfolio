@@ -55,11 +55,66 @@
     const current = document.documentElement.getAttribute?.('data-theme') || getPreferredTheme();
     applyTheme(current, false);
 
+    /* Same theme wipe as the home page: a circle grows from the toggle so the case-study page
+       changes with the same calm motion instead of a hard flash. Falls back to an instant swap
+       where View Transitions are missing, and is skipped for reduced motion. */
+    let themeTransitionRunning = false;
+    const applyThemeAnimated = (next, originEl) => {
+      const canView = typeof document.startViewTransition === 'function';
+      if (!canView || reduce || themeTransitionRunning) {
+        applyTheme(next, true);
+        return;
+      }
+      const root = document.documentElement;
+      const rect = originEl?.getBoundingClientRect?.();
+      const x = rect ? rect.left + rect.width / 2 : window.innerWidth / 2;
+      const y = rect ? rect.top + rect.height / 2 : 0;
+      const radius = Math.hypot(
+        Math.max(x, window.innerWidth - x),
+        Math.max(y, window.innerHeight - y)
+      ) + 8;
+      const tokens = getComputedStyle(root);
+      const raw = tokens.getPropertyValue('--duration-slower').trim();
+      const parsed = parseFloat(raw);
+      const baseMs = Number.isFinite(parsed) ? (/ms$/.test(raw) ? parsed : parsed * 1000) : 550;
+      const duration = Math.max(620, baseMs + 140);
+      const easeOut = tokens.getPropertyValue('--ease-out').trim() || 'cubic-bezier(.16,1,.3,1)';
+
+      themeTransitionRunning = true;
+      root.classList.add('theme-changing');
+      let transition;
+      try {
+        transition = document.startViewTransition(() => applyTheme(next, true));
+      } catch (_) {
+        root.classList.remove('theme-changing');
+        themeTransitionRunning = false;
+        applyTheme(next, true);
+        return;
+      }
+      transition.ready.then(() => {
+        root.animate(
+          {
+            clipPath: [
+              `circle(0px at ${x}px ${y}px)`,
+              `circle(${radius}px at ${x}px ${y}px)`
+            ]
+          },
+          { duration, easing: easeOut, fill: 'both', pseudoElement: '::view-transition-new(root)' }
+        );
+      }).catch(() => {});
+      transition.finished
+        .catch(() => {})
+        .finally(() => {
+          root.classList.remove('theme-changing');
+          themeTransitionRunning = false;
+        });
+    };
+
     if (toggleBtn) {
       toggleBtn.addEventListener?.('click', () => {
         const active = document.documentElement.getAttribute?.('data-theme') || getPreferredTheme();
         const next = active === 'dark' ? 'light' : 'dark';
-        applyTheme(next, true);
+        applyThemeAnimated(next, toggleBtn);
       });
     }
 
@@ -413,7 +468,7 @@
     const nextSec = $('#specs .cs-next');
     if (nextSec) {
       if (nextProject) {
-        const nextHref = nextProject.href || `case-study.html?id=${encodeURIComponent(nextProject.id)}`;
+        const nextHref = safeUrl(nextProject.href || `case-study.html?id=${encodeURIComponent(nextProject.id)}`);
         nextSec.innerHTML = `
           <p class="eyebrow">Next project</p>
           <a class="cs-next-card" href="${esc(nextHref)}">
@@ -620,8 +675,10 @@
   /* Film dialog --------------------------------------------------------- */
   const dialog = $('#film');
   const openFilm = () => {
-    if (cs && cs.filmUrl && cs.filmUrl !== '#') {
-      window.open(cs.filmUrl, '_blank', 'noopener,noreferrer');
+    // safeUrl first: filmUrl is data, and data must never be able to hand a script URL to window.open.
+    const film = cs && cs.filmUrl && cs.filmUrl !== '#' ? safeUrl(cs.filmUrl) : '';
+    if (film && film !== '#') {
+      window.open(film, '_blank', 'noopener,noreferrer');
       return;
     }
     if (!dialog) return;

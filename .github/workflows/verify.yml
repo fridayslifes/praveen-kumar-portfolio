@@ -19,6 +19,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Full history and all branch refs. The personal-leak guard in tests/test-template-parity.js
+          # reads main to prove no personal data crossed into this branch; a single-branch shallow
+          # checkout has no main ref and the guard would silently skip itself.
+          fetch-depth: 0
 
       - uses: actions/setup-node@v4
         with:

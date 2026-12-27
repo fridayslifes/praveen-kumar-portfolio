@@ -1,5 +1,9 @@
 # Portfolio Blueprint Improvements Implementation Plan
 
+> **Status:** delivered — the blueprint work below has shipped into the skeleton. This plan is kept
+> for the reasoning behind it; the live sources of truth are `HANDOFF.md`, `docs/figma-tokens.md`,
+> `docs/lit-migration.md` and `docs/content-contract.md`.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Transform the static portfolio skeleton into a fully data-driven, theme-aware, filterable, and SEO-optimized showcase system.

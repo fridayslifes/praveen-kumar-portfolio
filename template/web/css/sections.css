@@ -752,6 +752,7 @@
   place-items: center;
 }
 .portrait-card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.portrait-card { box-shadow: inset 0 0 0 1px var(--line); }
 .portrait-card .portrait-initials { font-family: var(--font-display); font-size: clamp(88px, 10vw, 140px); font-weight: 600; letter-spacing: -.03em; color: rgba(255, 255, 255, .92); }
 .portrait-card figcaption {
   position: absolute;
@@ -870,6 +871,82 @@
 .play-toggle.is-paused .i-pause { display: none; }
 
 /* Contact */
+/* FAQ ------------------------------------------------------------------- */
+/* Recruiter-first answers in native <details> rows, so they work with no JavaScript and keep
+   keyboard and screen-reader behaviour for free. The heading column stays in view on desktop. */
+.faq { background: var(--bg-soft); background: color-mix(in srgb, var(--bg-soft) 82%, transparent); }
+.faq-layout { display: grid; grid-template-columns: minmax(0, .82fr) minmax(0, 1.18fr); gap: clamp(32px, 6vw, 96px); align-items: start; }
+.faq-layout .section-head { position: sticky; top: calc(var(--nav-h) + 28px); margin-bottom: 0; }
+.faq-list { display: grid; border-top: 1px solid var(--line); }
+.faq-item { border-bottom: 1px solid var(--line); }
+.faq-q {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 24px 4px;
+  cursor: pointer;
+  list-style: none;
+  font-family: var(--font-display);
+  font-size: clamp(1.125rem, 1.5vw, 1.375rem);
+  font-weight: 500;
+  line-height: 1.32;
+  letter-spacing: -.012em;
+  color: var(--ink);
+  transition: color var(--duration-base) var(--ease);
+}
+.faq-q::-webkit-details-marker { display: none; }
+.faq-q:hover { color: var(--link); }
+.faq-q:focus-visible { outline: 2px solid var(--link); outline-offset: 4px; border-radius: var(--radius-chip); }
+.faq-mark {
+  position: relative;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--line);
+  transition: background-color var(--duration-base) var(--ease), color var(--duration-base) var(--ease), box-shadow var(--duration-base) var(--ease);
+}
+.faq-mark::before,
+.faq-mark::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 11px;
+  height: 1.5px;
+  border-radius: 2px;
+  background: currentColor;
+  transform: translate(-50%, -50%);
+  transition: transform var(--duration-slow) var(--ease-out), opacity var(--duration-base) var(--ease);
+}
+.faq-mark::after { transform: translate(-50%, -50%) rotate(90deg); }
+.faq-item[open] .faq-mark { background: var(--ink); color: var(--bg); box-shadow: none; }
+.faq-item[open] .faq-mark::after { transform: translate(-50%, -50%) rotate(0deg); opacity: 0; }
+.faq-a { padding: 0 4px; }
+.faq-a p {
+  max-width: 60ch;
+  padding-bottom: 26px;
+  color: var(--ink-soft);
+  font-size: var(--fs-body);
+  line-height: 1.65;
+  text-wrap: pretty;
+}
+.faq-item[open] .faq-a { animation: faq-in var(--duration-slow) var(--ease-out) both; }
+@keyframes faq-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+@media (max-width: 960px) {
+  .faq-layout { grid-template-columns: minmax(0, 1fr); }
+  .faq-layout .section-head { position: static; }
+}
+@media (max-width: 734px) {
+  .faq-q { padding: 20px 2px; gap: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .faq-item[open] .faq-a { animation: none; }
+  .faq-mark, .faq-mark::before, .faq-mark::after { transition: none; }
+}
+
 .contact { position: relative; isolation: isolate; overflow: hidden; text-align: center; padding-block: min(clamp(112px, 14vw, 188px), 26svh); }
 .contact-glow {
   position: absolute;
@@ -1271,4 +1348,36 @@ html[data-theme="dark"] .tile:not(.tile-cloud):not(.theme-dark) { --tile-bg: var
 .tools-list, .chip, .oss-handle, .oss-counters dd, .oss-repo-desc, .oss-note,
 .badge-name, .badge-date, .badge-detail-rows dd {
   overflow-wrap: anywhere;
+}
+
+/* The sky motif travels down the page -------------------------------------
+   The hero's atmosphere should not stop at the fold. A soft sky wash under the
+   statistics, a faint starfield in the dark skills band, and a glowing seam
+   where the contact band begins — quiet echoes of the Data Sky. */
+.stats {
+  background:
+    radial-gradient(58% 130% at 50% -12%,
+      color-mix(in srgb, var(--hero-sky-b) 30%, transparent), transparent 62%);
+}
+.skills {
+  background-image:
+    radial-gradient(1.6px 1.6px at 12% 18%, color-mix(in srgb, var(--hero-accent) 55%, transparent), transparent 100%),
+    radial-gradient(1.4px 1.4px at 34% 62%, color-mix(in srgb, var(--hero-accent) 40%, transparent), transparent 100%),
+    radial-gradient(1.8px 1.8px at 58% 28%, color-mix(in srgb, var(--hero-accent) 50%, transparent), transparent 100%),
+    radial-gradient(1.3px 1.3px at 72% 74%, color-mix(in srgb, var(--hero-accent) 38%, transparent), transparent 100%),
+    radial-gradient(1.6px 1.6px at 88% 40%, color-mix(in srgb, var(--hero-accent) 48%, transparent), transparent 100%),
+    radial-gradient(1.2px 1.2px at 46% 88%, color-mix(in srgb, var(--hero-accent) 32%, transparent), transparent 100%);
+}
+.contact::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent,
+    color-mix(in srgb, var(--hero-accent) 55%, transparent), transparent);
+}
+.contact {
+  box-shadow: inset 0 40px 80px -46px color-mix(in srgb, var(--hero-accent) 30%, transparent);
 }
