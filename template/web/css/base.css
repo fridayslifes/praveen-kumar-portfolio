@@ -2291,3 +2291,30 @@ html.theme-changing *::after {
   ::view-transition-old(*),
   ::view-transition-new(*) { animation: none !important; }
 }
+
+/* ---- 3D tilt (progressive) -------------------------------------------- */
+/* The containers own the perspective; each card supplies a small rotation through the individual
+   `rotate` property, so it never fights the reveal transform. Pointer-led, fine-pointer only,
+   reduced motion gets the flat page. */
+.tiles,
+.rail,
+.bento,
+.about-grid,
+.work-empty,
+.archive-steps {
+  perspective: 1200px;
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .tilt-ready [data-tilt] {
+    rotate: x var(--rx, 0deg) y var(--ry, 0deg);
+    transition:
+      rotate .35s var(--ease-out),
+      translate .35s var(--ease-out),
+      opacity var(--duration-reveal) var(--ease),
+      transform var(--duration-reveal) var(--ease-out),
+      box-shadow .35s var(--ease);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-tilt] { rotate: none !important; }
+}

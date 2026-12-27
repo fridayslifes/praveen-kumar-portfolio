@@ -79,11 +79,11 @@ bash tests/run.sh -v       # per-suite output
 bash tests/run.sh theme    # one suite by name
 ```
 
-Current state: **16 passed, 0 failed.** This is the gate. Do not report work as done with a red
+Current state: **17 passed, 0 failed.** This is the gate. Do not report work as done with a red
 suite, and do not weaken an assertion to make it pass — the assertions encode real decisions.
 
-Suites: `badges`, `case-study`, `data-sky`, `devswitch`, `e2e`, `faq`, `filter`, `github`, `lit`,
-`responsive`, `schema`, `seo`, `syntax`, `template-parity`, `theme`, `tokens`.
+Suites: `badges`, `case-study`, `data-sky`, `devswitch`, `e2e`, `enhance`, `faq`, `filter`, `github`,
+`lit`, `responsive`, `schema`, `seo`, `syntax`, `template-parity`, `theme`, `tokens`.
 
 Also worth running:
 
@@ -107,7 +107,7 @@ These came from the owner directly and are not up for redesign:
 5. **Never remove Apple-style elements already present.**
 6. **The gate must never cover a page it cannot uncover.** If a script fails, the overlay must
    not strand the visitor on a blank sheet.
-7. **All 16 suites stay green.**
+7. **All 17 suites stay green.**
 
 ---
 

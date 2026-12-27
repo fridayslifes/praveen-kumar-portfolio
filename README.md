@@ -73,7 +73,7 @@ Do not merge `skeleton` into `main`: that is how the remote `main` lost its real
 ## Tests
 
 ```sh
-./tests/run.sh          # all 16 suites, one exit code
+./tests/run.sh          # all 17 suites, one exit code
 ./tests/run.sh -v       # per-suite output
 ./tests/run.sh data-sky # only suites matching "data-sky"
 ```

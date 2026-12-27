@@ -278,10 +278,45 @@
       /* No tiles, and no invented ones either. With a work note the band keeps its heading and
          says the write-ups are coming, so the page does not silently lose a section and a number. */
       if (!D.workNote) { hideSection('work'); return; }
+      $('#work').classList.add('is-no-work');
       $('#work-head').innerHTML = head('work', 'work-title');
-      $('#featured').innerHTML = `<p class="band-note">${rich(D.workNote)}</p>`;
+      /* The first case files are still being written. Show the shape of the work that is coming:
+         a small 3D case-file stack + the three questions every write-up will answer. Honest
+         about being empty, useful before it fills in. */
+      $('#featured').innerHTML = `<div class="work-empty reveal">
+        <div class="work-empty-stage" aria-hidden="true">
+          <div class="work-deck" data-tilt>
+            <span class="work-deck-glow"></span>
+            <span class="work-deck-orbit orbit-a"></span>
+            <span class="work-deck-orbit orbit-b"></span>
+            <span class="work-deck-card deck-back"></span>
+            <span class="work-deck-card deck-mid"></span>
+            <span class="work-deck-card deck-front">
+              <i class="deck-kicker"></i>
+              <i class="deck-title"></i>
+              <i class="deck-bar"></i>
+              <i class="deck-bar short"></i>
+              <span class="deck-chart"><i></i><i></i><i></i><i></i></span>
+            </span>
+          </div>
+        </div>
+        <div class="work-empty-copy">
+          <p class="work-empty-kicker"><span class="work-empty-dot"></span>Case files in progress</p>
+          <p class="band-note">${rich(D.workNote)}</p>
+          <ol class="work-empty-plan">
+            <li><span class="plan-num" aria-hidden="true">01</span><div><strong>The problem</strong><span>Why it mattered, and who it was for.</span></div></li>
+            <li><span class="plan-num" aria-hidden="true">02</span><div><strong>What I built</strong><span>The data, the model and the choices I made.</span></div></li>
+            <li><span class="plan-num" aria-hidden="true">03</span><div><strong>What changed</strong><span>The result in plain numbers, and what I learned.</span></div></li>
+          </ol>
+          <div class="work-empty-actions">
+            <a class="btn btn-dark btn-sm" href="#contact">Ask for a walkthrough</a>
+            <a class="btn btn-outline btn-sm" href="#experience">See my experience</a>
+          </div>
+        </div>
+      </div>`;
       return;
     }
+    $('#work').classList.remove('is-no-work');
     $('#work-head').innerHTML = head('work', 'work-title');
     $('#featured').innerHTML = list.map((t, i) => {
       const wide = i === 0 || (i === list.length - 1 && (list.length - 1) % 2 === 1);
@@ -325,11 +360,30 @@
       /* The pills, the rail and the paddles all have nothing to act on, so they go and the note
          sits under the heading instead. */
       $('#projects').classList.add('is-no-work');
-      $('#projects-head').innerHTML = head('projects', 'projects-title') + `<p class="band-note">${rich(D.workNote)}</p>`;
+      /* The archive carries its own short lede below; do not repeat the Work note here. */
+      $('#projects-head').innerHTML = head('projects', 'projects-title');
       $('#projects-filters').hidden = true;
       $('#rail').hidden = true;
+      /* The archive stays empty for now, but its reading pattern is set: every future entry will
+         answer the same three things, in whatever form the project needs. */
+      const archive = $('#archive-empty');
+      if (archive) {
+        archive.hidden = false;
+        archive.innerHTML = `<div class="archive-empty-inner reveal">
+          <p class="archive-empty-lede">Each archive entry follows one simple spine. The form changes with the project.</p>
+          <ol class="archive-steps">
+            <li class="archive-step" data-tilt><span class="archive-step-num" aria-hidden="true">01</span><h3>The question</h3><p>What we needed to know, and why it was hard.</p></li>
+            <li class="archive-step" data-tilt><span class="archive-step-num" aria-hidden="true">02</span><h3>The build</h3><p>The data, the approach, and the one choice that shaped it.</p></li>
+            <li class="archive-step" data-tilt><span class="archive-step-num" aria-hidden="true">03</span><h3>The proof</h3><p>What changed, what I measured, and what I would do next.</p></li>
+          </ol>
+          <p class="archive-empty-note">Nothing is public here yet. <a href="#contact">Ask me</a> and I will walk you through recent work.</p>
+        </div>`;
+      }
       return;
     }
+    $('#projects').classList.remove('is-no-work');
+    const archive = $('#archive-empty');
+    if (archive) { archive.hidden = true; archive.innerHTML = ''; }
     $('#projects-head').innerHTML = head('projects', 'projects-title');
 
     // Extract unique categories starting with 'All'

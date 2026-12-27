@@ -24,9 +24,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Spectral:ital,wght@0,400;0,500;1,400&display=swap">
-  <link rel="stylesheet" href="css/base.css?v=63">
-  <link rel="stylesheet" href="css/sections.css?v=40">
-  <link rel="stylesheet" href="css/case-study.css?v=25">
+  <link rel="stylesheet" href="css/base.css?v=64">
+  <link rel="stylesheet" href="css/sections.css?v=41">
+  <link rel="stylesheet" href="css/case-study.css?v=26">
   <script>
     (() => {
       document.documentElement.classList.add('js');
@@ -41,7 +41,7 @@
   </script>
   <script src="js/data.js?v=32" defer></script>
   <script src="js/particles.js?v=3" defer></script>
-  <script src="js/case-study.js?v=11" defer></script>
+  <script src="js/case-study.js?v=12" defer></script>
   <script src="js/credential-floats.js?v=22" defer></script>
   <script src="js/dev-switch.js?v=1" defer></script>
 </head>
@@ -227,6 +227,12 @@
         <button class="cs-pills-film" type="button" data-film>Watch the film</button>
       </div>
     </nav>
+
+    <!-- Flexible project blocks: each project can choose its own chapters. Empty/hidden for the
+         classic fixed layout; filled by case-study.js when a project provides blocks[]. -->
+    <section class="cs-blocks" id="cs-blocks" aria-label="Project story" hidden>
+      <div class="cs-container cs-blocks-list" id="cs-blocks-inner"></div>
+    </section>
 
     <section class="cs-chapter" id="design" aria-labelledby="design-title">
       <div class="cs-container">
