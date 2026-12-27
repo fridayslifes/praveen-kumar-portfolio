@@ -14,7 +14,7 @@ window.PORTFOLIO = {
     "title": "Your Name — Portfolio",
     "description": "Portfolio of Your Name — projects, experience and what I build.",
     "image": "assets/sky/cloudscape.jpg",
-    "url": "https://fridayslifes.github.io/praveen-kumar-portfolio/demo",
+    "url": "https://example.com",
     "themeColor": {
       "index": "#fbfbfd",
       "case-study": "#05070c"
@@ -56,15 +56,6 @@ window.PORTFOLIO = {
     "secondary": {
       "label": "Get in touch",
       "href": "#contact"
-    },
-    "stage3d": {
-      "palette": {
-        "cool": "#8fbde8",
-        "warm": "#ffd6a3",
-        "rim": "#fff7e8"
-      },
-      "amp": 0.032,
-      "fieldDensity": 1
     },
     "orbit": [
       {
