@@ -485,9 +485,14 @@
       if ('IntersectionObserver' in window) {
         const loader = new IntersectionObserver((entries) => {
           if (!entries.some((entry) => entry.isIntersecting)) return;
+          clearTimeout(fallbackTimer);
           loader.disconnect();
           schedule3d();
         }, { rootMargin: '600px 0px' });
+        const fallbackTimer = setTimeout(() => {
+          loader.disconnect();
+          schedule3d();
+        }, 2000);
         loader.observe(stage);
       } else {
         schedule3d();

@@ -23,6 +23,8 @@ const caseStudyJsPath = path.join(ROOT, 'web/js/case-study.js');
 const indexHtml = fs.readFileSync(indexHtmlPath, 'utf8');
 const caseStudyHtml = fs.readFileSync(caseStudyHtmlPath, 'utf8');
 const baseCss = fs.readFileSync(baseCssPath, 'utf8');
+// Spatial-direction assertions use the same published base stylesheet as the theme checks.
+const cssCode = baseCss;
 const sectionsCss = fs.readFileSync(sectionsCssPath, 'utf8');
 const dataJsCode = fs.readFileSync(dataJsPath, 'utf8');
 const renderJsCode = fs.readFileSync(renderJsPath, 'utf8');
@@ -1104,3 +1106,19 @@ for (const rel of rasterPaths) {
   }
 }
 console.log(`✅ 7. ${rasterPaths.size} raster sources have smaller WebP derivatives and original fallbacks.`);
+
+// ============================================================================
+// SUITE 8: The Data Sky hero scene
+// ============================================================================
+// The hero's 3D scene is an ES module (data-sky.js) over vendored three.js and GSAP; its contract
+// is pinned in tests/test-data-sky.js. Here we check the wiring between content and page:
+const dataJsSource = fs.readFileSync(path.join(ROOT, 'web/js/data.js'), 'utf8');
+assert(/["']?stage3d["']?\s*:/.test(dataJsSource), 'window.PORTFOLIO.hero must carry a stage3d config block');
+assert(/<script type="module" src="js\/data-sky\.js\?v=\d+"><\/script>/.test(indexHtml),
+  'index.html must load the Data Sky scene as a module');
+assert(/<div class="data-sky"[^>]*>\s*<canvas id="data-sky-canvas">/.test(indexHtml),
+  'index.html must host the Data Sky canvas inside .data-sky');
+assert(!/keeper/i.test(indexHtml), 'the old dragon scene must not remain in the page');
+assert(/document\.querySelector\('\.data-sky'\)/.test(appJsCode),
+  'the legacy hero stage must stand down when the Data Sky scene is present');
+console.log('✅ 8. The Data Sky hero is wired on the page and the legacy stage stands down.');

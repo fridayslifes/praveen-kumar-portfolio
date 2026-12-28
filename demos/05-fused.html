@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Praveen Kumar — Data Scientist · AI Engineer</title>
+<style>
+  :root{
+    --paper:#f4f1ea;
+    --ink:#14120f;
+    --muted:#6b6560;
+    --line:rgba(20,18,15,.14);
+    --accent:#c2410c;
+    --font:"SF Pro Display",-apple-system,BlinkMacSystemFont,"Inter",sans-serif;
+    --serif:"Spectral",Georgia,"Times New Roman",serif;
+    --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  }
+  /* One world, two climates. The act flag flips the type with the veil, so the page never has
+     dark text sitting on a dark field for even a frame. */
+  body[data-act="dark"]{
+    --ink:#f1f3f7;
+    --muted:rgba(241,243,247,.56);
+    --line:rgba(255,255,255,.15);
+    --accent:#7dd3fc;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{background:var(--paper); color:var(--ink); font-family:var(--font);
+    -webkit-font-smoothing:antialiased; overflow-x:hidden;
+    transition:color .7s cubic-bezier(.2,.8,.3,1)}
+
+  /* Layer order, bottom to top:
+       paper (body) -> WebGL stage -> dark veil -> content -> gate
+     The canvas is between the page and the veil, so the veil can dim the whole 3D world for the
+     dark act without ever sitting on top of the words. */
+  #stage{position:fixed; inset:0; z-index:1; display:block; width:100%; height:100%;
+    pointer-events:none}
+  #veil{position:fixed; inset:0; z-index:2; pointer-events:none; opacity:0;
+    background:radial-gradient(120% 90% at 70% 30%, #131826 0%, #08090d 62%, #05060a 100%)}
+  header,main,footer{position:relative; z-index:3}
+
+  /* ---- nav ---------------------------------------------------------------- */
+  nav{position:fixed; inset:0 0 auto 0; z-index:20; height:54px;
+    display:flex; align-items:center; justify-content:space-between;
+    padding:0 clamp(18px,3.6vw,48px);
+    background:transparent}
+  .brand{display:flex; align-items:center; gap:10px; font-size:13.5px; font-weight:590;
+    letter-spacing:-.012em; color:var(--ink); transition:color .7s}
+  .brand i{width:8px; height:8px; border-radius:50%;
+    background:linear-gradient(140deg,#7dd3fc,#f0abfc);
+    box-shadow:0 0 14px 2px rgba(125,211,252,.55); font-style:normal}
+  nav ul{display:flex; gap:26px; list-style:none}
+  nav a{font-size:12.5px; color:var(--muted); text-decoration:none;
+    transition:color .3s; letter-spacing:-.005em}
+  nav a:hover{color:var(--ink)}
+  .ask{font-size:12.5px; font-weight:530; color:var(--paper); background:var(--ink);
+    padding:7px 15px; border-radius:980px; text-decoration:none;
+    transition:background .7s, color .7s, transform .3s}
+  .ask:hover{transform:translateY(-1px)}
+
+  /* ---- acts --------------------------------------------------------------- */
+  main section{position:relative; padding:0 clamp(20px,5vw,84px)}
+
+  .hero{min-height:100svh; display:grid; align-items:center;
+    grid-template-columns:minmax(0,1fr); padding-top:96px; padding-bottom:80px}
+  .hero-inner{max-width:640px}
+  .kicker{display:inline-flex; align-items:center; gap:10px; margin-bottom:22px;
+    font-size:11.5px; font-weight:560; letter-spacing:.15em; text-transform:uppercase;
+    color:var(--accent); transition:color .7s}
+  .kicker i{display:block; width:24px; height:1px; background:currentColor; font-style:normal}
+
+  h1{font-size:clamp(40px,5.6vw,84px); line-height:.95; letter-spacing:-.044em;
+    font-weight:640; text-wrap:balance}
+  h1 .soft{color:var(--muted); transition:color .7s}
+  h1 em{font-family:var(--serif); font-style:italic; font-weight:400; letter-spacing:-.025em}
+  .lead{margin-top:26px; max-width:44ch; font-size:clamp(15px,1.32vw,18.5px); line-height:1.62;
+    color:var(--muted); text-wrap:pretty; transition:color .7s}
+  .ctas{display:flex; gap:11px; margin-top:34px; flex-wrap:wrap}
+  .btn{display:inline-flex; align-items:center; gap:9px; min-height:47px; padding:0 23px;
+    border-radius:999px; font-size:14px; font-weight:550; letter-spacing:-.01em;
+    text-decoration:none; border:0; cursor:pointer; font-family:inherit;
+    transition:transform .35s cubic-bezier(.2,.8,.3,1), background .35s, color .35s,
+               box-shadow .35s}
+  .btn-p{background:var(--ink); color:var(--paper)}
+  .btn-p:hover{transform:translateY(-2px)}
+  .btn-g{color:var(--ink); box-shadow:inset 0 0 0 1px var(--line); background:transparent}
+  .btn-g:hover{background:color-mix(in srgb, var(--ink) 7%, transparent)}
+
+  .scroll-cue{position:absolute; left:clamp(20px,5vw,84px); bottom:30px;
+    display:flex; align-items:center; gap:11px; font-size:10.5px; letter-spacing:.17em;
+    text-transform:uppercase; color:var(--muted); transition:color .7s}
+  .scroll-cue i{display:block; width:36px; height:1px; background:currentColor; opacity:.5;
+    animation:sweep 2.4s ease-in-out infinite}
+  @keyframes sweep{0%,100%{transform:scaleX(.35);transform-origin:left;opacity:.28}
+    50%{transform:scaleX(1);transform-origin:left;opacity:.7}}
+
+  .chapter{min-height:100svh; display:flex; align-items:center; padding-block:60px}
+  .chapter.right{justify-content:flex-end}
+  .panel{max-width:440px}
+  .num{font-size:11px; font-weight:600; letter-spacing:.16em; text-transform:uppercase;
+    color:var(--muted); margin-bottom:15px; transition:color .7s;
+    font-variant-numeric:tabular-nums}
+  .panel h2{font-size:clamp(27px,3.2vw,46px); line-height:1.06; letter-spacing:-.036em;
+    font-weight:620; margin-bottom:16px; text-wrap:balance}
+  .panel p{font-size:clamp(14.5px,1.22vw,17px); line-height:1.66; color:var(--muted);
+    text-wrap:pretty; transition:color .7s}
+  .rule{width:42px; height:2px; background:var(--accent); margin-top:22px; border-radius:2px;
+    transition:background .7s}
+
+  /* The dark act. A translucent floor rather than an opaque band: the particle field behind it is
+     the point, so it has to survive the panel. */
+  .method{min-height:100svh; display:grid; align-content:center; gap:clamp(30px,5vh,54px);
+    padding-block:110px}
+  .method-head{max-width:620px}
+  .method-head h2{font-size:clamp(30px,4vw,56px); line-height:1.02; letter-spacing:-.04em;
+    font-weight:630; text-wrap:balance}
+  .method-head p{margin-top:18px; font-size:clamp(14.5px,1.25vw,17.5px); line-height:1.62;
+    color:var(--muted); max-width:52ch; text-wrap:pretty}
+  .rows{display:grid; gap:0; max-width:900px}
+  .row{display:grid; grid-template-columns:52px minmax(0,1fr); gap:clamp(14px,2.4vw,30px);
+    padding:22px 0; border-top:1px solid var(--line); align-items:baseline}
+  .row:last-child{border-bottom:1px solid var(--line)}
+  .row span{font-family:var(--mono); font-size:11px; letter-spacing:.08em; color:var(--accent);
+    font-variant-numeric:tabular-nums}
+  .row h3{font-size:clamp(15px,1.5vw,19px); font-weight:560; letter-spacing:-.018em;
+    margin-bottom:6px}
+  .row p{font-size:13.5px; line-height:1.6; color:var(--muted); max-width:58ch; text-wrap:pretty}
+
+  .close{min-height:78svh; display:grid; align-content:center; justify-items:start;
+    padding-block:110px; gap:22px}
+  .close h2{font-size:clamp(32px,4.4vw,62px); line-height:1.02; letter-spacing:-.042em;
+    font-weight:630; max-width:17ch; text-wrap:balance}
+  .close p{font-size:clamp(14.5px,1.25vw,17.5px); line-height:1.6; color:var(--muted);
+    max-width:46ch; text-wrap:pretty; transition:color .7s}
+  .mail{display:inline-flex; align-items:center; gap:10px; font-size:clamp(16px,2vw,24px);
+    font-weight:520; letter-spacing:-.028em; color:var(--ink); text-decoration:none;
+    border-bottom:1px solid var(--line); padding-bottom:5px; transition:border-color .3s}
+  .mail:hover{border-color:var(--ink)}
+
+  footer{padding:24px clamp(20px,5vw,84px) 30px; border-top:1px solid var(--line);
+    display:flex; justify-content:space-between; gap:14px; flex-wrap:wrap;
+    font-size:11.5px; letter-spacing:.02em; color:var(--muted)}
+
+  /* ---- the cover ---------------------------------------------------------- */
+  /* display:none until the script adds .live: a cover that cannot be removed is worse than no
+     cover, and this rule is the guarantee for a blocked script or a dead canvas. */
+  .gate{display:none}
+  .gate.live{display:block; position:fixed; inset:0; z-index:9000; cursor:grab;
+    touch-action:none; background:transparent}
+  .gate:active{cursor:grabbing}
+  .gate.gone{opacity:0; visibility:hidden; pointer-events:none;
+    transition:opacity .65s ease, visibility .65s ease}
+  #tc{display:block; width:100%; height:100%}
+
+  .gate-hint{position:fixed; z-index:9010; left:50%; bottom:clamp(24px,5vh,46px);
+    transform:translateX(-50%); display:flex; align-items:center; gap:10px;
+    font-size:12px; color:rgba(20,18,15,.46); pointer-events:none; transition:opacity .4s}
+  .gate-hint.gone{opacity:0}
+  .gate-hint svg{width:14px; height:14px; stroke:currentColor; fill:none; stroke-width:1.7;
+    stroke-linecap:round; stroke-linejoin:round}
+
+  .gate-skip{position:fixed; z-index:9020; right:clamp(16px,3vw,30px); bottom:clamp(16px,3vw,30px);
+    display:inline-flex; align-items:center; gap:8px; min-height:42px; padding:0 16px;
+    border:1px solid rgba(20,18,15,.18); border-radius:999px;
+    background:rgba(255,255,255,.88); backdrop-filter:blur(10px);
+    font-family:inherit; font-size:12.5px; font-weight:550; color:#14120f;
+    cursor:pointer; transition:background .2s, transform .2s, opacity .4s}
+  .gate-skip:hover{background:#fff; transform:translateY(-1px)}
+  .gate-skip:focus-visible{outline:2px solid #14120f; outline-offset:3px}
+  .gate-skip.gone{opacity:0; visibility:hidden}
+  .gate-skip kbd{font-family:inherit; font-size:10.5px; padding:2px 6px; border-radius:4px;
+    background:rgba(20,18,15,.08); font-weight:600}
+
+  @media (max-width:900px){
+    nav ul{display:none}
+    .hero{grid-template-columns:1fr; align-items:flex-end; padding-top:120px}
+    .hero-inner{max-width:none}
+    .chapter, .chapter.right{justify-content:flex-start}
+    .panel{max-width:none}
+    .row{grid-template-columns:40px minmax(0,1fr)}
+    .scroll-cue{display:none}
+  }
+</style>
+</head>
+<body data-act="light">
+
+<canvas id="stage"></canvas>
+<div id="veil"></div>
+
+<nav>
+  <div class="brand"><i></i>Praveen Kumar</div>
+  <ul>
+    <li><a href="#form">Approach</a></li>
+    <li><a href="#method">Method</a></li>
+    <li><a href="#contact">Contact</a></li>
+  </ul>
+  <a class="ask" href="#contact">Let's talk</a>
+</nav>
+
+<main>
+  <section class="hero">
+    <div class="hero-inner">
+      <div class="kicker"><i></i>Data Scientist · AI Engineer</div>
+      <h1>I turn messy data<br>into <em>decisions.</em></h1>
+      <p class="lead">Models, pipelines and the interfaces that make them legible. This page is one scene: the object, the field and the paper are all rendered live, and all of them answer you.</p>
+      <div class="ctas">
+        <a class="btn btn-p" href="#method">See the method</a>
+        <a class="btn btn-g" href="#contact">Get in touch</a>
+      </div>
+    </div>
+    <div class="scroll-cue"><i></i>Scroll</div>
+  </section>
+
+  <section class="chapter" id="form">
+    <div class="panel">
+      <div class="num">01 — Surface</div>
+      <h2>Every form here is computed, not drawn.</h2>
+      <p>That shape has no model file behind it. It is a sphere whose vertices are pushed by noise every single frame, then re-lit from the resulting normals — which is why its reflections move with it instead of sliding across it.</p>
+      <div class="rule"></div>
+    </div>
+  </section>
+
+  <section class="chapter right">
+    <div class="panel">
+      <div class="num">02 — Light</div>
+      <h2>The room does not exist.</h2>
+      <p>A warm panel overhead, a cool pane to the left, a magenta strip behind. All of it is arithmetic in a fragment shader. There is no photograph, no environment map, no HDRI file anywhere in this page.</p>
+      <div class="rule"></div>
+    </div>
+  </section>
+
+  <section class="chapter">
+    <div class="panel">
+      <div class="num">03 — Weight</div>
+      <h2>Metal reads as metal because of what it refuses to show.</h2>
+      <p>A reflection only convinces when it is allowed to break. The rim darkens, the middle blows out, the edges bend the room instead of copying it. Move your cursor and the light follows, because the surface is being re-solved, not replayed.</p>
+      <div class="rule"></div>
+    </div>
+  </section>
+
+  <section class="method" id="method">
+    <div class="method-head">
+      <h2>The object comes apart, and the work is what is left.</h2>
+      <p>Keep scrolling and the surface breaks into the particles it was always made of. That is the honest picture of the job: a clean result on top, thousands of small decisions holding it up.</p>
+    </div>
+    <div class="rows">
+      <div class="row">
+        <span>01</span>
+        <div>
+          <h3>Find the question before the model</h3>
+          <p>Most of the work is deciding what is actually being asked, and what a wrong answer would cost. A model that answers the wrong question precisely is the most expensive thing you can build.</p>
+        </div>
+      </div>
+      <div class="row">
+        <span>02</span>
+        <div>
+          <h3>Make the data trustworthy first</h3>
+          <p>Pipelines, validation and lineage before anything clever. If you cannot re-run it next month and get the same numbers, you do not have a result yet.</p>
+        </div>
+      </div>
+      <div class="row">
+        <span>03</span>
+        <div>
+          <h3>Ship it where the decision happens</h3>
+          <p>A score in a notebook changes nothing. The last mile — the interface, the latency, the sentence a person reads — is part of the model, not an afterthought to it.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="close" id="contact">
+    <h2>If the problem is interesting, I want to hear it.</h2>
+    <p>Open to roles and collaborations in data science, applied ML and AI engineering.</p>
+    <a class="mail" href="mailto:hello@example.com">hello@example.com</a>
+    <div class="ctas">
+      <a class="btn btn-p" href="#">Download CV</a>
+      <a class="btn btn-g" href="#">GitHub</a>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <span>Praveen Kumar — Data Scientist · AI Engineer</span>
+  <span>One scene · Three.js · no build step</span>
+</footer>
+
+<div class="gate" id="gate"><canvas id="tc"></canvas></div>
+<div class="gate-hint" id="gate-hint">
+  <svg viewBox="0 0 24 24"><path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4"/></svg>
+  Drag across the sheet to tear it open
+</div>
+<button class="gate-skip" id="gate-skip" type="button">Enter <kbd>↵</kbd></button>
+
+<script type="module">
+import * as THREE from './vendor/three/three.module.js';
+
+const canvas = document.getElementById('stage');
+const veil   = document.getElementById('veil');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const fine   = matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+const renderer = new THREE.WebGLRenderer({ canvas, antialias:true, alpha:true,
+  powerPreference:'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.setClearAlpha(0);
+
+const scene  = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(40, innerWidth/innerHeight, .1, 200);
+camera.position.set(0, 0, 6.7);
+
+/* ---------------------------------------------------------------- the surface
+   One uniform block drives both halves of the piece, which is what keeps them reading as the same
+   material rather than as two effects sharing a screen. */
+const U = {
+  uTime:   { value: 0 },
+  uAmp:    { value: 0.19 },
+  uFreq:   { value: 1.15 },
+  uStir:   { value: 0 },
+  uOpacity:{ value: 1 },
+  uDisp:   { value: 0 },
+  uCool:   { value: new THREE.Color('#7dd3fc') },
+  uWarm:   { value: new THREE.Color('#f0abfc') },
+  uRim:    { value: new THREE.Color('#fff3d6') },
+};
+
+const NOISE = /* glsl */`
+  vec3 mod289(vec3 x){ return x - floor(x*(1.0/289.0))*289.0; }
+  vec4 mod289(vec4 x){ return x - floor(x*(1.0/289.0))*289.0; }
+  vec4 permute(vec4 x){ return mod289(((x*34.0)+1.0)*x); }
+  vec4 taylorInvSqrt(vec4 r){ return 1.79284291400159 - 0.85373472095314*r; }
+  float snoise(vec3 v){
+    const vec2 C = vec2(1.0/6.0, 1.0/3.0);
+    const vec4 D = vec4(0.0, 0.5, 1.0, 2.0);
+    vec3 i  = floor(v + dot(v, C.yyy));
+    vec3 x0 = v - i + dot(i, C.xxx);
+    vec3 g = step(x0.yzx, x0.xyz);
+    vec3 l = 1.0 - g;
+    vec3 i1 = min(g.xyz, l.zxy);
+    vec3 i2 = max(g.xyz, l.zxy);
+    vec3 x1 = x0 - i1 + C.xxx;
+    vec3 x2 = x0 - i2 + C.yyy;
+    vec3 x3 = x0 - D.yyy;
+    i = mod289(i);
+    vec4 p = permute(permute(permute(
+               i.z + vec4(0.0, i1.z, i2.z, 1.0))
+             + i.y + vec4(0.0, i1.y, i2.y, 1.0))
+             + i.x + vec4(0.0, i1.x, i2.x, 1.0));
+    float n_ = 0.142857142857;
+    vec3 ns = n_ * D.wyz - D.xzx;
+    vec4 j = p - 49.0*floor(p*ns.z*ns.z);
+    vec4 x_ = floor(j*ns.z);
+    vec4 y_ = floor(j - 7.0*x_);
+    vec4 x = x_*ns.x + ns.yyyy;
+    vec4 y = y_*ns.x + ns.yyyy;
+    vec4 h = 1.0 - abs(x) - abs(y);
+    vec4 b0 = vec4(x.xy, y.xy);
+    vec4 b1 = vec4(x.zw, y.zw);
+    vec4 s0 = floor(b0)*2.0 + 1.0;
+    vec4 s1 = floor(b1)*2.0 + 1.0;
+    vec4 sh = -step(h, vec4(0.0));
+    vec4 a0 = b0.xzyw + s0.xzyw*sh.xxyy;
+    vec4 a1 = b1.xzyw + s1.xzyw*sh.zzww;
+    vec3 p0 = vec3(a0.xy, h.x);
+    vec3 p1 = vec3(a0.zw, h.y);
+    vec3 p2 = vec3(a1.xy, h.z);
+    vec3 p3 = vec3(a1.zw, h.w);
+    vec4 norm = taylorInvSqrt(vec4(dot(p0,p0), dot(p1,p1), dot(p2,p2), dot(p3,p3)));
+    p0 *= norm.x; p1 *= norm.y; p2 *= norm.z; p3 *= norm.w;
+    vec4 m = max(0.6 - vec4(dot(x0,x0), dot(x1,x1), dot(x2,x2), dot(x3,x3)), 0.0);
+    m = m*m;
+    return 42.0 * dot(m*m, vec4(dot(p0,x0), dot(p1,x1), dot(p2,x2), dot(p3,x3)));
+  }
+  float fbm(vec3 p){
+    return 0.5*snoise(p) + 0.25*snoise(p*2.03) + 0.125*snoise(p*4.11);
+  }
+`;
+
+// 144 cubed-plane segments rather than 192: the two halves of this page share one frame, and at
+// this size the silhouette is still smooth while the vertex budget stays sane.
+const geometry = new THREE.SphereGeometry(1.72, 144, 144);
+
+const surfaceMat = new THREE.ShaderMaterial({
+  uniforms: U,
+  transparent: true,
+  vertexShader: NOISE + /* glsl */`
+    uniform float uTime, uAmp, uFreq, uStir;
+    varying vec3 vNormalW;
+    varying vec3 vPosW;
+    varying float vDisp;
+
+    vec3 displace(vec3 p){
+      float n = fbm(p * uFreq + vec3(0.0, 0.0, uTime * 0.14));
+      n += 0.35 * sin(p.y * 2.6 + uTime * 0.8) * sin(p.x * 2.1 - uTime * 0.55);
+      n += uStir * sin(p.z * 5.0 + uTime * 3.0) * 0.35;
+      return p * (1.0 + n * uAmp);
+    }
+    vec3 orthogonal(vec3 v){
+      return normalize(abs(v.x) > abs(v.z) ? vec3(-v.y, v.x, 0.0) : vec3(0.0, -v.z, v.y));
+    }
+    void main(){
+      vec3 n  = normalize(position);
+      vec3 t1 = orthogonal(n);
+      vec3 t2 = normalize(cross(n, t1));
+      float eps = 0.015;
+      vec3 p0 = displace(position);
+      vec3 p1 = displace(position + t1 * eps);
+      vec3 p2 = displace(position + t2 * eps);
+      vec3 nrm = normalize(cross(p1 - p0, p2 - p0));
+
+      vDisp    = length(p0) - length(position);
+      vNormalW = normalize(mat3(modelMatrix) * nrm);
+      vec4 wp  = modelMatrix * vec4(p0, 1.0);
+      vPosW    = wp.xyz;
+      gl_Position = projectionMatrix * viewMatrix * wp;
+    }
+  `,
+  fragmentShader: /* glsl */`
+    uniform vec3 uCool, uWarm, uRim;
+    uniform float uOpacity, uDisp;
+    varying vec3 vNormalW;
+    varying vec3 vPosW;
+    varying float vDisp;
+
+    vec3 studio(vec3 d){
+      float up    = smoothstep(0.10, 0.95, d.y);
+      float down  = smoothstep(0.05, 0.85, -d.y);
+      float left  = smoothstep(0.0, 0.9, -d.x) * smoothstep(-0.55, 0.55, d.y);
+      float right = smoothstep(0.0, 0.9,  d.x) * smoothstep(-0.65, 0.45, d.y);
+      float front = smoothstep(0.35, 1.0, d.z);
+
+      vec3 c = vec3(0.012, 0.016, 0.026);
+      c += vec3(1.00, 0.96, 0.90) * up    * 1.05;
+      c += uCool * left  * 0.95;
+      c += uWarm * right * 0.85;
+      c += vec3(0.35, 0.40, 0.55) * front * 0.30;
+      c += vec3(0.03, 0.035, 0.05) * down;
+      c += vec3(1.6) * pow(smoothstep(0.86, 1.0, d.y), 6.0);
+      c += vec3(0.9) * pow(smoothstep(0.90, 1.0, abs(d.x)), 10.0) * 0.6;
+      return c;
+    }
+
+    void main(){
+      vec3 N = normalize(vNormalW);
+      vec3 V = normalize(cameraPosition - vPosW);
+      vec3 R = reflect(-V, N);
+
+      vec3 env = studio(R);
+
+      float fres = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 3.2);
+      env += uRim * fres * 0.55;
+
+      float band = fres * 2.6 + vDisp * 3.0;
+      vec3 irid = 0.5 + 0.5 * cos(6.2831 * (band + vec3(0.0, 0.33, 0.67)));
+      env = mix(env, env * irid * 1.35, 0.32);
+
+      env *= mix(0.72, 1.0, smoothstep(-0.10, 0.10, vDisp));
+
+      // Fade is part of the piece: the object does not cut out, it loses substance as the field
+      // behind it takes over.
+      float alpha = uOpacity * (0.55 + 0.45 * clamp(dot(N, V) * 4.0, 0.0, 1.0));
+      gl_FragColor = vec4(env * (1.0 + uDisp * 0.16), alpha);
+    }
+  `,
+});
+
+const surface = new THREE.Mesh(geometry, surfaceMat);
+scene.add(surface);
+
+/* ---------------------------------------------------------------- the field
+   Seeded on the same shell the sphere occupies, so when the surface fades the particles are not a
+   new object appearing -- they are the same thing at a different resolution. */
+const COUNT = innerWidth <= 760 ? 7000 : 15000;
+const pos   = new Float32Array(COUNT * 3);
+const seed  = new Float32Array(COUNT);
+const size  = new Float32Array(COUNT);
+
+for (let i = 0; i < COUNT; i++) {
+  const u  = Math.random() * 2 - 1;
+  const th = Math.random() * Math.PI * 2;
+  const r  = Math.sqrt(1 - u * u);
+  const rad = 1.75 + Math.random() * 5.4;
+  pos[i*3]   = Math.cos(th) * r * rad;
+  pos[i*3+1] = u * rad * 0.86;
+  pos[i*3+2] = Math.sin(th) * r * rad;
+  seed[i] = Math.random();
+  size[i] = 0.55 + Math.random() * 2.1;
+}
+
+const pGeo = new THREE.BufferGeometry();
+pGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+pGeo.setAttribute('aSeed',    new THREE.BufferAttribute(seed, 1));
+pGeo.setAttribute('aSize',    new THREE.BufferAttribute(size, 1));
+
+const pU = {
+  uTime:  { value: 0 },
+  uMouse: { value: new THREE.Vector3(0, 0, 0) },
+  uPress: { value: 0 },
+  uPixel: { value: Math.min(devicePixelRatio || 1, 2) },
+  uFade:  { value: 0 },
+  uAqua:  { value: new THREE.Color('#5eead4') },
+  uViol:  { value: new THREE.Color('#a78bfa') },
+  uPink:  { value: new THREE.Color('#f0abfc') },
+};
+
+const fieldMat = new THREE.ShaderMaterial({
+  uniforms: pU,
+  transparent: true,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending,
+  vertexShader: /* glsl */`
+    uniform float uTime, uPress, uPixel, uFade;
+    uniform vec3 uMouse;
+    attribute float aSeed, aSize;
+    varying float vGlow;
+    varying float vSeed;
+    varying float vFade;
+
+    vec3 flow(vec3 p, float t, float s){
+      vec3 q = p;
+      q.x += sin(p.y * .35 + t * .55 + s * 6.2831) * .55;
+      q.y += cos(p.z * .32 + t * .48 + s * 6.2831) * .55;
+      q.z += sin(p.x * .30 + t * .52 + s * 6.2831) * .55;
+
+      float a = t * .07 + s * .3;
+      float ca = cos(a), sa = sin(a);
+      q = vec3(q.x * ca - q.z * sa, q.y, q.x * sa + q.z * ca);
+
+      vec3 d = q - uMouse;
+      float force = smoothstep(4.2, 0.0, length(d)) * (1.6 + uPress * 3.4);
+      q += normalize(d + 0.0001) * force;
+      return q;
+    }
+
+    void main(){
+      vec3 p = flow(position, uTime, aSeed);
+
+      // As the object fades, the field pulls inward: the shell contracts slightly, which reads
+      // as the surface collapsing into its constituents rather than dissolving into nothing.
+      p *= mix(1.0, 0.82, uFade);
+
+      vec4 mv = modelViewMatrix * vec4(p, 1.0);
+      gl_Position = projectionMatrix * mv;
+      gl_PointSize = aSize * uPixel * (58.0 / -mv.z);
+
+      vGlow = smoothstep(5.5, 0.0, length(p - uMouse));
+      vSeed = aSeed;
+      vFade = uFade;
+    }
+  `,
+  fragmentShader: /* glsl */`
+    uniform vec3 uAqua, uViol, uPink;
+    uniform float uFade;
+    varying float vGlow;
+    varying float vSeed;
+    varying float vFade;
+
+    void main(){
+      vec2 uv = gl_PointCoord - 0.5;
+      float d = length(uv);
+      if (d > 0.5) discard;
+      float soft = smoothstep(0.5, 0.06, d);
+
+      vec3 col = mix(uAqua, uViol, smoothstep(0.0, 0.55, vSeed));
+      col = mix(col, uPink, smoothstep(0.72, 1.0, vSeed) * 0.75);
+      col = mix(col, vec3(1.0), vGlow * 0.55);
+
+      float alpha = soft * (0.22 + vGlow * 0.75) * (0.45 + vSeed * 0.55) * vFade;
+      gl_FragColor = vec4(col, alpha);
+    }
+  `,
+});
+
+const field = new THREE.Points(pGeo, fieldMat);
+scene.add(field);
+
+/* ---------------------------------------------------------------- interaction */
+const pointer = { x:0, y:0, tx:0, ty:0 };
+const ndc = new THREE.Vector2(0, 0);
+const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+const ray = new THREE.Raycaster();
+const hit = new THREE.Vector3();
+let stir = 0, press = 0;
+
+if (fine && !reduce) {
+  addEventListener('pointermove', (e) => {
+    pointer.tx = (e.clientX / innerWidth) * 2 - 1;
+    pointer.ty = (e.clientY / innerHeight) * 2 - 1;
+    ndc.x = pointer.tx;
+    ndc.y = -pointer.ty;
+  }, { passive:true });
+  addEventListener('pointerdown', () => { stir = 1; press = 1; });
+}
+
+/* ---------------------------------------------------------------- scroll */
+let scrollTarget = 0, scrollNow = 0;
+
+function measure(){
+  const max = document.documentElement.scrollHeight - innerHeight;
+  scrollTarget = max > 0 ? Math.min(Math.max(scrollY / max, 0), 1) : 0;
+}
+addEventListener('scroll', measure, { passive:true });
+
+// The act flag flips once, at the midpoint of the light-to-dark transition, rather than being
+// written every frame. Type colour is a CSS transition, so nothing here touches layout.
+let actDark = false;
+function applyAct(p){
+  const want = p > 0.545;
+  if (want !== actDark) { actDark = want; document.body.dataset.act = want ? 'dark' : 'light'; }
+}
+
+function layout(){
+  const wide = innerWidth > 900;
+  surface.position.x = wide ? 1.95 : 0;
+  surface.position.y = wide ? 0 : 0.95;
+  surface.scale.setScalar(wide ? 1 : 0.62);
+  field.position.copy(surface.position);
+  field.scale.setScalar(wide ? 1 : 0.62);
+  camera.position.z = wide ? 6.7 : 8.6;
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+}
+addEventListener('resize', layout);
+
+/* ---------------------------------------------------------------- frame */
+const clock = new THREE.Clock();
+
+function frame(){
+  const t = clock.getElapsedTime();
+  U.uTime.value = t;
+  pU.uTime.value = t;
+
+  pointer.x += (pointer.tx - pointer.x) * 0.05;
+  pointer.y += (pointer.ty - pointer.y) * 0.05;
+  stir  *= 0.965;
+  press *= 0.94;
+  U.uStir.value = stir;
+  pU.uPress.value = press;
+
+  scrollNow += (scrollTarget - scrollNow) * 0.075;
+  const p = scrollNow;
+  applyAct(p);
+
+  // --- choreography, all from one number -----------------------------------
+  // 0.00-0.42  the surface turns slowly; the page is still paper
+  // 0.42-0.62  the veil comes down and the field arrives inside the object
+  // 0.62-0.82  the surface loses substance, the field takes the frame
+  // 0.82-1.00  the field drifts back so the closing copy sits on clean ground
+  const night  = clamp01((p - 0.42) / 0.20);
+  const breakUp = clamp01((p - 0.58) / 0.24);
+  const settle = clamp01((p - 0.84) / 0.16);
+
+  veil.style.opacity = night.toFixed(3);
+  U.uOpacity.value = 1 - breakUp * 0.94;
+  U.uDisp.value    = breakUp;
+  pU.uFade.value   = night * (0.35 + 0.65 * breakUp);
+
+  // Amplitude grows as the object breaks: the same noise, more of it.
+  U.uAmp.value = 0.155 + Math.sin(t * 0.5) * 0.045 + stir * 0.10 + breakUp * 0.22;
+
+  surface.rotation.y = t * 0.10 + pointer.x * 0.55 + p * Math.PI * 0.55;
+  surface.rotation.x = Math.sin(t * 0.22) * 0.10 + pointer.y * 0.30 + p * 0.30;
+
+  field.rotation.y = surface.rotation.y * 0.55;
+  field.rotation.x = surface.rotation.x * 0.35;
+
+  // Camera pulls back through the dark act so the field has room, then eases home.
+  const base = innerWidth > 900 ? 6.7 : 8.6;
+  camera.position.z = base + night * 2.2 - settle * 1.4;
+
+  ray.setFromCamera(ndc, camera);
+  if (ray.ray.intersectPlane(plane, hit)) pU.uMouse.value.lerp(hit, 0.08);
+
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+
+function clamp01(v){ return v < 0 ? 0 : v > 1 ? 1 : v; }
+
+layout();
+measure();
+if (reduce) {
+  // A single composed frame: no loop, no motion, nothing hidden behind an animation that will
+  // never run.
+  veil.style.opacity = '0';
+  U.uTime.value = 0;
+  renderer.render(scene, camera);
+} else {
+  requestAnimationFrame(frame);
+}
+</script>
+
+<script>
+/* ============================================================ the paper cover
+   Same Verlet sheet as the standalone demo, inlined because this page is the whole idea and a
+   second request for it would be the only thing between a visitor and the door. */
+(() => {
+  'use strict';
+  const gate  = document.getElementById('gate');
+  const canv  = document.getElementById('tc');
+  const hint  = document.getElementById('gate-hint');
+  const skip  = document.getElementById('gate-skip');
+  const ctx   = canv.getContext('2d');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+  // No gate under reduced motion, and none if the canvas will not give us a context.
+  if (reduce.matches || !ctx) { gate.remove(); hint.remove(); skip.remove(); return; }
+
+  const SPACING = 18, GRAVITY = 1800, TEAR = 3.1, CUT_RADIUS = 26,
+        WEAKEN = 0.55, DONE_AT = 0.30, MIN_SWIPE = 220, STEP = 1/60;
+
+  let W = 0, H = 0, cols = 0, rows = 0, dpr = 1;
+  let pts = [], edges = [], hEdge = [], vEdge = [];
+  let alive = 0, total = 0, dragging = false, swipe = 0;
+  let last = null, closed = false, motion = 0, raf = 0;
+
+  function measure(){
+    dpr = Math.min(devicePixelRatio || 1, 2);
+    W = innerWidth; H = innerHeight;
+    canv.width = Math.floor(W * dpr);
+    canv.height = Math.floor(H * dpr);
+  }
+
+  function build(){
+    measure();
+    cols = Math.ceil(W / SPACING) + 2;
+    rows = Math.ceil(H / SPACING) + 2;
+    pts = new Array(cols * rows);
+    edges = []; hEdge = new Array(cols * rows).fill(null);
+    vEdge = new Array(cols * rows).fill(null);
+    alive = 0;
+
+    for (let y = 0; y < rows; y++) {
+      for (let x = 0; x < cols; x++) {
+        const px = x * SPACING, py = y * SPACING;
+        pts[y * cols + x] = { x:px, y:py, ox:px, oy:py,
+          pinned: y === 0 || x === 0 || x === cols - 1 || y === rows - 1, e: [] };
+      }
+    }
+    for (let y = 0; y < rows; y++) {
+      for (let x = 0; x < cols; x++) {
+        const a = pts[y * cols + x];
+        if (x < cols - 1) {
+          const e = mk(a, pts[y * cols + x + 1]);
+          hEdge[y * cols + x] = e; edges.push(e); alive++;
+        }
+        if (y < rows - 1) {
+          const e = mk(a, pts[(y + 1) * cols + x]);
+          vEdge[y * cols + x] = e; edges.push(e); alive++;
+        }
+      }
+    }
+    total = edges.length;
+  }
+
+  function mk(a, b){
+    const e = { a, b, rest: Math.hypot(b.ox - a.ox, b.oy - a.oy), dead:false,
+                tough: 0.82 + Math.random() * 0.36 };
+    a.e.push(e); b.e.push(e);
+    return e;
+  }
+
+  // The cover is printed, not blank: an empty cream rectangle reads as a broken page, and tearing
+  // it would uncover nothing worth the gesture.
+  function printFace(){
+    ctx.save();
+    ctx.textAlign = 'center';
+    const wide = W > 620;
+    ctx.fillStyle = 'rgba(20,18,15,.92)';
+    ctx.font = `600 ${Math.min(W * 0.070, 82)}px "SF Pro Display", -apple-system, Inter, sans-serif`;
+    ctx.letterSpacing = '-0.035em';
+    ctx.fillText('Praveen Kumar', W / 2, H / 2 - Math.min(W * 0.018, 20));
+
+    ctx.fillStyle = 'rgba(20,18,15,.44)';
+    ctx.font = `500 ${Math.min(W * 0.0155, 18)}px "SF Pro Display", -apple-system, Inter, sans-serif`;
+    ctx.letterSpacing = '0.22em';
+    ctx.fillText('DATA SCIENTIST · AI ENGINEER', W / 2, H / 2 + Math.min(W * 0.048, 52));
+
+    const rw = Math.min(W * 0.10, 118);
+    ctx.strokeStyle = 'rgba(20,18,15,.15)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(W / 2 - rw, H / 2 + Math.min(W * 0.075, 74));
+    ctx.lineTo(W / 2 + rw, H / 2 + Math.min(W * 0.075, 74));
+    ctx.stroke();
+
+    ctx.fillStyle = 'rgba(20,18,15,.42)';
+    ctx.font = `400 ${Math.min(W * 0.0110, 13)}px ui-monospace, "SF Mono", Menlo, monospace`;
+    ctx.letterSpacing = '0.06em';
+    ctx.fillText('TEAR TO ENTER', W / 2, H / 2 + Math.min(W * 0.107, 106));
+    ctx.restore();
+  }
+
+  function cutAt(mx, my){
+    const cx = Math.floor(mx / SPACING), cy = Math.floor(my / SPACING);
+    const span = Math.ceil(CUT_RADIUS / SPACING) + 1;
+    for (let y = cy - span; y <= cy + span; y++) {
+      for (let x = cx - span; x <= cx + span; x++) {
+        if (x < 0 || y < 0 || x >= cols || y >= rows) continue;
+        for (const e of pts[y * cols + x].e) {
+          if (e.dead) continue;
+          const ex = (e.a.ox + e.b.ox) / 2, ey = (e.a.oy + e.b.oy) / 2;
+          const d = Math.hypot(ex - mx, ey - my);
+          if (d < CUT_RADIUS) { e.dead = true; alive--; }
+          else if (d < CUT_RADIUS * 1.7 && e.tough > WEAKEN) e.tough = WEAKEN;
+        }
+      }
+    }
+  }
+
+  function step(dt){
+    for (const p of pts) {
+      if (p.pinned) continue;
+      const vx = (p.x - p.ox) * 0.985, vy = (p.y - p.oy) * 0.985;
+      p.ox = p.x; p.oy = p.y;
+      p.x += vx; p.y += vy + GRAVITY * dt * dt;
+    }
+    for (let k = 0; k < 4; k++) {
+      for (const e of edges) {
+        if (e.dead) continue;
+        const dx = e.b.x - e.a.x, dy = e.b.y - e.a.y;
+        const d = Math.hypot(dx, dy) || 0.0001;
+        if (d > e.rest * TEAR * e.tough) { e.dead = true; alive--; continue; }
+        const diff = (e.rest - d) / d * 0.5;
+        const ox = dx * diff, oy = dy * diff;
+        if (!e.a.pinned) { e.a.x -= ox; e.a.y -= oy; }
+        if (!e.b.pinned) { e.b.x += ox; e.b.y += oy; }
+      }
+    }
+  }
+
+  function paint(){
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#f4f1ea';
+    ctx.fillRect(0, 0, W, H);
+    printFace();
+
+    if (alive < total) {
+      // Erase rather than redraw: an untouched sheet then costs one rectangle instead of four
+      // thousand subpaths, and the print is cut by the same operation as the paper.
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.fillStyle = '#000';
+      ctx.beginPath();
+      for (let y = 0; y < rows - 1; y++) {
+        for (let x = 0; x < cols - 1; x++) {
+          const i = y * cols + x;
+          const r = hEdge[i], b = hEdge[i + cols], l = vEdge[i], t = vEdge[i + 1];
+          if (!r || !b || !l || !t) continue;
+          if (!(r.dead || b.dead || l.dead || t.dead)) continue;
+          const a = pts[i], bb = pts[i + 1], c = pts[i + cols + 1], d = pts[i + cols];
+          ctx.moveTo(a.x, a.y); ctx.lineTo(bb.x, bb.y);
+          ctx.lineTo(c.x, c.y); ctx.lineTo(d.x, d.y);
+          ctx.closePath();
+        }
+      }
+      ctx.fill();
+      ctx.globalCompositeOperation = 'source-over';
+
+      // Fibre lip: the intact edge that borders a hole. Without it the aperture has a machine-cut
+      // outline and reads as a missing tile rather than as torn paper.
+      ctx.strokeStyle = 'rgba(255,255,255,.95)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      for (let y = 0; y < rows - 1; y++) {
+        for (let x = 0; x < cols - 1; x++) {
+          const i = y * cols + x;
+          const r = hEdge[i], b = hEdge[i + cols], l = vEdge[i], t = vEdge[i + 1];
+          if (!r || !b || !l || !t) continue;
+          if (!(r.dead || b.dead || l.dead || t.dead)) continue;
+          if (!r.dead) { ctx.moveTo(r.a.x, r.a.y); ctx.lineTo(r.b.x, r.b.y); }
+          if (!b.dead) { ctx.moveTo(b.a.x, b.a.y); ctx.lineTo(b.b.x, b.b.y); }
+          if (!l.dead) { ctx.moveTo(l.a.x, l.a.y); ctx.lineTo(l.b.x, l.b.y); }
+          if (!t.dead) { ctx.moveTo(t.a.x, t.a.y); ctx.lineTo(t.b.x, t.b.y); }
+        }
+      }
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(60,48,32,.18)';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      for (let y = 0; y < rows - 1; y++) {
+        for (let x = 0; x < cols - 1; x++) {
+          const i = y * cols + x;
+          const r = hEdge[i], b = hEdge[i + cols], l = vEdge[i], t = vEdge[i + 1];
+          if (!r || !b || !l || !t) continue;
+          if (!(r.dead || b.dead || l.dead || t.dead)) continue;
+          if (!b.dead) { ctx.moveTo(b.a.x, b.a.y + 2); ctx.lineTo(b.b.x, b.b.y + 2); }
+          if (!r.dead) { ctx.moveTo(r.a.x, r.a.y + 2); ctx.lineTo(r.b.x, r.b.y + 2); }
+        }
+      }
+      ctx.stroke();
+    }
+  }
+
+  function finish(){
+    if (closed) return;
+    closed = true;
+    gate.classList.add('gone');
+    hint.classList.add('gone');
+    skip.classList.add('gone');
+    try { sessionStorage.setItem('fused-gate-seen', '1'); } catch (e) {}
+    setTimeout(() => { gate.remove(); hint.remove(); skip.remove(); }, 750);
+  }
+
+  function point(e){
+    const r = canv.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  }
+
+  gate.addEventListener('pointerdown', (e) => {
+    if (closed) return;
+    dragging = true; swipe = 0;
+    last = point(e);
+    try { gate.setPointerCapture(e.pointerId); } catch (err) {}
+    cutAt(last.x, last.y);
+    motion = 0.35;
+    paint();
+  });
+
+  gate.addEventListener('pointermove', (e) => {
+    if (!dragging || closed) return;
+    const p = point(e);
+    if (last) swipe += Math.hypot(p.x - last.x, p.y - last.y);
+    last = p;
+    cutAt(p.x, p.y);
+    motion = 0.35;
+    // Two escapes. A single pass across a dense sheet breaks far less than 30 percent of the
+    // edges it crosses, so counting damage alone left a full-width swipe stuck on the cover.
+    if (1 - alive / total >= DONE_AT || swipe > MIN_SWIPE) finish();
+  });
+
+  const up = () => { dragging = false; last = null; };
+  gate.addEventListener('pointerup', up);
+  gate.addEventListener('pointercancel', up);
+
+  skip.addEventListener('click', finish);
+  addEventListener('keydown', (e) => {
+    if (closed) return;
+    if (e.key === 'Enter' || e.key === 'Escape' || e.key === ' ') finish();
+  });
+
+  let seen = false;
+  try { seen = sessionStorage.getItem('fused-gate-seen') === '1'; } catch (e) {}
+  if (seen) { gate.remove(); hint.remove(); skip.remove(); return; }
+
+  gate.classList.add('live');
+
+  let acc = 0, prev = performance.now();
+  function loop(now){
+    acc += Math.min((now - prev) / 1000, 0.05);
+    prev = now;
+    let steps = 0;
+    while (acc >= STEP && steps < 3) { step(STEP); acc -= STEP; steps++; }
+    if (steps === 3) acc = 0;
+
+    if (steps > 0) { paint(); motion = 0.35; }
+    else if (motion > 0) { motion -= (now - prev) / 1000; paint(); }
+
+    if (!closed) raf = requestAnimationFrame(loop);
+  }
+
+  addEventListener('resize', () => {
+    if (closed) return;
+    const torn = [];
+    for (const e of edges) if (e.dead) torn.push([(e.a.ox + e.b.ox) / 2, (e.a.oy + e.b.oy) / 2]);
+    build();
+    for (const [x, y] of torn) cutAt(x, y);
+    paint();
+  });
+
+  build();
+  paint();
+  raf = requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

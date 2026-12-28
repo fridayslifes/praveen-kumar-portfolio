@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pick a direction — 4 demos</title>
+<style>
+  :root{
+    --bg:#0b0c0f; --card:#14161b; --line:rgba(255,255,255,.09);
+    --ink:#f2f4f8; --muted:rgba(242,244,248,.52);
+    --font:"SF Pro Display",-apple-system,BlinkMacSystemFont,"Inter",sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg); color:var(--ink); font-family:var(--font);
+    -webkit-font-smoothing:antialiased; min-height:100vh;
+    padding:clamp(32px,5vw,72px) clamp(20px,4vw,64px)}
+
+  header{max-width:1240px; margin:0 auto 44px}
+  .kicker{font-size:11.5px; font-weight:600; letter-spacing:.13em; text-transform:uppercase;
+    color:var(--muted); margin-bottom:16px}
+  h1{font-size:clamp(30px,4vw,50px); line-height:1.04; letter-spacing:-.04em; font-weight:640;
+    max-width:20ch; text-wrap:balance}
+  header p{margin-top:16px; max-width:64ch; font-size:clamp(14.5px,1.2vw,16.5px); line-height:1.6;
+    color:var(--muted); text-wrap:pretty}
+
+  .grid{max-width:1240px; margin:0 auto; display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:16px}
+
+  a.card{display:flex; flex-direction:column; text-decoration:none; color:inherit;
+    background:var(--card); border:1px solid var(--line); border-radius:18px; overflow:hidden;
+    transition:transform .4s cubic-bezier(.2,.8,.3,1), border-color .4s, box-shadow .4s}
+  a.card:hover{transform:translateY(-4px); border-color:rgba(255,255,255,.2);
+    box-shadow:0 24px 60px -30px rgba(0,0,0,.9)}
+
+  .thumb{position:relative; aspect-ratio:16/10; overflow:hidden; background:#000}
+  .thumb canvas,.thumb img{width:100%; height:100%; object-fit:cover; display:block}
+  .thumb iframe{width:200%; height:200%; border:0; transform:scale(.5); transform-origin:0 0;
+    pointer-events:none}
+  .badge{position:absolute; top:12px; left:12px; z-index:2;
+    font-size:10.5px; font-weight:600; letter-spacing:.07em; text-transform:uppercase;
+    padding:5px 9px; border-radius:6px; background:rgba(0,0,0,.55);
+    backdrop-filter:blur(8px); box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+
+  .body{padding:16px 18px 18px; display:flex; flex-direction:column; flex:1}
+  .body h2{font-size:17px; font-weight:600; letter-spacing:-.02em; margin-bottom:6px}
+  .body p{font-size:13px; line-height:1.55; color:var(--muted); flex:1; text-wrap:pretty}
+  .tech{display:flex; flex-wrap:wrap; gap:6px; margin-top:14px}
+  .tech span{font-size:10.5px; letter-spacing:.02em; padding:4px 8px; border-radius:5px;
+    background:rgba(255,255,255,.055); color:rgba(242,244,248,.66)}
+  .go{margin-top:14px; font-size:12.5px; font-weight:560; color:var(--ink);
+    display:flex; align-items:center; gap:6px}
+  .go svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2;
+    transition:transform .3s}
+  a.card:hover .go svg{transform:translateX(3px)}
+
+  .mix{margin:44px auto 0; max-width:1240px; padding:26px 28px;
+    border:1px solid var(--line); border-radius:18px;
+    background:linear-gradient(140deg, rgba(255,255,255,.035), rgba(255,255,255,0))}
+  .mix h3{font-size:15px; font-weight:600; letter-spacing:-.01em; margin-bottom:10px}
+  .mix p{font-size:13.5px; line-height:1.65; color:var(--muted); max-width:78ch; text-wrap:pretty}
+  .mix p + p{margin-top:10px}
+  .mix b{color:var(--ink); font-weight:560}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="kicker">Four directions · live, not mockups</div>
+  <h1>Pick the one that feels like your portfolio.</h1>
+  <p>Each of these is a real page running right now — real WebGL, real physics, real type. Click any card to open it full size. Nothing here is a screenshot, and nothing needs a build step.</p>
+</header>
+
+<div class="grid">
+
+  <a class="card" href="01-chrome.html">
+    <div class="thumb"><span class="badge">WebGL</span>
+      <iframe src="01-chrome.html" loading="lazy" tabindex="-1" title="Liquid chrome preview"></iframe>
+    </div>
+    <div class="body">
+      <h2>01 — Liquid Chrome</h2>
+      <p>A noise-displaced sphere with a procedural studio lighting it. Drag to stir the surface, scroll to make it recede. The boldest of the four.</p>
+      <div class="tech"><span>Three.js</span><span>Custom shader</span><span>Iridescent</span></div>
+      <div class="go">Open demo <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+    </div>
+  </a>
+
+  <a class="card" href="02-apple.html">
+    <div class="thumb"><span class="badge">Apple</span>
+      <iframe src="02-apple.html" loading="lazy" tabindex="-1" title="Apple precision preview"></iframe>
+    </div>
+    <div class="body">
+      <h2>02 — Apple Precision</h2>
+      <p>Light, centered, one object that stays put while the claims scroll past it. A torus knot with a studio built for white paper. The most restrained.</p>
+      <div class="tech"><span>Three.js</span><span>Scroll chapters</span><span>Light mode</span></div>
+      <div class="go">Open demo <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+    </div>
+  </a>
+
+  <a class="card" href="03-particles.html">
+    <div class="thumb"><span class="badge">GPU</span>
+      <iframe src="03-particles.html" loading="lazy" tabindex="-1" title="Particle physics preview"></iframe>
+    </div>
+    <div class="body">
+      <h2>03 — Particle Physics</h2>
+      <p>24,000 points in one draw call. The cursor pushes the whole field and lights a trail through it. Reads as data behaving like matter.</p>
+      <div class="tech"><span>Three.js</span><span>Additive blend</span><span>1 draw call</span></div>
+      <div class="go">Open demo <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+    </div>
+  </a>
+
+  <a class="card" href="04-tearable.html">
+    <div class="thumb"><span class="badge">Physics</span>
+      <iframe src="04-tearable.html" loading="lazy" tabindex="-1" title="Tearable preview"></iframe>
+    </div>
+    <div class="body">
+      <h2>04 — Tearable</h2>
+      <p>8,188 constraints, no library. Drag across the sheet and it actually rips — the hole is where the mesh lost its edges, so no two tears match.</p>
+      <div class="tech"><span>Verlet</span><span>Canvas 2D</span><span>No deps</span></div>
+      <div class="go">Open demo <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+    </div>
+  </a>
+
+</div>
+
+<div class="mix">
+  <h3>What I'd actually combine</h3>
+  <p><b>Take 02's structure</b> — the light, centered, one-object hero with scroll chapters — because that is the layout that best fits a data-scientist portfolio: it lets each claim about your work get its own screen while one thing holds the page together.</p>
+  <p><b>Put 01's material on the object.</b> A chrome/iridescent surface is far more memorable than flat shading, and it reads as "this person cares about craft" without needing any copy to say so.</p>
+  <p><b>Keep 03's particle field as a section divider</b>, not the hero — it is beautiful but it has no subject, so it belongs between the project bands rather than behind your name.</p>
+  <p><b>Keep 04 as the entrance</b> only if you want one. It is the most distinctive thing here, but a gate on a recruiter's first visit is a risk: it costs one gesture before they see anything. I would ship it behind a flag and decide after seeing it live.</p>
+</div>
+
+</body>
+</html>
