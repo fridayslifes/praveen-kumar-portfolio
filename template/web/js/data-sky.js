@@ -142,7 +142,7 @@ const FLOW_VERT = /* glsl */`
                + sin(p.z * 3.0 + uTime * 0.17) * 0.030;
     p.y += wave * uAmp;
     vSeed = aSeed;
-    vFade = smoothstep(2.6, 0.88, length(p.xz * vec2(1.0, 1.35)));
+    vFade = 1.0 - smoothstep(0.88, 2.6, length(p.xz * vec2(1.0, 1.35)));
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
     gl_Position = projectionMatrix * mv;
     gl_PointSize = (2.0 + aSeed * 3.2) * uPixel * (1.7 / max(0.2, -mv.z));
@@ -158,7 +158,7 @@ const FLOW_FRAG = /* glsl */`
   void main() {
     float d = length(gl_PointCoord - vec2(0.5));
     if (d > 0.5) discard;
-    float alpha = smoothstep(0.5, 0.08, d) * vFade * uOpacity;
+    float alpha = (1.0 - smoothstep(0.08, 0.5, d)) * vFade * uOpacity;
     vec3 col = mix(uColorA, uColorB, clamp(vSeed * 1.4, 0.0, 1.0));
     gl_FragColor = vec4(col, alpha);
   }
@@ -287,15 +287,14 @@ export async function bootDataSky(canvas) {
   floorGlow.position.set(0, -0.4, -0.5);
   scene.add(floorGlow);
 
-  /* Light beads: small bright bodies riding the orbital rings. Their speed stays slow, but they
-     give the eye a travelling highlight that makes the rings read as three-dimensional. Phones
-     keep two of the three to save fill rate. */
+  /* Light beads: three small bright bodies riding the orbital rings. Their speed stays slow, but
+     they give the eye a travelling highlight that makes the rings read as three-dimensional. */
   const beads = [];
   [
     { r: 0.44, tilt: [1.22, 0.28, 0.18], speed: 0.16, size: 0.105 },
     { r: 0.66, tilt: [1.38, -0.36, -0.42], speed: -0.11, size: 0.09 },
     { r: 0.86, tilt: [1.05, 0.62, -0.28], speed: 0.07, size: 0.075 },
-  ].slice(0, compact ? 2 : 3).forEach((spec, i) => {
+  ].forEach((spec, i) => {
     const pivot = new THREE.Group();
     pivot.rotation.set(spec.tilt[0], spec.tilt[1], spec.tilt[2]);
     const spr = new THREE.Sprite(new THREE.SpriteMaterial({
@@ -385,7 +384,7 @@ export async function bootDataSky(canvas) {
      on their own slow clocks, adding a lens-like depth cue without becoming a star field. */
   const glints = [];
   const glrnd = mulberry(707);
-  for (let i = 0; i < (compact ? 4 : 9); i++) {
+  for (let i = 0; i < (compact ? 5 : 9); i++) {
     const spr = new THREE.Sprite(new THREE.SpriteMaterial({
       map: starTex, color: col(i % 3 === 0 ? pal.spark : pal.core), transparent: true, opacity: 0,
       depthWrite: false, blending: THREE.AdditiveBlending,
@@ -451,7 +450,7 @@ export async function bootDataSky(canvas) {
 
   /* ---- light washes: wide soft blooms that give the far sky depth -------- */
   const washes = [];
-  for (let i = 0; i < (compact ? 2 : 3); i++) {
+  for (let i = 0; i < 3; i++) {
     const spr = new THREE.Sprite(new THREE.SpriteMaterial({
       map: glowTex, color: col([pal.cloudGlow, pal.skyB, pal.accent][i]),
       transparent: true, opacity: 0.08 + i * 0.02, depthWrite: false, blending: THREE.AdditiveBlending,

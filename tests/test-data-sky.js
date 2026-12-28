@@ -16,8 +16,31 @@ const ROOT = path.resolve(__dirname, '..');
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 const cssBlock = (css, selector) => {
   const start = css.indexOf(selector);
-  const end = start === -1 ? -1 : css.indexOf('}', start);
-  return start === -1 || end === -1 ? '' : css.slice(start, end + 1);
+  if (start === -1) return '';
+  const openIdx = css.indexOf('{', start);
+  if (openIdx === -1) return '';
+  let depth = 0;
+  let i = openIdx;
+  let inStr = null;
+  let inComment = false;
+  while (i < css.length) {
+    const ch = css[i];
+    if (inComment) {
+      if (ch === '*' && css[i + 1] === '/') { inComment = false; i += 2; continue; }
+      i++; continue;
+    }
+    if (inStr) {
+      if (ch === '\\') { i += 2; continue; }
+      if (ch === inStr) inStr = null;
+      i++; continue;
+    }
+    if (ch === '/' && css[i + 1] === '*') { inComment = true; i += 2; continue; }
+    if (ch === '"' || ch === "'") { inStr = ch; i++; continue; }
+    if (ch === '{') depth++;
+    else if (ch === '}') { depth--; if (depth === 0) return css.slice(start, i + 1); }
+    i++;
+  }
+  return '';
 };
 
 // 1. The scene is wired into both trees; the old dragon engine is gone.
@@ -102,7 +125,7 @@ console.log('✅ 5. The calm four-shot camera sequence and its slate are pinned.
 
 // 6. Pearl Dawn and Moon Ink flow through the token pipeline, and the values are unchanged.
 const tokens = JSON.parse(read('design/tokens.json'));
-const HERO = ['--hero-sky-a', '--hero-sky-b', '--hero-core', '--hero-core-shade', '--hero-accent', '--hero-spark', '--hero-cloud', '--hero-cloud-glow'];
+const HERO = ['--hero-sky-a', '--hero-sky-b', '--hero-core', '--hero-accent', '--hero-spark', '--hero-cloud', '--hero-cloud-glow'];
 const tokenOf = (section, name) => section.tokens.find((e) => e.name === name)?.value;
 for (const name of HERO) {
   assert(tokenOf(tokens.root, name), `root tokens must carry ${name}`);

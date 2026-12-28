@@ -221,7 +221,6 @@
   --hero-sky-b: #bfd3e6;
   /* Porcelain white in the dawn; the dark list swaps in deep slate jade. */
   --hero-core: #f4efe8;
-  --hero-core-shade: #e2d4c2;
   /* Antique gold by day, moon silver by night. */
   --hero-accent: #c6a15b;
   /* Warm amber by day, quiet ember by night. */
@@ -369,7 +368,6 @@
     --hero-sky-a: #0b1024;
     --hero-sky-b: #26325c;
     --hero-core: #27434a;
-    --hero-core-shade: #17292e;
     --hero-accent: #c9d4f0;
     --hero-spark: #8f5b34;
     --hero-cloud: #232e58;
@@ -459,7 +457,6 @@ html[data-theme="dark"] {
   --hero-sky-a: #0b1024;
   --hero-sky-b: #26325c;
   --hero-core: #27434a;
-  --hero-core-shade: #17292e;
   --hero-accent: #c9d4f0;
   --hero-spark: #8f5b34;
   --hero-cloud: #232e58;
