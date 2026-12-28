@@ -45,7 +45,6 @@ function readPalette() {
     skyA: val('--hero-sky-a', '#f6e7dc'),
     skyB: val('--hero-sky-b', '#bfd3e6'),
     core: val('--hero-core', '#f4efe8'),
-    coreShade: val('--hero-core-shade', '#e2d4c2'),
     accent: val('--hero-accent', '#c6a15b'),
     spark: val('--hero-spark', '#b4762f'),
     cloud: val('--hero-cloud', '#fbf1e4'),
@@ -143,7 +142,7 @@ const FLOW_VERT = /* glsl */`
                + sin(p.z * 3.0 + uTime * 0.17) * 0.030;
     p.y += wave * uAmp;
     vSeed = aSeed;
-    vFade = smoothstep(2.6, 0.88, length(p.xz * vec2(1.0, 1.35)));
+    vFade = 1.0 - smoothstep(0.88, 2.6, length(p.xz * vec2(1.0, 1.35)));
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
     gl_Position = projectionMatrix * mv;
     gl_PointSize = (2.0 + aSeed * 3.2) * uPixel * (1.7 / max(0.2, -mv.z));
@@ -159,7 +158,7 @@ const FLOW_FRAG = /* glsl */`
   void main() {
     float d = length(gl_PointCoord - vec2(0.5));
     if (d > 0.5) discard;
-    float alpha = smoothstep(0.5, 0.08, d) * vFade * uOpacity;
+    float alpha = (1.0 - smoothstep(0.08, 0.5, d)) * vFade * uOpacity;
     vec3 col = mix(uColorA, uColorB, clamp(vSeed * 1.4, 0.0, 1.0));
     gl_FragColor = vec4(col, alpha);
   }
@@ -287,16 +286,6 @@ export async function bootDataSky(canvas) {
   floorGlow.scale.set(1.9, 0.46, 1);
   floorGlow.position.set(0, -0.4, -0.5);
   scene.add(floorGlow);
-
-  /* Backlight aperture: a large, slow-breathing bloom far behind the core. It gives the set a
-     lit backdrop (studio cyclorama) so the core and graph sit in air, not on flat black. */
-  const aperture = new THREE.Sprite(new THREE.SpriteMaterial({
-    map: glowTex, color: col(pal.cloudGlow), transparent: true, opacity: 0.1,
-    depthWrite: false, blending: THREE.AdditiveBlending,
-  }));
-  aperture.scale.set(4.4, 3.2, 1);
-  aperture.position.set(0, 0, -1.25);
-  scene.add(aperture);
 
   /* Light beads: three small bright bodies riding the orbital rings. Their speed stays slow, but
      they give the eye a travelling highlight that makes the rings read as three-dimensional. */
@@ -518,11 +507,6 @@ export async function bootDataSky(canvas) {
     floorGlow.position.set(anchor.x, anchor.y - 0.42, -0.5);
     floorGlow.material.opacity = 0.17 + 0.04 * Math.sin(t * 0.32);
     for (const w of washes) w.spr.position.x = w.x + Math.sin(t * 0.07 + w.ph) * 0.09;
-    // Backlight aperture breathes behind the whole set.
-    const ap = 1 + 0.06 * Math.sin(t * 0.19);
-    aperture.position.set(anchor.x * 0.6, anchor.y * 0.6 + 0.02, -1.25);
-    aperture.scale.set(4.4 * ap, 3.2 * ap, 1);
-    aperture.material.opacity = 0.085 + 0.025 * Math.sin(t * 0.24);
     // The key light sweeps gently across the set; the rim light breathes.
     key.position.x = -0.9 + Math.sin(t * 0.11) * 0.5;
     key.position.y = 1.1 + Math.cos(t * 0.09) * 0.16;
@@ -644,7 +628,6 @@ export async function bootDataSky(canvas) {
   bindColor(coreMat.color, (p) => p.core);
   bindColor(edges.material.color, (p) => p.accent);
   bindColor(coreHalo.material.color, (p) => p.cloudGlow);
-  bindColor(aperture.material.color, (p) => p.cloudGlow);
   bindColor(flowMat.uniforms.uColorA.value, (p) => p.accent);
   bindColor(flowMat.uniforms.uColorB.value, (p) => p.core);
   bindColor(nodeMat.color, (p) => p.accent);

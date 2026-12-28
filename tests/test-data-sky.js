@@ -14,6 +14,34 @@ console.log('Starting Data Sky hero scene verification...\n');
 
 const ROOT = path.resolve(__dirname, '..');
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
+const cssBlock = (css, selector) => {
+  const start = css.indexOf(selector);
+  if (start === -1) return '';
+  const openIdx = css.indexOf('{', start);
+  if (openIdx === -1) return '';
+  let depth = 0;
+  let i = openIdx;
+  let inStr = null;
+  let inComment = false;
+  while (i < css.length) {
+    const ch = css[i];
+    if (inComment) {
+      if (ch === '*' && css[i + 1] === '/') { inComment = false; i += 2; continue; }
+      i++; continue;
+    }
+    if (inStr) {
+      if (ch === '\\') { i += 2; continue; }
+      if (ch === inStr) inStr = null;
+      i++; continue;
+    }
+    if (ch === '/' && css[i + 1] === '*') { inComment = true; i += 2; continue; }
+    if (ch === '"' || ch === "'") { inStr = ch; i++; continue; }
+    if (ch === '{') depth++;
+    else if (ch === '}') { depth--; if (depth === 0) return css.slice(start, i + 1); }
+    i++;
+  }
+  return '';
+};
 
 // 1. The scene is wired into both trees; the old dragon engine is gone.
 for (const tree of ['web', 'template/web']) {
@@ -28,10 +56,13 @@ for (const tree of ['web', 'template/web']) {
   assert(/stageCanvas && stage && !document\.querySelector\('\.data-sky'\)/.test(appJs),
     `${tree}: the legacy stage must stand down when the data scene is present`);
   const css = read(`${tree}/css/base.css`);
-  assert(/#data-sky-canvas[^}]*pointer-events: none/s.test(css), `${tree}: the canvas must stay pointer-transparent`);
-  assert(/\.data-sky[^}]*--hero-sky-a/s.test(css), `${tree}: the scene sky must paint from the hero tokens`);
-  assert(/\.hero\.is-data[^}]*min-height/.test(css), `${tree}: the hero must take its full-bleed height`);
-  assert(/\.hero\.is-data \.hero-inner \{[^}]*grid-template-columns: minmax\(0, 1fr\)/.test(css),
+  assert(/pointer-events:\s*none/.test(cssBlock(css, '#data-sky-canvas {')),
+    `${tree}: the canvas must stay pointer-transparent`);
+  assert(/--hero-sky-a/.test(cssBlock(css, '.data-sky {')),
+    `${tree}: the scene sky must paint from the hero tokens`);
+  assert(/min-height:/.test(cssBlock(css, '.hero.is-data {\n')),
+    `${tree}: the hero must take its full-bleed height`);
+  assert(/grid-template-columns:\s*minmax\(0, 1fr\)/.test(cssBlock(css, '.hero.is-data .hero-inner {')),
     `${tree}: the hero grid must constrain its column so the title cannot clip on phones`);
 }
 const a = read('web/js/data-sky.js');
@@ -59,8 +90,12 @@ console.log('✅ 2. three.js and GSAP are vendored; nothing loads from a CDN.');
 assert(/Math\.min\(window\.devicePixelRatio \|\| 1, 1\.5\)/.test(a), 'pixel ratio must be capped at 1.5');
 assert(/IntersectionObserver/.test(a), 'the render loop must pause off-screen');
 assert(/prefers-reduced-motion/.test(a) && /T_STILL/.test(a), 'reduced motion must hold one still composed pose');
-assert(/if \(REDUCED\) \{[\s\S]{0,420}renderStill\(\)[\s\S]{0,420}return \{ reduced: true \}/.test(a),
-  'reduced motion must render one still frame and stop before GSAP is loaded');
+const reducedAt = a.indexOf('if (REDUCED) {');
+const gsapAt = a.indexOf('let gsap = null;');
+assert(reducedAt > -1 && gsapAt > reducedAt, 'reduced motion must be handled before GSAP loads');
+const reducedBlock = a.slice(reducedAt, gsapAt);
+assert(/renderStill\(\);/.test(reducedBlock) && /return \{ reduced: true \};/.test(reducedBlock),
+  'reduced motion must render one still frame and stop');
 assert(/visibilitychange/.test(a), 'the loop must stop when the tab is hidden');
 assert(/WebGLRenderer/.test(a) && /canvas\.style\.display = 'none'/.test(a), 'no WebGL must fall back to the composed token sky');
 console.log('✅ 3. Pixel cap, off-screen pause, reduced motion and the no-WebGL fallback are pinned.');
@@ -90,7 +125,7 @@ console.log('✅ 5. The calm four-shot camera sequence and its slate are pinned.
 
 // 6. Pearl Dawn and Moon Ink flow through the token pipeline, and the values are unchanged.
 const tokens = JSON.parse(read('design/tokens.json'));
-const HERO = ['--hero-sky-a', '--hero-sky-b', '--hero-core', '--hero-core-shade', '--hero-accent', '--hero-spark', '--hero-cloud', '--hero-cloud-glow'];
+const HERO = ['--hero-sky-a', '--hero-sky-b', '--hero-core', '--hero-accent', '--hero-spark', '--hero-cloud', '--hero-cloud-glow'];
 const tokenOf = (section, name) => section.tokens.find((e) => e.name === name)?.value;
 for (const name of HERO) {
   assert(tokenOf(tokens.root, name), `root tokens must carry ${name}`);
@@ -103,8 +138,17 @@ assert(tokenOf(tokens.root, '--hero-accent') === '#c6a15b' && tokenOf(tokens.dar
 assert(!/--keeper-/.test(read('design/tokens.json') + read('template/web/css/base.css') + read('template/web/css/sections.css')),
   'no keeper-era token may remain');
 assert(/readPalette/.test(a) && /--hero-core/.test(a), 'the scene must read the theme tokens live');
-assert(/applyPalette/.test(a) && /MutationObserver[\s\S]{0,160}data-theme/.test(a),
-  'a theme switch must repaint the scene from the live tokens');
+for (const [part, re] of [
+  ['core', /bindColor\(coreMat\.color, \(p\) => p\.core\)/],
+  ['wires', /bindColor\(edges\.material\.color, \(p\) => p\.accent\)/],
+  ['clouds', /clouds\.forEach\(\(c, i\) => bindColor\(c\.spr\.material\.color/],
+  ['sparks', /bindColor\(sparks\.material\.color, \(p\) => p\.spark\)/],
+]) {
+  assert(re.test(a), `the palette repaint must bind ${part}`);
+}
+assert(/new MutationObserver\(\(\) => \{\s*applyPalette\(\);/.test(a)
+  && /attributeFilter: \['data-theme'\]/.test(a),
+  'a data-theme switch must repaint the scene from the live tokens');
 console.log('✅ 6. Pearl Dawn and Moon Ink flow through the token pipeline.');
 
 // 7. The sky motif reaches both pages: index sections, hero frame, case-study hero.

@@ -65,6 +65,17 @@ const list = (dir, pre = '') => fs.readdirSync(path.join(dir, pre || '.'), { wit
   return [rel];
 });
 
+/* Template pages carry generated regions (head meta, noscript) filled from each branch's own
+   data.js. A difference that lives only inside those regions is not a design change -- copying
+   them over would paste main's identity into the skeleton and make the sync look undone. */
+const REGION = /<!-- @(?:head|noscript):start -->[\s\S]*?<!-- @(?:head|noscript):end -->/g;
+const designOnly = (buf) => {
+  let s = buf.toString('utf8').replace(REGION, '');
+  if (s.includes('<urlset')) s = s.replace(/<loc>[^<]*<\/loc>/g, '<loc></loc>');
+  return s;
+};
+const isTemplatePage = (rel) => rel === 'index.html' || rel === 'case-study.html' || rel === 'sitemap.xml';
+
 const srcFiles = list(SRC).filter((r) => !neverRel(r));
 const copied = [];
 for (const rel of srcFiles) {
@@ -73,6 +84,7 @@ for (const rel of srcFiles) {
   const srcBuf = fs.readFileSync(from);
   const dstBuf = fs.existsSync(toPath) ? fs.readFileSync(toPath) : null;
   if (dstBuf && srcBuf.equals(dstBuf)) continue;
+  if (dstBuf && isTemplatePage(rel) && designOnly(srcBuf) === designOnly(dstBuf)) continue;
   copied.push(rel);
   console.log(`  ${rel}${dstBuf ? '' : ' (new)'}`);
   if (!DRY) {
@@ -92,6 +104,19 @@ if (orphans.length) {
 
 console.log(`\n${DRY ? 'DRY RUN: ' : ''}${copied.length} design file(s) synced to ${path.relative(ROOT, DEST)}.`);
 console.log('Protected: js/data.js, assets/badges/* were NEVER touched.');
+
+/* When template pages or markup changed, let the target's own generator refill its generated
+   regions from its own data.js (so the skeleton keeps its demo URL and placeholders). If the
+   target web/js/data.js is a generated placeholder, keep it in step with the generator too. */
+if (!DRY && copied.length && fs.existsSync(path.join(DEST_ROOT, 'tools', 'make-template.mjs'))) {
+  execFileSync('node', ['tools/make-template.mjs'], { cwd: DEST_ROOT, stdio: 'pipe' });
+  const webData = path.join(DEST_ROOT, 'web', 'js', 'data.js');
+  const tplData = path.join(DEST, 'js', 'data.js');
+  if (fs.existsSync(webData) && fs.existsSync(tplData)
+    && fs.readFileSync(webData, 'utf8').startsWith('/* GENERATED')) {
+    fs.copyFileSync(tplData, webData);
+  }
+}
 
 if (PROMOTE && !DRY) {
   console.log('\nRunning promote-design.mjs in target...');

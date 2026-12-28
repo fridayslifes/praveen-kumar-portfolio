@@ -51,9 +51,9 @@ A three.js scene loading only vendored files (`web/vendor/three`, `web/vendor/gs
   joined by thin lines to their near neighbours.
 - **Core** — a flat-shaded icosahedron with an accent wireframe, lit by a warm key light, a cool
   fill light and a soft rim light.
-- **Studio set** — two thin orbital rings precessing around the core, a soft floor glow, a
-  breathing backlight aperture and three wide light washes behind the graph; the key light sweeps
-  slowly and the rim light breathes.
+- **Studio set** — two thin orbital rings precessing around the core, a soft floor glow and three
+  wide light washes behind the graph; the key light sweeps slowly and the rim light breathes. Phones
+  keep fewer glints, clouds, hubs, nodes and sparks to save fill rate.
 - **Light beads and glints** — three small highlight beads travel the rings, and a few four-point
   lens glints wake and sleep in the far field. Wires and points breathe together like a live signal.
 - **Theme glide** — when the theme changes, every scene colour glides to the new palette over
