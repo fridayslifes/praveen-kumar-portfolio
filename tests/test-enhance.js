@@ -55,8 +55,8 @@ const appJs = read('template/web/js/app.js');
 const baseCss = read('template/web/css/base.css');
 assert(/const initTilt = \(\) => \{/.test(appJs) && /initTilt\(\);/.test(appJs), 'app.js must initialise the card tilt');
 assert(/prefers-reduced-motion/.test(appJs) && /pointer: fine/.test(appJs), 'tilt must require a fine pointer and skip reduced motion');
-assert(/data-tilt/.test(baseCss) && /rotate: x var\(--rx, 0deg\) y var\(--ry, 0deg\)/.test(baseCss),
-  'base.css must apply the card rotation variables');
+assert(/data-tilt/.test(baseCss) && /rotate: var\(--rot, 0 0 1 0deg\)/.test(baseCss),
+  'base.css must apply the combined card rotation variable');
 assert(/@media \(prefers-reduced-motion: reduce\) \{[\s\S]{0,120}\[data-tilt\] \{ rotate: none !important; \}/.test(baseCss),
   'tilt must be disabled under reduced motion');
 assert(/\.tiles,[\s\S]{0,160}perspective: 1200px;/.test(baseCss), 'card containers must own the 3D perspective');

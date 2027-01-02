@@ -1,0 +1,263 @@
+/* Page 3D — presentation for the thirty effects in js/page3d.js.
+   Every rule is scoped to html.fx3d, which only exists when JavaScript runs and motion is allowed.
+   Without that class, and under reduced motion, the page renders as it always has. Effects write
+   custom properties; properties owned by an existing system (transform on reveal, arc, tilt) are
+   never overwritten. */
+
+/* 01 — section planes */
+html.fx3d .fx-depth {
+  transform: perspective(1600px)
+    rotateX(var(--fx-rx, 0deg))
+    rotateY(var(--fx-ry, 0deg))
+    translateZ(var(--fx-tz, 0px));
+  transform-origin: 50% 50%;
+}
+
+/* 02 + 04 — hero sky pointer pan and scroll recede */
+html.fx3d .data-sky {
+  translate: calc(var(--fx-sky-x, 0) * 12px) calc(var(--fx-sky-y, 0) * 8px);
+  scale: var(--fx-sky-scale, 1);
+  transform-origin: 50% 32%;
+}
+
+/* 03 — hero copy depth on both pages */
+html.fx3d .hero-title,
+html.fx3d .cs-hero-title {
+  transform: translate3d(calc(var(--fx-px, 0) * -12px), calc(var(--fx-py, 0) * -9px), 0)
+    rotateX(calc(var(--fx-py, 0) * -2deg))
+    rotateY(calc(var(--fx-px, 0) * 2.4deg));
+}
+html.fx3d .hero-sub,
+html.fx3d .hero-ctas,
+html.fx3d .status-pill,
+html.fx3d .cs-hero-tag,
+html.fx3d .cs-hero-meta,
+html.fx3d .cs-hero-ctas {
+  transform: translate3d(calc(var(--fx-px, 0) * -6px), calc(var(--fx-py, 0) * -4px), 0);
+}
+html.fx3d .hero-title,
+html.fx3d .cs-hero-title,
+html.fx3d .hero-sub,
+html.fx3d .cs-hero-tag {
+  transform-origin: 50% 50%;
+}
+
+/* 05 — reading progress orb */
+html.fx3d .fx3d-rail {
+  position: fixed;
+  right: 14px;
+  top: 50%;
+  z-index: 60;
+  width: 3px;
+  height: 110px;
+  margin-top: -55px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--ink) 14%, transparent);
+  pointer-events: none;
+}
+html.fx3d .fx3d-orb {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 11px;
+  height: 11px;
+  margin-left: -5.5px;
+  border-radius: 50%;
+  background: var(--link, var(--blue));
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--link, var(--blue)) 18%, transparent);
+  transform: translateY(calc(var(--fx-progress, 0) * 100px));
+}
+@media (max-width: 833px) {
+  html.fx3d .fx3d-rail { display: none; }
+}
+
+/* 07 — process copy slide (desktop only; the sticky story is stacked on small screens) */
+@media (min-width: 834px) {
+  html.fx3d .process-copy {
+    transform: translate3d(0, calc(var(--fx-proc, 0) * -16px), 0)
+      rotateY(calc(var(--fx-proc, 0) * 1.4deg));
+  }
+}
+
+/* 08 — process glow drift */
+html.fx3d .process-glow {
+  translate: calc(var(--fx-px, 0) * 46px) calc(var(--fx-py, 0) * 36px);
+}
+
+/* 09 + 13 — featured tile copy depth and scroll drift */
+html.fx3d .tile-title,
+html.fx3d .tile-sub,
+html.fx3d .tile-meta,
+html.fx3d .tile-ctas {
+  transition: transform .18s var(--ease-out);
+}
+html.fx3d .tile .tile-title {
+  translate: 0 calc(var(--fx-drift, 0) * -10px);
+}
+html.fx3d .tile .tile-sub {
+  translate: 0 calc(var(--fx-drift, 0) * -6px);
+}
+html.fx3d .tile .tile-meta {
+  translate: 0 calc(var(--fx-drift, 0) * -3px);
+}
+html.fx3d .tile:hover .tile-title {
+  transform: translate3d(calc(var(--fx-tx, 0) * -5px), calc(var(--fx-ty, 0) * -4px), 0);
+}
+html.fx3d .tile:hover .tile-sub,
+html.fx3d .tile:hover .tile-ctas {
+  transform: translate3d(calc(var(--fx-tx, 0) * -3px), calc(var(--fx-ty, 0) * -2px), 0);
+}
+
+/* 10 — project media sheen */
+html.fx3d .fx-shine {
+  position: absolute;
+  inset: -20% -80%;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(105deg, transparent 42%, color-mix(in srgb, var(--ink) 18%, transparent) 50%, transparent 58%);
+  transform: translateX(calc(var(--fx-shine, 0) * 42%));
+  transition: opacity .25s var(--ease), transform .2s var(--ease-out);
+}
+html.fx3d .tile:hover .fx-shine,
+html.fx3d .rail-item:hover .fx-shine {
+  opacity: 1;
+}
+
+/* 11 — project card body depth */
+html.fx3d .rail-item .card-body {
+  transition: transform .2s var(--ease-out);
+}
+html.fx3d .rail-item:hover .card-body {
+  transform: translate3d(calc(var(--fx-cx, 0) * 5px), calc(var(--fx-cy, 0) * 4px), 0);
+}
+
+/* 15 — repo glare */
+html.fx3d .oss-repo {
+  position: relative;
+  overflow: hidden;
+}
+html.fx3d .oss-repo > * {
+  position: relative;
+  z-index: 1;
+}
+html.fx3d .oss-repo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .25s var(--ease);
+  background: radial-gradient(260px circle at var(--fx-gx, 50%) var(--fx-gy, 50%),
+    color-mix(in srgb, var(--blue) 20%, transparent), transparent 70%);
+}
+html.fx3d .oss-repo:hover::after {
+  opacity: 1;
+}
+
+/* 16 — badge coin turn */
+html.fx3d .badge-card .badge-art {
+  transition: transform .2s var(--ease-out);
+  transform: perspective(700px)
+    rotateY(calc(var(--fx-bx, 0) * 16deg))
+    rotateX(calc(var(--fx-by, 0) * -12deg))
+    translateZ(10px);
+}
+
+/* 17 — badge wall wave */
+html.fx3d .badge-cell {
+  translate: 0 0 calc(var(--fx-wave, 0) * 14px);
+  rotate: x calc(var(--fx-wave, 0) * -2deg);
+}
+
+/* 19 — skill icon orbit */
+html.fx3d .bento-card .bento-icon {
+  transition: transform .2s var(--ease-out);
+}
+html.fx3d .bento-card:hover .bento-icon {
+  transform: translate3d(calc(var(--fx-ix, 0) * 10px), calc(var(--fx-iy, 0) * 8px), 0)
+    rotate(calc(var(--fx-ix, 0) * 12deg));
+}
+
+/* 20 — skill chip levitate */
+html.fx3d .bento-card .chip {
+  transition: translate .18s linear;
+  translate: 0 calc(var(--fx-chip, 0) * -7px);
+}
+html.fx3d .bento-card .chip:nth-child(odd) {
+  translate: 0 calc(var(--fx-chip, 0) * -4px);
+}
+
+/* 21 — tools line tilt */
+html.fx3d .tools-line {
+  perspective: 700px;
+}
+html.fx3d .tools-line .tools-list {
+  transition: transform .2s var(--ease-out);
+  transform: rotateX(calc(var(--fx-ty, 0) * -10deg)) rotateY(calc(var(--fx-tx, 0) * 9deg));
+}
+
+/* 22 — portrait parallax */
+html.fx3d .portrait-card img,
+html.fx3d .portrait-card .portrait-initials {
+  transition: transform .2s var(--ease-out);
+}
+html.fx3d .about-grid:hover .portrait-card img {
+  transform: translate3d(calc(var(--fx-ax, 0) * -10px), calc(var(--fx-ay, 0) * -8px), 0) scale(1.06);
+}
+html.fx3d .about-grid:hover .portrait-card .portrait-initials {
+  transform: translate3d(calc(var(--fx-ax, 0) * -8px), calc(var(--fx-ay, 0) * -6px), 0);
+}
+
+/* 24 — quote turn hinge */
+html.fx3d .quote blockquote {
+  transform-origin: 20% 50%;
+}
+
+/* 26 — contact glow orbit */
+html.fx3d .contact-glow {
+  translate: calc(var(--fx-px, 0) * 70px) calc(var(--fx-py, 0) * 55px);
+}
+
+/* 27 — social icon tilt */
+html.fx3d .social svg {
+  transition: transform .2s var(--ease-out);
+  transform: perspective(300px)
+    rotateY(calc(var(--fx-sx, 0) * 18deg))
+    rotateX(calc(var(--fx-sy, 0) * -14deg))
+    translateZ(6px);
+}
+
+/* 28 — footer beam */
+html.fx3d .footer {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+html.fx3d .footer::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(420px circle at var(--fx-fx, 50%) var(--fx-fy, 20%),
+    color-mix(in srgb, var(--link) 12%, transparent), transparent 70%);
+}
+
+/* 29 — case-study heading depth */
+html.fx3d .cs-chapter-title {
+  transform: translate3d(calc(var(--fx-px, 0) * -8px), calc(var(--fx-py, 0) * -6px), 0);
+}
+html.fx3d .cs-chapter-head .cs-lead {
+  transform: translate3d(calc(var(--fx-px, 0) * 5px), calc(var(--fx-py, 0) * 4px), 0);
+}
+
+/* 30 — theme button flip */
+@keyframes fxThemeFlip {
+  from { transform: rotateY(0deg) scale(1); }
+  to { transform: rotateY(360deg) scale(1); }
+}
+html.fx3d .theme-toggle.fx-flip svg {
+  animation: fxThemeFlip .6s var(--ease-out);
+}
