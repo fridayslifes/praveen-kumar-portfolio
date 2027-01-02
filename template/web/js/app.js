@@ -626,15 +626,27 @@
 
     const place = () => {
       const step = TAU / orbitItems.length;
+      const stageRect = stage.getBoundingClientRect();
+      const stageCx = stageRect.left + stageRect.width / 2;
+      const stageCy = stageRect.top + stageRect.height / 2;
+      const bubbleR = (orbitItems[0].offsetWidth || 64) / 2;
+      const flipLine = window.innerHeight - 40;
       orbitItems.forEach((el, i) => {
         const t = angle + i * step;
+        const x = Math.cos(t) * rx;
+        const y = Math.sin(t) * ry;
         const front = (Math.sin(t) + 1) / 2;
-        el.style.setProperty('--x', `${(Math.cos(t) * rx).toFixed(2)}px`);
-        el.style.setProperty('--y', `${(Math.sin(t) * ry).toFixed(2)}px`);
-        el.style.setProperty('--s', (0.86 + front * 0.26).toFixed(3));
+        const scale = 0.86 + front * 0.26;
+        el.style.setProperty('--x', `${x.toFixed(2)}px`);
+        el.style.setProperty('--y', `${y.toFixed(2)}px`);
+        el.style.setProperty('--s', scale.toFixed(3));
         el.style.setProperty('--o', (0.9 + front * 0.1).toFixed(3));
         el.style.setProperty('--blur', `${((1 - front) * 0.45).toFixed(2)}px`);
         el.style.setProperty('--z', String(10 + Math.round(front * 20)));
+        // Flip the hover label above the icon when it would otherwise fall below the screen.
+        const itemBottom = stageCy + y + bubbleR * scale;
+        if (itemBottom + 32 > flipLine) el.classList.add('is-flip');
+        else el.classList.remove('is-flip');
       });
     };
 
@@ -699,6 +711,7 @@
       stop();
       orbitItems.forEach((el) => {
         ['--x', '--y', '--s', '--o', '--blur', '--z'].forEach((p) => el.style.removeProperty(p));
+        el.classList.remove('is-flip');
       });
     };
 

@@ -1508,6 +1508,16 @@ html[data-theme="dark"] .btn-dark {
   opacity: 1;
   transform: translate(-50%, 0);
 }
+/* Flip the hover label above the icon when the item sits near the bottom edge, so it never slips below the screen. */
+.orbit-item.is-flip .orbit-label {
+  top: auto;
+  bottom: calc(100% + 9px);
+  transform: translate(-50%, -4px);
+}
+.orbit-item.is-flip .orbit-app:hover .orbit-label,
+.orbit-item.is-flip .orbit-app:focus-visible .orbit-label {
+  transform: translate(-50%, 0);
+}
 .orbit-app:focus-visible { outline: none; }
 .orbit-app:focus-visible .orbit-bubble { outline: 2px solid var(--blue); outline-offset: 4px; }
 .orbit-app[data-accent="blue"] { --icon-color: #0a66d6; --icon-glow: rgba(49, 134, 255, .22); }

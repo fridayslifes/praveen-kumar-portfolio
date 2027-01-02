@@ -264,11 +264,7 @@
       seen.add(media);
       turn(media);
     });
-    whenVisible('.archive-step, .work-empty-plan li', (card) => {
-      if (seen.has(card)) return;
-      seen.add(card);
-      turn(card);
-    });
+    whenVisible('.archive-step, .work-empty-plan li', turn);
     document.addEventListener('click', (e) => {
       if (!e.target.closest?.('#projects-filters .filter-pill')) return;
       setTimeout(() => {
@@ -432,10 +428,10 @@
     const stage = $('#quotes');
     if (!stage) return;
     let last = stage.querySelector('.quote.is-active');
-    const turnIn = (el, delay = 0) => animate(el, [
+    const turnIn = (el) => animate(el, [
       { transform: 'perspective(900px) rotateY(-18deg) translate3d(24px, 6px, 0)', opacity: 0.4 },
       { transform: 'none', opacity: 1 },
-    ], { duration: 520, delay, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' });
+    ], { duration: 520, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' });
     const turn = (quote) => {
       if (!quote) return;
       turnIn(quote.querySelector('blockquote'));
