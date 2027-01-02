@@ -1,34 +1,108 @@
-# Portfolio — demo branch
+# Praveen Kumar — Portfolio
 
-This branch is the **placeholder demo** of
-[`main`](https://github.com/fridayslifes/praveen-kumar-portfolio/tree/main): the same design, with
-no personal data. It is published under `/demo/` on the live site so the design can be compared
-against itself.
+A personal portfolio for a data science student, built as a static site with no build step and no
+dependencies. Hand-written HTML, CSS and vanilla JS; three.js, GSAP and Lit are vendored. The only
+network requests at runtime are Google Fonts and the public GitHub API, which supplies live project
+stats.
 
-**Demo:** https://fridayslifes.github.io/praveen-kumar-portfolio/demo/
+**Live:** https://fridayslifes.github.io/praveen-kumar-portfolio/
+**Demo (placeholder content):** https://fridayslifes.github.io/praveen-kumar-portfolio/demo/
 
-## Do not merge this branch
+## The design — "The Data Sky"
 
-`main` holds real content and real credential artwork; this branch holds generated placeholders.
-Merging in either direction either leaks personal data into the public demo or overwrites real
-content with placeholder text.
+The hero is one calm, abstract 3D scene: a flowing field of data points, a constellation graph
+that loops the name, and a softly lit faceted core. A slow four-shot camera sequence moves through
+it — establishing, slow push-in, lateral track, return — named on a small shot slate. The palette
+is **Pearl Dawn** (light) and **Moon Ink** (dark), compiled from `design/tokens.json` into the
+`--hero-*` tokens. The same sky motif carries into the case-study page.
 
-Design moves between the branches through tools only, run from `main`:
+Reduced motion keeps one still composed pose and never requests GSAP. No WebGL falls back to the
+token sky gradient. See `docs/website-design.md`.
 
-```sh
-node tools/sync-design.mjs --to <path-to-this-worktree> --promote
-node tools/make-template.mjs
-bash tests/run.sh
-```
+## How it is built
 
-`sync-design.mjs` copies design files and never deletes them — if a file was removed on `main`,
-delete the orphan here by hand and re-run the reference grep.
-
-## Running it
+Everything in `web/` is plain static files. Any server that can serve a folder will run it:
 
 ```sh
 cd web && python3 -m http.server 8000
-bash tests/run.sh
 ```
 
-No dependencies, no build step. See `main`'s README and `HANDOFF.md` for the full picture.
+To preview the **real site and the demo together** (the same layout GitHub Pages uses, so the
+owner switch works locally):
+
+```sh
+node tools/serve.mjs      # http://127.0.0.1:8796/  and  /demo/
+```
+
+Then press **Shift+D** and click **View demo** / **View real** in the top bar.
+
+There is no bundler, no `package.json`, and no `node_modules`. The only Node usage in the repo is
+tooling and tests, which run on stock `node` with nothing installed.
+
+### Structure
+
+```
+web/                  the site as deployed (real content)
+  index.html          home
+  case-study.html     project deep-dive
+  css/                base tokens, sections, motion, case study
+  js/                 app, render, badges, credential floats, data-sky 3D scene
+  vendor/             vendored three.js, GSAP, Lit
+  assets/             badges, project art, sky
+template/web/         design source — same layout, placeholder data
+design/tokens.json    the token pipeline source (design/tokens.json -> tools/tokens.mjs -> base.css)
+tools/                design promotion, branch sync, template generation, token compile
+docs/                 website design, content contract, token and Lit notes
+tests/                plain-node test suites
+```
+
+## Branches — what exists and how to use them
+
+| Ref | What it holds | Status |
+|---|---|---|
+| `main` (local + `github/main`) | real content, latest design, 30 full-page 3D effects | live at the site root |
+| `skeleton` (local + `github/skeleton`) | the same design with placeholder data | published under `/demo/` |
+| `github/arena/...` | Pearl Dawn / Moon Ink tokens, 3D scene, camera direction, tests | merged; reference only |
+| `ghbackup/*` | backup snapshots | reference only |
+
+`main` holds real content. `skeleton` holds the same design with placeholder data, published under
+`/demo/`. Design moves between them through tools, never by merging:
+
+```sh
+node tools/promote-design.mjs       # template/web -> web (never copies data.js or badges)
+node tools/make-template.mjs        # regenerate placeholder template data from the manifest
+node tools/tokens.mjs               # compile design/tokens.json into base.css token regions
+node tools/sync-design.mjs --to <path-to-skeleton-worktree> --promote
+```
+
+Do not merge `skeleton` into `main`: that is how the remote `main` lost its real data.
+
+## Tests
+
+```sh
+./tests/run.sh          # all 17 suites, one exit code
+./tests/run.sh -v       # per-suite output
+./tests/run.sh data-sky # only suites matching "data-sky"
+```
+
+Suites cover badges, the case study, the Data Sky scene, the dev switch, end-to-end markup,
+project filtering, GitHub integration, Lit stats, responsive CSS, data schema, SEO metadata,
+syntax, template parity, the theme system and tokens. `test-template-parity.js` is the important
+one: it rejects data leaks and version drift between the trees.
+
+Tests read `web/`, so promote before running them.
+
+## Deployment
+
+GitHub Actions assembles `_site/` from `main`'s `web/` at the root and `skeleton`'s `web/` under
+`demo/`, then publishes to Pages. Pushing to either branch triggers it; `workflow_dispatch` forces a
+run.
+
+## Notes
+
+- `web/js/data.js` is your real content and is edited by hand. `template/web/js/data.js` is
+  placeholder content generated by `make-template.mjs` — edit the generator, not that output.
+- Cache-busting `?v=` numbers in the HTML are raised automatically by the promotion tool. Hand-editing
+  CSS without promoting leaves browsers serving stale styles.
+- `HANDOFF.md` documents the design system, the token contract, and the failure modes already hit.
+  Read it before changing layout or theme code.
