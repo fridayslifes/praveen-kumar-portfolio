@@ -116,8 +116,12 @@ html.fx3d .tile:hover .tile-sub,
 html.fx3d .tile:hover .tile-ctas {
   transform: translate3d(calc(var(--fx-tx, 0) * -5px), calc(var(--fx-ty, 0) * -4px), 0);
 }
-html.fx3d .work-empty-plan li:hover strong,
-html.fx3d .work-empty-plan li:hover div span,
+html.fx3d .work-empty-plan li:hover strong {
+  transform: translate3d(calc(var(--fx-tx, 0) * -10px), calc(var(--fx-ty, 0) * -7px), 0);
+}
+html.fx3d .work-empty-plan li:hover div span {
+  transform: translate3d(calc(var(--fx-tx, 0) * -7px), calc(var(--fx-ty, 0) * -5px), 0);
+}
 html.fx3d .archive-step:hover h3,
 html.fx3d .archive-step:hover p {
   transform: translate3d(calc(var(--fx-tx, 0) * -4px), calc(var(--fx-ty, 0) * -3px), 0);
@@ -141,6 +145,14 @@ html.fx3d .fx-shine {
 html.fx3d .tile:hover .fx-shine,
 html.fx3d .rail-item:hover .fx-shine {
   opacity: 1;
+}
+html.fx3d .deck-front {
+  overflow: hidden;
+}
+@media (hover: hover) and (pointer: fine) {
+  html.fx3d .work-empty:hover .deck-front .fx-shine {
+    opacity: 1;
+  }
 }
 
 /* 11 — project card body depth */
