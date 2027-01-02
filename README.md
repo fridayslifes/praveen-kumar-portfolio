@@ -95,8 +95,10 @@ Tests read `web/`, so promote before running them.
 ## Deployment
 
 GitHub Actions assembles `_site/` from `main`'s `web/` at the root and `skeleton`'s `web/` under
-`demo/`, then publishes to Pages. Pushing to either branch triggers it; `workflow_dispatch` forces a
-run.
+`demo/`, then publishes to Pages. The deploy workflow runs on pushes to `main` (the `github-pages`
+environment only allows that branch to deploy) and checks out the latest `skeleton` branch for
+`/demo/`; `workflow_dispatch` forces a run. To publish a demo change, push `skeleton` first and
+`main` second.
 
 ## Notes
 

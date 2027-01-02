@@ -3,10 +3,14 @@ name: deploy-pages
 # GitHub Pages only accepts / or /docs as a source folder. The site lives in web/, so this job
 # assembles a staging dir: main's web/ at the root, and the skeleton branch's web/ under demo/.
 # That lets the hidden dev switch compare real vs demo on the same deployed site.
+#
+# Only main triggers this workflow: the github-pages environment protection rule allows the main
+# branch to deploy, so a push to skeleton would be rejected. The skeleton ref is still checked out
+# below on every run, so pushing skeleton first and main second publishes both trees.
 
 on:
   push:
-    branches: [main, skeleton]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
