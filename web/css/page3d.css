@@ -6,7 +6,7 @@
 
 /* 01 — section planes */
 html.fx3d .fx-depth {
-  transform: perspective(1600px)
+  transform: perspective(1400px)
     rotateX(var(--fx-rx, 0deg))
     rotateY(var(--fx-ry, 0deg))
     translateZ(var(--fx-tz, 0px));
@@ -15,17 +15,19 @@ html.fx3d .fx-depth {
 
 /* 02 + 04 — hero sky pointer pan and scroll recede */
 html.fx3d .data-sky {
-  translate: calc(var(--fx-sky-x, 0) * 12px) calc(var(--fx-sky-y, 0) * 8px);
+  translate: calc(var(--fx-sky-x, 0) * 18px) calc(var(--fx-sky-y, 0) * 12px);
   scale: var(--fx-sky-scale, 1);
   transform-origin: 50% 32%;
 }
 
-/* 03 — hero copy depth on both pages */
+/* 03 — hero copy depth on both pages. The hero children hold an enterIn animation on `transform`
+   (fill both), so the effect uses the separate translate/rotate properties: they compose with the
+   finished animation instead of being overridden by its held `transform: translate3d(0,0,0)`. */
 html.fx3d .hero-title,
 html.fx3d .cs-hero-title {
-  transform: translate3d(calc(var(--fx-px, 0) * -12px), calc(var(--fx-py, 0) * -9px), 0)
-    rotateX(calc(var(--fx-py, 0) * -2deg))
-    rotateY(calc(var(--fx-px, 0) * 2.4deg));
+  translate: calc(var(--fx-px, 0) * -15px) calc(var(--fx-py, 0) * -11px);
+  rotate: y calc(var(--fx-px, 0) * 2.8deg);
+  transform-origin: 50% 50%;
 }
 html.fx3d .hero-sub,
 html.fx3d .hero-ctas,
@@ -33,13 +35,7 @@ html.fx3d .status-pill,
 html.fx3d .cs-hero-tag,
 html.fx3d .cs-hero-meta,
 html.fx3d .cs-hero-ctas {
-  transform: translate3d(calc(var(--fx-px, 0) * -6px), calc(var(--fx-py, 0) * -4px), 0);
-}
-html.fx3d .hero-title,
-html.fx3d .cs-hero-title,
-html.fx3d .hero-sub,
-html.fx3d .cs-hero-tag {
-  transform-origin: 50% 50%;
+  translate: calc(var(--fx-px, 0) * -8px) calc(var(--fx-py, 0) * -6px);
 }
 
 /* 05 — reading progress orb */
@@ -74,8 +70,8 @@ html.fx3d .fx3d-orb {
 /* 07 — process copy slide (desktop only; the sticky story is stacked on small screens) */
 @media (min-width: 834px) {
   html.fx3d .process-copy {
-    transform: translate3d(0, calc(var(--fx-proc, 0) * -16px), 0)
-      rotateY(calc(var(--fx-proc, 0) * 1.4deg));
+    transform: translate3d(0, calc(var(--fx-proc, 0) * -26px), 0)
+      rotateY(calc(var(--fx-proc, 0) * 2.2deg));
   }
 }
 
@@ -92,20 +88,20 @@ html.fx3d .tile-ctas {
   transition: transform .18s var(--ease-out);
 }
 html.fx3d .tile .tile-title {
-  translate: 0 calc(var(--fx-drift, 0) * -10px);
+  translate: 0 calc(var(--fx-drift, 0) * -14px);
 }
 html.fx3d .tile .tile-sub {
-  translate: 0 calc(var(--fx-drift, 0) * -6px);
+  translate: 0 calc(var(--fx-drift, 0) * -9px);
 }
 html.fx3d .tile .tile-meta {
-  translate: 0 calc(var(--fx-drift, 0) * -3px);
+  translate: 0 calc(var(--fx-drift, 0) * -5px);
 }
 html.fx3d .tile:hover .tile-title {
-  transform: translate3d(calc(var(--fx-tx, 0) * -5px), calc(var(--fx-ty, 0) * -4px), 0);
+  transform: translate3d(calc(var(--fx-tx, 0) * -8px), calc(var(--fx-ty, 0) * -6px), 0);
 }
 html.fx3d .tile:hover .tile-sub,
 html.fx3d .tile:hover .tile-ctas {
-  transform: translate3d(calc(var(--fx-tx, 0) * -3px), calc(var(--fx-ty, 0) * -2px), 0);
+  transform: translate3d(calc(var(--fx-tx, 0) * -5px), calc(var(--fx-ty, 0) * -4px), 0);
 }
 
 /* 10 — project media sheen */
@@ -129,7 +125,7 @@ html.fx3d .rail-item .card-body {
   transition: transform .2s var(--ease-out);
 }
 html.fx3d .rail-item:hover .card-body {
-  transform: translate3d(calc(var(--fx-cx, 0) * 5px), calc(var(--fx-cy, 0) * 4px), 0);
+  transform: translate3d(calc(var(--fx-cx, 0) * 8px), calc(var(--fx-cy, 0) * 6px), 0);
 }
 
 /* 15 — repo glare */
@@ -167,8 +163,8 @@ html.fx3d .badge-card .badge-art {
 
 /* 17 — badge wall wave */
 html.fx3d .badge-cell {
-  translate: 0 0 calc(var(--fx-wave, 0) * 14px);
-  rotate: x calc(var(--fx-wave, 0) * -2deg);
+  translate: 0 0 calc(var(--fx-wave, 0) * 22px);
+  rotate: x calc(var(--fx-wave, 0) * -3deg);
 }
 
 /* 19 — skill icon orbit */
@@ -183,10 +179,10 @@ html.fx3d .bento-card:hover .bento-icon {
 /* 20 — skill chip levitate */
 html.fx3d .bento-card .chip {
   transition: translate .18s linear;
-  translate: 0 calc(var(--fx-chip, 0) * -7px);
+  translate: 0 calc(var(--fx-chip, 0) * -11px);
 }
 html.fx3d .bento-card .chip:nth-child(odd) {
-  translate: 0 calc(var(--fx-chip, 0) * -4px);
+  translate: 0 calc(var(--fx-chip, 0) * -6px);
 }
 
 /* 21 — tools line tilt */
@@ -204,10 +200,10 @@ html.fx3d .portrait-card .portrait-initials {
   transition: transform .2s var(--ease-out);
 }
 html.fx3d .about-grid:hover .portrait-card img {
-  transform: translate3d(calc(var(--fx-ax, 0) * -10px), calc(var(--fx-ay, 0) * -8px), 0) scale(1.06);
+  transform: translate3d(calc(var(--fx-ax, 0) * -14px), calc(var(--fx-ay, 0) * -11px), 0) scale(1.06);
 }
 html.fx3d .about-grid:hover .portrait-card .portrait-initials {
-  transform: translate3d(calc(var(--fx-ax, 0) * -8px), calc(var(--fx-ay, 0) * -6px), 0);
+  transform: translate3d(calc(var(--fx-ax, 0) * -11px), calc(var(--fx-ay, 0) * -8px), 0);
 }
 
 /* 24 — quote turn hinge */

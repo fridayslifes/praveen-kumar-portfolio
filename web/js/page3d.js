@@ -97,9 +97,9 @@
         const r = el.getBoundingClientRect();
         if (!r.height || r.bottom < -80 || r.top > vh + 80) continue;
         const v = clamp((r.top + r.height / 2 - vh / 2) / (vh / 2 + r.height / 2), -1, 1);
-        el.style.setProperty('--fx-rx', `${round(-v * 1.1, 2)}deg`);
-        el.style.setProperty('--fx-ry', `${round(v * 0.6, 2)}deg`);
-        el.style.setProperty('--fx-tz', `${round(v * -26, 1)}px`);
+        el.style.setProperty('--fx-rx', `${round(-v * 2.1, 2)}deg`);
+        el.style.setProperty('--fx-ry', `${round(v * 1.1, 2)}deg`);
+        el.style.setProperty('--fx-tz', `${round(v * -34, 1)}px`);
       }
     });
   });
@@ -140,7 +140,7 @@
         const r = host.getBoundingClientRect();
         if (!r.height || r.bottom < 0 || r.top > vh) continue;
         const p = clamp(-r.top / r.height, 0, 1);
-        el.style.setProperty('--fx-sky-scale', round(1 + p * 0.1));
+        el.style.setProperty('--fx-sky-scale', round(1 + p * 0.14));
       }
     });
   });

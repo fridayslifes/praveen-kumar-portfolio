@@ -60,11 +60,14 @@ cd /path/to/skeleton-worktree && bash tests/run.sh && git commit && git push ori
 ## 2. Run it
 
 ```sh
-# Serve the real site
-cd web && python3 -m http.server 8796 --bind 127.0.0.1
-#   -> http://127.0.0.1:8796/
+# Real site + demo together, same layout as GitHub Pages (owner switch works)
+node tools/serve.mjs
+#   -> http://127.0.0.1:8796/  and  http://127.0.0.1:8796/demo/
 
-# Serve the template instead
+# Real site only
+cd web && python3 -m http.server 8796 --bind 127.0.0.1
+
+# Template only
 cd template/web && python3 -m http.server 8795 --bind 127.0.0.1
 ```
 

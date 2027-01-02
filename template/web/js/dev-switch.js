@@ -11,7 +11,16 @@
   const KEY = 'portfolio:dev';
   const sw = document.querySelector('#dev-view-switch');
   if (!sw) return;
-  const inDemo = /(^|\/)demo(\/|$)/.test((window.location && window.location.pathname) || '');
+  const pathName = (window.location && window.location.pathname) || '';
+  const pathDemo = /(^|\/)demo(\/|$)/.test(pathName);
+  /* The generated canonical URL already knows which site this page belongs to (the demo
+     deployment keeps /demo/ in its canonical). Reading it lets the switch work even when the
+     demo tree is served at a bare local port or from another folder. */
+  const canonEl = document.querySelector('link[rel="canonical"]');
+  const canonHref = (canonEl && canonEl.href) || '';
+  let canon; try { canon = new URL(canonHref); } catch (_) { canon = null; }
+  const canonDemo = !!(canon && /(^|\/)demo(\/|$)/.test(canon.pathname));
+  const inDemo = pathDemo || canonDemo;
   const params = (typeof URLSearchParams !== 'undefined') ? new URLSearchParams((window.location && window.location.search) || '') : { get: () => null };
   if (params.get('dev') === '0') { try { localStorage.removeItem(KEY); } catch (_) {} }
   // Bare ?dev counts as well as ?dev=1: the bare form is what the handoff documents.
@@ -26,9 +35,12 @@
   };
   if (wantsDev || stored) reveal();
 
-  // Shift+D toggles reveal (outside editable fields).
+  // Shift+D toggles reveal (outside editable fields). Match the letter case-insensitively so
+  // Caps Lock and non-US layouts still work.
   document.addEventListener('keydown', (e) => {
-    if (!e.shiftKey || e.key !== 'D') return;
+    const key = (e.key || '').toLowerCase();
+    const isD = key === 'd' || e.code === 'KeyD';
+    if (!e.shiftKey || !isD) return;
     const tag = (e.target && e.target.tagName) || '';
     if (/^(INPUT|TEXTAREA|SELECT)$/.test(tag) || (e.target && e.target.isContentEditable)) return;
     e.preventDefault();
@@ -61,11 +73,14 @@
 
   // Configure target based on where we are.
   document.documentElement.setAttribute('data-view-mode', inDemo ? 'demo' : 'real');
-  const pathName = (window.location && window.location.pathname) || '';
   const page = pathName.split('/').pop() || 'index.html';
   const suffix = page.includes('case-study') ? 'case-study.html' + ((window.location && window.location.search) || '') : '';
   if (inDemo) {
-    sw.href = '../' + suffix;
+    // Served under /demo/ (the deploy layout, and tools/serve.mjs): the real site is its parent.
+    // Served elsewhere (for example the demo tree on a bare port): use the canonical real URL.
+    sw.href = pathDemo || !canon
+      ? '../' + suffix
+      : canon.origin + canon.pathname.replace(/\/demo(\/|$)/, '$1') + (page.includes('case-study') ? ((window.location && window.location.search) || '') : '');
     sw.textContent = 'View real';
     sw.setAttribute('aria-label', 'View real site');
     sw.title = 'View real site';

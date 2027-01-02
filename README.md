@@ -27,6 +27,15 @@ Everything in `web/` is plain static files. Any server that can serve a folder w
 cd web && python3 -m http.server 8000
 ```
 
+To preview the **real site and the demo together** (the same layout GitHub Pages uses, so the
+owner switch works locally):
+
+```sh
+node tools/serve.mjs      # http://127.0.0.1:8796/  and  /demo/
+```
+
+Then press **Shift+D** and click **View demo** / **View real** in the top bar.
+
 There is no bundler, no `package.json`, and no `node_modules`. The only Node usage in the repo is
 tooling and tests, which run on stock `node` with nothing installed.
 
@@ -51,11 +60,9 @@ tests/                plain-node test suites
 
 | Ref | What it holds | Status |
 |---|---|---|
-| local `main` | real content, old chrome-knot hero | superseded by this work |
-| local `skeleton` | placeholder demo mirror | design needs sync from main |
-| `github/main` | PR #4 merged the **skeleton** into main — placeholder data, demo README | real content was overwritten on the remote; do not use its data |
-| `github/skeleton` | placeholder demo + 2D dragon hero preview | older design |
-| `github/arena/...` | Pearl Dawn / Moon Ink tokens, 3D scene, camera direction, tests | design source merged here |
+| `main` (local + `github/main`) | real content, latest design, 30 full-page 3D effects | live at the site root |
+| `skeleton` (local + `github/skeleton`) | the same design with placeholder data | published under `/demo/` |
+| `github/arena/...` | Pearl Dawn / Moon Ink tokens, 3D scene, camera direction, tests | merged; reference only |
 | `ghbackup/*` | backup snapshots | reference only |
 
 `main` holds real content. `skeleton` holds the same design with placeholder data, published under
