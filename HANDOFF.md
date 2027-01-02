@@ -210,7 +210,7 @@ Normal visitors never see it.
 - **Reveal:** add `?dev` to the URL, press `Shift+D`, or click the footer copyright 5 times quickly. The choice persists in `localStorage` (`portfolio:dev`).
 - **Hide:** press `Shift+D` again, or visit with `?dev=0`.
 - **What it does:** shows a small "View demo" / "View real" button in the nav. On the real site it goes to `/demo/...`; on the demo it goes back to `/...`.
-- **How demo is deployed:** `.github/workflows/deploy-pages.yml` checks out both `main` and `skeleton`, copies `main/web/` to the Pages root and `skeleton/web/` to `demo/`. A push to either branch rebuilds the Pages site.
+- **How demo is deployed:** `.github/workflows/deploy-pages.yml` checks out both `main` and `skeleton`, copies `main/web/` to the Pages root and `skeleton/web/` to `demo/`. Only pushes to `main` run it (the `github-pages` environment only allows `main` to deploy); it still reads the latest `skeleton` branch, so push `skeleton` first and `main` second.
 - **Visual cue:** when dev mode is revealed and you are on demo, a small "DEMO" badge appears in the bottom-left corner.
 
 Do not remove or expose this switch to normal visitors. It is an owner tool.
