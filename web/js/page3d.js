@@ -176,21 +176,27 @@
     });
   });
 
-  /* 07 — Process copy slides and turns slightly against the sticky stage. */
+  /* 07 — Process copy slides and turns slightly against the sticky stage. The same scroll motion
+     also carries the Work and Archive empty-state copy, so the effect stays alive when process
+     steps are empty and the honest "case files in progress" text is the real content on screen. */
   define('07 process-copy-slide', () => {
+    const els = [];
     const section = $('#process');
-    if (!section) return;
+    if (section) els.push(section);
+    watchAll('.work-empty-copy, .archive-empty-inner', (el) => els.push(el));
     scrollFns.push((vh) => {
-      const r = section.getBoundingClientRect();
-      if (!r.height || r.bottom < -100 || r.top > vh + 100) return;
-      const p = clamp((vh / 2 - (r.top + r.height / 2)) / (r.height / 2 + vh / 2), -1, 1);
-      section.style.setProperty('--fx-proc', round(p));
+      for (const el of els) {
+        const r = el.getBoundingClientRect();
+        if (!r.height || r.bottom < -100 || r.top > vh + 100) continue;
+        const p = clamp((vh / 2 - (r.top + r.height / 2)) / (r.height / 2 + vh / 2), -1, 1);
+        el.style.setProperty('--fx-proc', round(p));
+      }
     });
   });
 
   /* 08 — The process glow drifts toward the pointer. */
   define('08 process-glow-drift', () => {
-    onPointer('#process', (el, e) => {
+    onPointer('#process, .work-empty', (el, e) => {
       const r = el.getBoundingClientRect();
       if (!r.width || !r.height) return;
       el.style.setProperty('--fx-px', round((e.clientX - r.left) / r.width - 0.5));
@@ -201,9 +207,10 @@
     });
   });
 
-  /* 09 — Featured tile copy lifts toward the pointer. */
+  /* 09 — Featured tile copy lifts toward the pointer. The same lift runs on the real empty-state
+     cards (Work plan rows and Archive steps) when no featured tiles or projects are published. */
   define('09 tile-text-pop', () => {
-    onPointer('.tile', (el, e) => {
+    onPointer('.tile, .work-empty-plan li, .archive-step', (el, e) => {
       const r = el.getBoundingClientRect();
       if (!r.width || !r.height) return;
       el.style.setProperty('--fx-tx', round((e.clientX - r.left) / r.width - 0.5));
@@ -257,6 +264,11 @@
       seen.add(media);
       turn(media);
     });
+    whenVisible('.archive-step, .work-empty-plan li', (card) => {
+      if (seen.has(card)) return;
+      seen.add(card);
+      turn(card);
+    });
     document.addEventListener('click', (e) => {
       if (!e.target.closest?.('#projects-filters .filter-pill')) return;
       setTimeout(() => {
@@ -274,7 +286,7 @@
   /* 13 — Featured titles drift at a different rate from their tiles. */
   define('13 tile-title-drift', () => {
     const tiles = [];
-    watchAll('.tile', (el) => tiles.push(el));
+    watchAll('.tile, .archive-step, .work-empty-plan li', (el) => tiles.push(el));
     scrollFns.push((vh) => {
       for (const el of tiles) {
         const r = el.getBoundingClientRect();
@@ -420,20 +432,20 @@
     const stage = $('#quotes');
     if (!stage) return;
     let last = stage.querySelector('.quote.is-active');
+    const turnIn = (el, delay = 0) => animate(el, [
+      { transform: 'perspective(900px) rotateY(-18deg) translate3d(24px, 6px, 0)', opacity: 0.4 },
+      { transform: 'none', opacity: 1 },
+    ], { duration: 520, delay, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' });
     const turn = (quote) => {
       if (!quote) return;
-      const body = quote.querySelector('blockquote');
-      const cap = quote.querySelector('figcaption');
-      if (body) animate(body, [
-        { transform: 'perspective(900px) rotateY(-18deg) translate3d(24px, 6px, 0)', opacity: 0.4 },
-        { transform: 'none', opacity: 1 },
-      ], { duration: 520, easing: 'cubic-bezier(.16,1,.3,1)' });
-      if (cap) animate(cap, [
+      turnIn(quote.querySelector('blockquote'));
+      animate(quote.querySelector('figcaption'), [
         { transform: 'translate3d(16px, 0, 0)', opacity: 0 },
         { transform: 'none', opacity: 1 },
       ], { duration: 480, delay: 80, easing: 'cubic-bezier(.16,1,.3,1)' });
     };
     turn(last);
+    whenVisible('.quotes-note', (note) => turnIn(note));
     if (typeof MutationObserver !== 'undefined') {
       const mo = new MutationObserver(() => {
         const active = stage.querySelector('.quote.is-active');
