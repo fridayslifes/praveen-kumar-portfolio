@@ -454,7 +454,7 @@
   color: var(--ink);
   transition: transform var(--duration-base) var(--ease-out), box-shadow var(--duration-base) var(--ease);
 }
-.oss-repo:hover { transform: translateY(-2px); box-shadow: var(--shadow-card-hover); }
+.oss-repo:hover, .oss-repo:focus-visible { box-shadow: var(--shadow-card-hover); }
 .oss-repo-top { display: flex; align-items: center; gap: 8px; }
 .oss-repo-top svg { width: 16px; height: 16px; flex: none; fill: var(--faint); }
 .oss-repo-top h4 { font-size: var(--fs-body); font-weight: 600; color: var(--ink); }
@@ -531,7 +531,7 @@
   cursor: pointer;
   transition: transform var(--duration-base) var(--ease-out), box-shadow var(--duration-base) var(--ease);
 }
-.badge-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-card-hover); }
+.badge-card:hover, .badge-card:focus-visible { box-shadow: var(--shadow-card-hover); }
 .badge-card[aria-expanded="true"] { box-shadow: var(--shadow-card-hover), inset 0 0 0 2px var(--blue); }
 .badge-art { width: 88px; height: 88px; flex: none; object-fit: contain; }
 .badge-art-missing {

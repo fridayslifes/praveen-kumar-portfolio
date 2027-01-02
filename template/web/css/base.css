@@ -2297,20 +2297,40 @@ html.theme-changing *::after {
 .bento,
 .about-grid,
 .work-empty,
-.archive-steps {
+.archive-steps,
+.oss-repos,
+.badge-wall,
+.cs-next {
   perspective: 1200px;
+}
+/* Grid wrappers sit between the perspective container and the card. They must pass the 3D space
+   through, or the card rotation and lift render flat. */
+.card-item,
+.rail-item,
+.badge-cell,
+.badge-wall > li,
+.oss-repos > li {
+  transform-style: preserve-3d;
 }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .tilt-ready [data-tilt] {
-    rotate: x var(--rx, 0deg) y var(--ry, 0deg);
+    rotate: var(--rot, 0 0 1 0deg);
     transition:
       rotate .35s var(--ease-out),
       translate .35s var(--ease-out),
       opacity var(--duration-reveal) var(--ease),
       transform var(--duration-reveal) var(--ease-out),
+      background-color .35s var(--ease),
       box-shadow .35s var(--ease);
+  }
+  /* One lift for every tilted card: a small rise plus a push toward the viewer. The shadow hover
+     rules carry the depth cue that remains when motion is reduced. */
+  .tilt-ready [data-tilt]:hover,
+  .tilt-ready [data-tilt]:focus-visible {
+    translate: 0 -4px 16px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
   [data-tilt] { rotate: none !important; }
+  [data-tilt] { translate: none !important; }
 }

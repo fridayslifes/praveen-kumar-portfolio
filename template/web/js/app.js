@@ -1188,12 +1188,24 @@
      fine pointers, and never under reduced motion. The parent grid owns the perspective, the card
      only supplies its rotation through the individual `rotate` property so it never fights a
      reveal transform. */
+  const TILT_SELECTOR = '.tile, .rail-item .card, .bento-card, .portrait-card, .work-deck, .archive-step, .oss-repo, .badge-card, .cs-next-card';
+  /* The CSS `rotate` property takes one axis and one angle, so two tilt angles are combined into
+     one axis-angle value here. Ry * Rx keeps the card's top edge responding to vertical travel. */
+  const tiltAxisAngle = (rxDeg, ryDeg) => {
+    const d = Math.PI / 180;
+    const rx = rxDeg * d;
+    const ry = ryDeg * d;
+    const cx = Math.cos(rx), sx = Math.sin(rx), cy = Math.cos(ry), sy = Math.sin(ry);
+    const angle = Math.acos(Math.max(-1, Math.min(1, (cy + cx + cy * cx - 1) / 2)));
+    if (angle < 1e-5) return '0 0 1 0rad';
+    const k = 1 / (2 * Math.sin(angle));
+    return `${(sx * (cy + 1) * k).toFixed(4)} ${(sy * (cx + 1) * k).toFixed(4)} ${(-sy * sx * k).toFixed(4)} ${angle.toFixed(4)}rad`;
+  };
   const initTilt = () => {
     if (reduce || !window.matchMedia?.('(hover: hover) and (pointer: fine)').matches) return;
-    const els = $$('.tile, .rail-item .card, .bento-card, .portrait-card, .work-deck, .archive-step');
-    if (!els.length) return;
     document.documentElement.classList.add('tilt-ready');
-    els.forEach((el) => {
+    const setup = (el) => {
+      if (el.hasAttribute('data-tilt')) return;
       el.setAttribute('data-tilt', '');
       let raf = 0;
       let px = 0;
@@ -1205,16 +1217,26 @@
         py = (e.clientY - r.top) / r.height - 0.5;
         if (raf) return;
         raf = requestAnimationFrame(() => {
-          el.style.setProperty('--rx', `${(-py * 3).toFixed(2)}deg`);
-          el.style.setProperty('--ry', `${(px * 3.4).toFixed(2)}deg`);
+          el.style.setProperty('--rot', tiltAxisAngle(-py * 3, px * 3.4));
           raf = 0;
         });
       }, { passive: true });
       el.addEventListener('pointerleave', () => {
-        el.style.setProperty('--rx', '0deg');
-        el.style.setProperty('--ry', '0deg');
+        el.style.removeProperty('--rot');
       });
-    });
+    };
+    const scan = (root) => {
+      if (root.nodeType !== 1) return;
+      if (root.matches?.(TILT_SELECTOR)) setup(root);
+      root.querySelectorAll?.(TILT_SELECTOR).forEach(setup);
+    };
+    scan(document.body);
+    /* Repos and badges are rendered after fetch and on filter changes, so watch for new cards. */
+    if (typeof MutationObserver !== 'undefined') {
+      new MutationObserver((muts) => {
+        for (const m of muts) for (const n of m.addedNodes) scan(n);
+      }).observe(document.body, { childList: true, subtree: true });
+    }
   };
   initTilt();
 
