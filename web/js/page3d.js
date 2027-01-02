@@ -223,14 +223,14 @@
 
   /* 10 — A moving sheen sweeps across project media on hover. */
   define('10 media-shine-sweep', () => {
-    watchAll('.mock, .card-media', (el) => {
+    watchAll('.mock, .card-media, .deck-front', (el) => {
       if (el.querySelector('.fx-shine')) return;
       const shine = document.createElement('span');
       shine.className = 'fx-shine';
       shine.setAttribute('aria-hidden', 'true');
       el.appendChild(shine);
     });
-    onPointer('.tile, .rail-item', (el, e) => {
+    onPointer('.tile, .rail-item, .work-empty', (el, e) => {
       const r = el.getBoundingClientRect();
       if (!r.width) return;
       el.style.setProperty('--fx-shine', round((e.clientX - r.left) / r.width - 0.5));
