@@ -95,7 +95,7 @@ html.fx3d .tile-sub,
 html.fx3d .tile-meta,
 html.fx3d .tile-ctas,
 html.fx3d .work-empty-plan li strong,
-html.fx3d .work-empty-plan li div span,
+html.fx3d .work-empty-plan li > div > span,
 html.fx3d .archive-step h3,
 html.fx3d .archive-step p {
   transition: transform .18s var(--ease-out);
@@ -119,7 +119,7 @@ html.fx3d .tile:hover .tile-ctas {
 html.fx3d .work-empty-plan li:hover strong {
   transform: translate3d(calc(var(--fx-tx, 0) * -10px), calc(var(--fx-ty, 0) * -7px), 0);
 }
-html.fx3d .work-empty-plan li:hover div span {
+html.fx3d .work-empty-plan li:hover > div > span {
   transform: translate3d(calc(var(--fx-tx, 0) * -7px), calc(var(--fx-ty, 0) * -5px), 0);
 }
 html.fx3d .archive-step:hover h3,
@@ -145,9 +145,6 @@ html.fx3d .fx-shine {
 html.fx3d .tile:hover .fx-shine,
 html.fx3d .rail-item:hover .fx-shine {
   opacity: 1;
-}
-html.fx3d .deck-front {
-  overflow: hidden;
 }
 @media (hover: hover) and (pointer: fine) {
   html.fx3d .work-empty:hover .deck-front .fx-shine {
