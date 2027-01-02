@@ -67,24 +67,37 @@ html.fx3d .fx3d-orb {
   html.fx3d .fx3d-rail { display: none; }
 }
 
-/* 07 — process copy slide (desktop only; the sticky story is stacked on small screens) */
+/* 07 — process copy slide (desktop only; the sticky story is stacked on small screens).
+   Work and Archive empty-state copy uses translate/rotate so it never fights the reveal transform. */
 @media (min-width: 834px) {
   html.fx3d .process-copy {
     transform: translate3d(0, calc(var(--fx-proc, 0) * -26px), 0)
       rotateY(calc(var(--fx-proc, 0) * 2.2deg));
   }
+  html.fx3d .work-empty-copy,
+  html.fx3d .archive-empty-inner {
+    translate: 0 calc(var(--fx-proc, 0) * -18px);
+    rotate: y calc(var(--fx-proc, 0) * 1.4deg);
+  }
 }
 
-/* 08 — process glow drift */
+/* 08 — process glow drift (and the Work empty-state deck glow) */
 html.fx3d .process-glow {
   translate: calc(var(--fx-px, 0) * 46px) calc(var(--fx-py, 0) * 36px);
+}
+html.fx3d .work-deck-glow {
+  translate: calc(var(--fx-px, 0) * 40px) calc(var(--fx-py, 0) * 30px);
 }
 
 /* 09 + 13 — featured tile copy depth and scroll drift */
 html.fx3d .tile-title,
 html.fx3d .tile-sub,
 html.fx3d .tile-meta,
-html.fx3d .tile-ctas {
+html.fx3d .tile-ctas,
+html.fx3d .work-empty-plan li strong,
+html.fx3d .work-empty-plan li div span,
+html.fx3d .archive-step h3,
+html.fx3d .archive-step p {
   transition: transform .18s var(--ease-out);
 }
 html.fx3d .tile .tile-title {
@@ -102,6 +115,16 @@ html.fx3d .tile:hover .tile-title {
 html.fx3d .tile:hover .tile-sub,
 html.fx3d .tile:hover .tile-ctas {
   transform: translate3d(calc(var(--fx-tx, 0) * -5px), calc(var(--fx-ty, 0) * -4px), 0);
+}
+html.fx3d .work-empty-plan li:hover strong,
+html.fx3d .work-empty-plan li:hover div span,
+html.fx3d .archive-step:hover h3,
+html.fx3d .archive-step:hover p {
+  transform: translate3d(calc(var(--fx-tx, 0) * -4px), calc(var(--fx-ty, 0) * -3px), 0);
+}
+html.fx3d .archive-step h3,
+html.fx3d .work-empty-plan li strong {
+  translate: 0 calc(var(--fx-drift, 0) * -8px);
 }
 
 /* 10 — project media sheen */
